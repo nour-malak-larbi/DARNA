@@ -12,8 +12,10 @@ class SalaryDistributionScreen extends StatelessWidget {
     this.onEditAllocation,
     this.onEditAll,
     this.onAllocationTap,
+    this.onTabSelected,
   });
 
+  final ValueChanged<DarnaNavTab>? onTabSelected;
   final VoidCallback? onBack;
   final VoidCallback? onEditIncome;
   final VoidCallback? onEditAllocation;
@@ -58,7 +60,7 @@ class SalaryDistributionScreen extends StatelessWidget {
               _buildBottomCta(),
               DarnaBottomNavBar(
                 selectedTab: DarnaNavTab.home,
-                onTabSelected: (_) {},
+                onTabSelected: (tab) => onTabSelected?.call(tab),
                 showHomeIndicator: true,
               ),
             ],
@@ -70,8 +72,8 @@ class SalaryDistributionScreen extends StatelessWidget {
 
   Widget _buildHeading(BuildContext context) {
     return Container(
-      height: 96,
-      padding: const EdgeInsets.only(left: 24, right: 16, top: 8),
+      constraints: const BoxConstraints(minHeight: 96),
+      padding: const EdgeInsets.only(left: 24, right: 16, top: 8, bottom: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -83,7 +85,9 @@ class SalaryDistributionScreen extends StatelessWidget {
                 Row(
                   children: [
                     GestureDetector(
+                      key: const ValueKey('salary-back'),
                       onTap: onBack,
+                      behavior: HitTestBehavior.opaque,
                       child: SvgPicture.asset(
                         'assets/icons/arrow_left_dark.svg',
                         width: 22,
@@ -118,8 +122,8 @@ class SalaryDistributionScreen extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 115,
-            height: 101,
+            width: 96,
+            height: 84,
             child: Image.asset(
               'assets/images/salary/monthly_budget.png',
               fit: BoxFit.contain,
@@ -302,9 +306,11 @@ class SalaryDistributionScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: const [
+        const Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
             Text(
               '3,500 DZD allocated',
               style: TextStyle(

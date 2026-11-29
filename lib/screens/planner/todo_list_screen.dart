@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 import 'package:darna_app/widgets/widgets.dart';
 
 /// To-do List screen (`07 — Planner / 13 To-do List`).
@@ -22,64 +26,61 @@ class _TodoListScreenState extends State<TodoListScreen> {
   static const List<String> _filters = ['Everyone', 'Mine'];
   int _selectedFilter = 0;
 
-  final Set<String> _completed = <String>{
-    'Compare electricity statements',
-    'Upload rent receipt',
-  };
-
   DarnaNavTab _tab = DarnaNavTab.planner;
 
-  static const List<_TaskData> _todayTasks = [
-    _TaskData(
-      title: 'Pick up pantry essentials',
-      subtitle: 'Today · shopping task · Lina',
-      avatar: 'assets/images/todo_list/member_avatar.png',
-      assignee: 'Lina',
-    ),
-  ];
+  String _countLine(int open) => switch (open) {
+        0 => 'All done. Enjoy the calm.',
+        1 => '1 thing to do. Many hands to help.',
+        _ => '$open things to do. Many hands to help.',
+      };
 
-  static const List<_TaskData> _upcomingTasks = [
-    _TaskData(
-      title: 'Check meter reading',
-      subtitle: 'Jun 17 · electricity review · Omar',
-      avatar: 'assets/images/todo_list/member_avatar_1.png',
-      assignee: 'Omar',
-    ),
-    _TaskData(
-      title: 'Prepare building documents',
-      subtitle: 'Jun 19 · home task · Maya',
-      avatar: 'assets/images/todo_list/member_avatar_2.png',
-      assignee: 'Maya',
-    ),
-  ];
-
-  static const List<_TaskData> _completedTasks = [
-    _TaskData(
-      title: 'Compare electricity statements',
-      subtitle: 'Completed Jun 12 · Omar',
-      avatar: 'assets/images/todo_list/member_avatar_1.png',
-      assignee: 'Omar',
-    ),
-    _TaskData(
-      title: 'Upload rent receipt',
-      subtitle: 'Completed Jun 01 · Maya',
-      avatar: 'assets/images/todo_list/member_avatar_2.png',
-      assignee: 'Maya',
-    ),
-  ];
-
-  void _toggle(String title) {
-    setState(() {
-      if (_completed.contains(title)) {
-        _completed.remove(title);
-      } else {
-        _completed.add(title);
-      }
-    });
+  _TaskData _rowFor(DemoStore store, HouseholdTask task) {
+    final assignee = store.memberById(task.assigneeId);
+    final kind = task.category.toLowerCase();
+    final String subtitle;
+    if (task.isDone) {
+      subtitle =
+          'Completed ${formatShortDate(task.completedOn ?? task.dueDate)} · ${assignee.firstName}';
+    } else if (task.dueDate == store.today) {
+      subtitle = 'Today · $kind · ${assignee.firstName}';
+    } else if (task.dueDate.isBefore(store.today)) {
+      subtitle =
+          'Overdue · ${formatShortDate(task.dueDate)} · $kind · ${assignee.firstName}';
+    } else {
+      subtitle =
+          '${formatShortDate(task.dueDate)} · $kind · ${assignee.firstName}';
+    }
+    return _TaskData(
+      id: task.id,
+      title: task.title,
+      subtitle: subtitle,
+      avatar: assignee.avatarAsset,
+      assignee: assignee.firstName,
+      isDone: task.isDone,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final visible = store.tasks
+        .where((t) => _selectedFilter == 0 || t.assigneeId == store.me.id)
+        .toList();
+    final today = visible
+        .where((t) => !t.isDone && !t.dueDate.isAfter(store.today))
+        .map((t) => _rowFor(store, t))
+        .toList();
+    final upcoming = visible
+        .where((t) => !t.isDone && t.dueDate.isAfter(store.today))
+        .map((t) => _rowFor(store, t))
+        .toList();
+    final completed = (visible.where((t) => t.isDone).toList()
+          ..sort((a, b) => (b.completedOn ?? b.dueDate)
+              .compareTo(a.completedOn ?? a.dueDate)))
+        .map((t) => _rowFor(store, t))
+        .toList();
+    final openCount = today.length + upcoming.length;
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -101,9 +102,9 @@ class _TodoListScreenState extends State<TodoListScreen> {
                     children: [
                       _buildPageHeading(),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Three things to do. Many hands to help.',
-                        style: TextStyle(
+                      Text(
+                        _countLine(openCount),
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
                           color: Color(0xFF626B64),
@@ -113,20 +114,22 @@ class _TodoListScreenState extends State<TodoListScreen> {
                       const SizedBox(height: 12),
                       _buildFilterTabs(),
                       const SizedBox(height: 4),
-                      _buildSection(
-                        title: 'Today · June 16',
-                        tasks: _todayTasks,
-                      ),
-                      _buildSection(
-                        title: 'Upcoming',
-                        tasks: _upcomingTasks,
-                      ),
-                      _buildSection(
-                        title: 'Completed',
-                        tasks: _completedTasks,
-                      ),
+                      if (today.isNotEmpty)
+                        _buildSection(
+                          store,
+                          title: 'Today · ${formatMonthDay(store.today)}',
+                          tasks: today,
+                        ),
+                      if (upcoming.isNotEmpty)
+                        _buildSection(store, title: 'Upcoming', tasks: upcoming),
+                      if (completed.isNotEmpty)
+                        _buildSection(
+                          store,
+                          title: 'Completed',
+                          tasks: completed,
+                        ),
                       const SizedBox(height: 4),
-                      _buildWinsCard(),
+                      _buildWinsCard(store.completedThisMonth),
                       const SizedBox(height: 16),
                       _buildAddTaskButton(),
                     ],
@@ -246,7 +249,8 @@ class _TodoListScreenState extends State<TodoListScreen> {
     );
   }
 
-  Widget _buildSection({
+  Widget _buildSection(
+    DemoStore store, {
     required String title,
     required List<_TaskData> tasks,
   }) {
@@ -270,18 +274,18 @@ class _TodoListScreenState extends State<TodoListScreen> {
           return DarnaTaskRow(
             title: task.title,
             subtitle: task.subtitle,
-            isCompleted: _completed.contains(task.title),
+            isCompleted: task.isDone,
             assigneeAvatarAsset: task.avatar,
             assigneeName: task.assignee,
             showDivider: !isLast,
-            onToggle: () => _toggle(task.title),
+            onToggle: () => store.toggleTask(task.id),
           );
         }),
       ],
     );
   }
 
-  Widget _buildWinsCard() {
+  Widget _buildWinsCard(int completedThisMonth) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -325,9 +329,13 @@ class _TodoListScreenState extends State<TodoListScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-            '2 household tasks completed this month. Thanks for keeping things moving.',
-            style: TextStyle(
+          Text(
+            completedThisMonth == 0
+                ? 'No tasks completed yet this month. The first one feels great.'
+                : '$completedThisMonth household '
+                    '${completedThisMonth == 1 ? 'task' : 'tasks'} completed this month. '
+                    'Thanks for keeping things moving.',
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
               color: Color(0xFF2E6F63),
@@ -388,12 +396,16 @@ class _TodoListScreenState extends State<TodoListScreen> {
 
 class _TaskData {
   const _TaskData({
+    required this.id,
     required this.title,
     required this.subtitle,
     required this.avatar,
     required this.assignee,
+    required this.isDone,
   });
 
+  final String id;
+  final bool isDone;
   final String title;
   final String subtitle;
   final String avatar;

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 import 'package:darna_app/widgets/widgets.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -8,6 +12,7 @@ class HomeScreen extends StatefulWidget {
     super.key,
     this.onTabSelected,
     this.onAllBills,
+    this.onServiceTap,
     this.onAddObligation,
     this.onReviewBill,
     this.onOpenPlanner,
@@ -18,8 +23,12 @@ class HomeScreen extends StatefulWidget {
 
   final ValueChanged<DarnaNavTab>? onTabSelected;
   final VoidCallback? onAllBills;
+
+  /// Called when one of the "Your services" cards is tapped.
+  final ValueChanged<DarnaServiceType>? onServiceTap;
   final VoidCallback? onAddObligation;
-  final VoidCallback? onReviewBill;
+  /// Called with the id of the bill shown in the next-up card.
+  final ValueChanged<String>? onReviewBill;
   final VoidCallback? onOpenPlanner;
   final VoidCallback? onOpenFamilySpace;
   final VoidCallback? onOpenTodoList;
@@ -32,8 +41,168 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   DarnaNavTab _tab = DarnaNavTab.home;
 
+  String _reminderSubtitle(HouseholdTask task) {
+    final store = DarnaScope.of(context);
+    final days = task.dueDate.difference(store.today).inDays;
+    final when = switch (days) {
+      0 => 'Today',
+      1 => 'Tomorrow',
+      < 0 => 'Overdue',
+      _ => formatShortDate(task.dueDate),
+    };
+    final who = store.memberById(task.assigneeId).firstName;
+    return '$when · $who · Household ${task.category.toLowerCase()}';
+  }
+
+  /// Overdue bills, bills due within a week, and tasks due today or earlier.
+  List<_Reminder> _reminders(DemoStore store) {
+    final items = <_Reminder>[];
+    for (final bill in store.bills) {
+      final status = store.statusOf(bill);
+      if (status == BillStatus.paid) continue;
+      final days = bill.dueDate.difference(store.today).inDays;
+      if (days > 7) continue;
+      final who = store.memberById(bill.responsibleId).firstName;
+      items.add(_Reminder(
+        title: switch (days) {
+          < 0 => '${bill.title} is overdue',
+          0 => '${bill.title} due today',
+          1 => '${bill.title} due tomorrow',
+          _ => '${bill.title} due in $days days',
+        },
+        subtitle:
+            '${formatShortDate(bill.dueDate)} · ${formatDzd(bill.amount)} · $who',
+        isOverdue: days < 0,
+        onTap: widget.onReviewBill == null
+            ? null
+            : () => widget.onReviewBill!(bill.id),
+      ));
+    }
+    for (final task in store.tasks) {
+      if (task.isDone || task.dueDate.isAfter(store.today)) continue;
+      final who = store.memberById(task.assigneeId).firstName;
+      final overdue = task.dueDate.isBefore(store.today);
+      items.add(_Reminder(
+        title: task.title,
+        subtitle: overdue
+            ? 'Overdue · ${formatShortDate(task.dueDate)} · $who'
+            : 'Today · $who',
+        isOverdue: overdue,
+        isTask: true,
+        onTap: widget.onOpenTodoList,
+      ));
+    }
+    return items;
+  }
+
+  void _showReminders(List<_Reminder> reminders) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: DarnaColors.ivory,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          key: const ValueKey('reminders-sheet'),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Reminders',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: DarnaColors.primary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (reminders.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    "You're all caught up.",
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: DarnaColors.textSecondary,
+                    ),
+                  ),
+                ),
+              for (final r in reminders)
+                InkWell(
+                  onTap: r.onTap == null
+                      ? null
+                      : () {
+                          Navigator.of(sheetContext).pop();
+                          r.onTap!();
+                        },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: r.isOverdue
+                                ? DarnaColors.errorBackground
+                                : DarnaColors.sageTint,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            r.isTask ? Icons.checklist : Icons.receipt_long,
+                            size: 18,
+                            color: r.isOverdue
+                                ? DarnaColors.errorForeground
+                                : DarnaColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                r.title,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: DarnaColors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                r.subtitle,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: DarnaColors.textSecondary,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (r.onTap != null)
+                          const Icon(Icons.chevron_right,
+                              size: 18, color: DarnaColors.textSecondary),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final nextBill = store.nextUpcomingBill;
+    final reminders = _reminders(store);
     return Scaffold(
       backgroundColor: DarnaColors.background,
       body: SafeArea(
@@ -45,15 +214,38 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _HeroSection(),
+                    _HeroSection(
+                      firstName: store.me.firstName,
+                      householdName: store.householdName,
+                      avatarAsset: store.me.avatarAsset,
+                      hasReminders: reminders.isNotEmpty,
+                      onBell: () => _showReminders(reminders),
+                      onHousehold: widget.onOpenFamilySpace,
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _UpcomingBillCard(onReviewBill: widget.onReviewBill),
-                          const SizedBox(height: 16),
-                          _ServicesSection(onAllBills: widget.onAllBills),
+                          if (nextBill != null) ...[
+                            _UpcomingBillCard(
+                              bill: nextBill,
+                              responsibleFirstName: store
+                                  .memberById(nextBill.responsibleId)
+                                  .firstName,
+                              daysUntilDue: nextBill.dueDate
+                                  .difference(store.today)
+                                  .inDays,
+                              onReviewBill: widget.onReviewBill == null
+                                  ? null
+                                  : () => widget.onReviewBill!(nextBill.id),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          _ServicesSection(
+                            onAllBills: widget.onAllBills,
+                            onServiceTap: widget.onServiceTap,
+                          ),
                           const SizedBox(height: 16),
                           _AddObligationButton(
                             onTap: widget.onAddObligation,
@@ -65,8 +257,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             onSalary: widget.onOpenSalary,
                           ),
                           const SizedBox(height: 16),
-                          _RemindersSection(onOpenPlanner: widget.onOpenPlanner),
-                          const SizedBox(height: 16),
+                          if (store.nextOpenTask != null) ...[
+                            _RemindersSection(
+                              title: store.nextOpenTask!.title,
+                              subtitle: _reminderSubtitle(store.nextOpenTask!),
+                              onOpenTask: widget.onOpenTodoList,
+                              onOpenPlanner: widget.onOpenPlanner,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                         ],
                       ),
                     ),
@@ -88,7 +287,39 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _Reminder {
+  const _Reminder({
+    required this.title,
+    required this.subtitle,
+    required this.isOverdue,
+    this.isTask = false,
+    this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool isOverdue;
+  final bool isTask;
+  final VoidCallback? onTap;
+}
+
 class _HeroSection extends StatelessWidget {
+  const _HeroSection({
+    required this.firstName,
+    required this.householdName,
+    required this.avatarAsset,
+    required this.hasReminders,
+    this.onBell,
+    this.onHousehold,
+  });
+
+  final String firstName;
+  final String householdName;
+  final String avatarAsset;
+  final bool hasReminders;
+  final VoidCallback? onBell;
+  final VoidCallback? onHousehold;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -108,31 +339,56 @@ class _HeroSection extends StatelessWidget {
             top: 10,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text('Good morning,', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: DarnaColors.textPrimary, height: 1.14, letterSpacing: -0.8)),
-                Text('Maya', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: DarnaColors.textPrimary, height: 1.14, letterSpacing: -0.8)),
+              children: [
+                const Text('Good morning,', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: DarnaColors.textPrimary, height: 1.14, letterSpacing: -0.8)),
+                Text(firstName, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: DarnaColors.textPrimary, height: 1.14, letterSpacing: -0.8)),
               ],
             ),
           ),
           Positioned(
             right: 24,
             top: 12,
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F0E5),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+            child: GestureDetector(
+              key: const ValueKey('home-bell'),
+              onTap: onBell,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F0E5),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                ),
+                alignment: Alignment.center,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    SvgPicture.asset('assets/icons/bell.svg', width: 18, height: 18),
+                    if (hasReminders)
+                      Positioned(
+                        right: -2,
+                        top: -2,
+                        child: Container(
+                          key: const ValueKey('bell-dot'),
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: DarnaColors.mutedGold,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              alignment: Alignment.center,
-              child: SvgPicture.asset('assets/icons/bell.svg', width: 18, height: 18),
             ),
           ),
           Positioned(
             left: 24,
             top: 108,
-            child: Container(
+            child: GestureDetector(
+              onTap: onHousehold,
+              child: Container(
               height: 32,
               padding: const EdgeInsets.only(left: 10, right: 14),
               decoration: BoxDecoration(
@@ -143,11 +399,12 @@ class _HeroSection extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ClipOval(child: Image.asset('assets/images/home/member_avatar.png', width: 22, height: 22, fit: BoxFit.cover)),
+                  ClipOval(child: Image.asset(avatarAsset, width: 22, height: 22, fit: BoxFit.cover)),
                   const SizedBox(width: 8),
-                  const Text('Nour  household', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: DarnaColors.textPrimary)),
+                  Text(householdName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: DarnaColors.textPrimary)),
                 ],
               ),
+            ),
             ),
           ),
         ],
@@ -157,14 +414,28 @@ class _HeroSection extends StatelessWidget {
 }
 
 class _UpcomingBillCard extends StatelessWidget {
-  const _UpcomingBillCard({this.onReviewBill});
+  const _UpcomingBillCard({
+    required this.bill,
+    required this.responsibleFirstName,
+    required this.daysUntilDue,
+    this.onReviewBill,
+  });
 
+  final Bill bill;
+  final String responsibleFirstName;
+  final int daysUntilDue;
   final VoidCallback? onReviewBill;
+
+  String get _dueLabel => switch (daysUntilDue) {
+        0 => 'NEXT UP · TODAY',
+        1 => 'NEXT UP · TOMORROW',
+        _ => 'NEXT UP · IN $daysUntilDue DAYS',
+      };
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 156,
+      constraints: const BoxConstraints(minHeight: 156),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: const LinearGradient(
@@ -198,7 +469,7 @@ class _UpcomingBillCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,24 +477,42 @@ class _UpcomingBillCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        SvgPicture.asset('assets/icons/clock_3.svg', width: 12, height: 12, colorFilter: const ColorFilter.mode(DarnaColors.mutedGold, BlendMode.srcIn)),
-                        const SizedBox(width: 6),
-                        const Text('NEXT UP · IN 2 DAYS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: DarnaColors.mutedGold, letterSpacing: 0.8)),
-                      ],
+                    Flexible(
+                      child: Row(
+                        children: [
+                          SvgPicture.asset('assets/icons/clock_3.svg', width: 12, height: 12, colorFilter: const ColorFilter.mode(DarnaColors.mutedGold, BlendMode.srcIn)),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(_dueLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: DarnaColors.mutedGold, letterSpacing: 0.8)),
+                          ),
+                        ],
+                      ),
                     ),
                     SvgPicture.asset('assets/icons/zap.svg', width: 20, height: 20, colorFilter: const ColorFilter.mode(DarnaColors.ivory, BlendMode.srcIn)),
                   ],
                 ),
                 const SizedBox(height: 6),
-                const Text('Electricity is due June 18', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: DarnaColors.ivory, height: 1.3)),
+                Text(
+                  '${bill.title} is due ${formatMonthDay(bill.dueDate)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: DarnaColors.ivory, height: 1.3),
+                ),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text('14800 DZD', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -1)),
-                    Text('Omar is on it', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD9EDD9))),
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(formatDzd(bill.amount), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -1)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text('$responsibleFirstName is on it', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD9EDD9))),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -256,18 +545,19 @@ class _UpcomingBillCard extends StatelessWidget {
 }
 
 class _ServicesSection extends StatelessWidget {
-  const _ServicesSection({this.onAllBills});
+  const _ServicesSection({this.onAllBills, this.onServiceTap});
 
   final VoidCallback? onAllBills;
+  final ValueChanged<DarnaServiceType>? onServiceTap;
 
   @override
   Widget build(BuildContext context) {
     final services = [
-      ('assets/images/home/electricity_3d.png', 'Electricity'),
-      ('assets/images/home/water_3d.png', 'Water'),
-      ('assets/images/home/gas_3d.png', 'Gas'),
-      ('assets/images/home/rent_3d.png', 'Rent'),
-      ('assets/images/home/housing_3d.png', 'Housing\ninstallments'),
+      (DarnaServiceType.electricity, 'Electricity'),
+      (DarnaServiceType.water, 'Water'),
+      (DarnaServiceType.gas, 'Gas'),
+      (DarnaServiceType.rent, 'Rent'),
+      (DarnaServiceType.housingInstallments, 'Housing\ninstallments'),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,12 +576,17 @@ class _ServicesSection extends StatelessWidget {
         Row(
           children: services.map((s) {
             return Expanded(
-              child: Column(
-                children: [
-                  Image.asset(s.$1, width: 64, height: 64, fit: BoxFit.contain),
-                  const SizedBox(height: 4),
-                  Text(s.$2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: DarnaColors.textPrimary, height: 1.37)),
-                ],
+              child: GestureDetector(
+                key: ValueKey('home-service-${s.$1.name}'),
+                onTap: onServiceTap == null ? null : () => onServiceTap!(s.$1),
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  children: [
+                    Image.asset(serviceArtwork3d(s.$1), width: 64, height: 64, fit: BoxFit.contain),
+                    const SizedBox(height: 4),
+                    Text(s.$2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: DarnaColors.textPrimary, height: 1.37)),
+                  ],
+                ),
               ),
             );
           }).toList(),
@@ -403,8 +698,20 @@ class _QuickAccess extends StatelessWidget {
 }
 
 class _RemindersSection extends StatelessWidget {
-  const _RemindersSection({this.onOpenPlanner});
+  const _RemindersSection({
+    required this.title,
+    required this.subtitle,
+    this.onOpenTask,
+    this.onOpenPlanner,
+  });
 
+  final String title;
+  final String subtitle;
+
+  /// The reminder card itself (opens the to-do list).
+  final VoidCallback? onOpenTask;
+
+  /// The "Planner →" link (opens the calendar).
   final VoidCallback? onOpenPlanner;
 
   @override
@@ -424,7 +731,7 @@ class _RemindersSection extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         GestureDetector(
-          onTap: onOpenPlanner,
+          onTap: onOpenTask,
           child: Container(
             height: 54,
             decoration: BoxDecoration(
@@ -448,9 +755,9 @@ class _RemindersSection extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text('Pick up pantry essentials', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: DarnaColors.primary)),
-                      Text('Today · Lina · Household task', style: TextStyle(fontSize: 12, color: Color(0xFF6B7567))),
+                    children: [
+                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: DarnaColors.primary)),
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF6B7567))),
                     ],
                   ),
                 ),

@@ -1,22 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
+import 'package:darna_app/widgets/widgets.dart';
 
 /// Bill created successfully (`05 — Bills & Services / Bill created successfully`).
 class BillCreatedScreen extends StatelessWidget {
   const BillCreatedScreen({
     super.key,
+    required this.billId,
     this.onBack,
     this.onViewBillDetails,
     this.onBackToAllBills,
   });
 
+  final String billId;
   final VoidCallback? onBack;
   final VoidCallback? onViewBillDetails;
   final VoidCallback? onBackToAllBills;
 
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final bill = store.billById(billId);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -38,11 +47,11 @@ class BillCreatedScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _successHero(),
+                      _successHero(bill),
                       const SizedBox(height: 20),
-                      _summaryCard(),
+                      _summaryCard(store, bill),
                       const SizedBox(height: 16),
-                      _savedBanner(),
+                      _savedBanner(store.monthSummary),
                     ],
                   ),
                 ),
@@ -118,7 +127,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _successHero() {
+  Widget _successHero(Bill bill) {
     return Column(
       children: [
         Row(
@@ -149,10 +158,13 @@ class BillCreatedScreen extends StatelessWidget {
               decoration: const BoxDecoration(
                 borderRadius: BorderRadius.all(Radius.circular(36)),
               ),
-              child: SvgPicture.asset(
-                'assets/images/artwork_gentle_reminder.png',
-                width: 72,
-                height: 72,
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/todo_list/artwork_gentle_reminder.png',
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ],
@@ -160,9 +172,10 @@ class BillCreatedScreen extends StatelessWidget {
         const SizedBox(height: 16),
         Column(
           children: [
-            const Text(
-              'Electricity is on the list.',
-              style: TextStyle(
+            Text(
+              '${bill.title} is on the list.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w600,
                 color: DarnaColors.textPrimary,
@@ -186,7 +199,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryCard() {
+  Widget _summaryCard(DemoStore store, Bill bill) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -201,38 +214,18 @@ class BillCreatedScreen extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: const BoxDecoration(
-                color: Color(0xFFDCE7D8),
-                borderRadius: BorderRadius.all(Radius.circular(6)),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.schedule, size: 12, color: DarnaColors.primary),
-                  SizedBox(width: 4),
-                  Text(
-                    'Upcoming',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: DarnaColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            child: DarnaStatusBadge(type: statusBadge(store.statusOf(bill))),
           ),
           Container(
             margin: const EdgeInsets.only(top: 14),
             height: 1,
             color: const Color(0xFFF0F2EE),
           ),
-          _billRow('Home electricity', '148 DZD', bold: true),
-          _billRow('Due', 'June 18, 2026', bold: false),
-          _billRow('Responsible', 'Omar larbi', bold: false),
-          _billRow('Reminder', 'June 16 · 9:00 AM', bold: false, divider: false),
+          _billRow(bill.title, formatDzd(bill.amount), bold: true),
+          _billRow('Due', formatLongDate(bill.dueDate), bold: false),
+          _billRow('Responsible', store.memberById(bill.responsibleId).name,
+              bold: false),
+          _billRow('Repeats', bill.recurrence, bold: false, divider: false),
         ],
       ),
     );
@@ -249,10 +242,13 @@ class BillCreatedScreen extends StatelessWidget {
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(
             child: Text(
               label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
@@ -261,6 +257,7 @@ class BillCreatedScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             value,
             style: TextStyle(
@@ -274,7 +271,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _savedBanner() {
+  Widget _savedBanner(MonthSummary summary) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -302,9 +299,11 @@ class BillCreatedScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  '5 bills · 2,610 DZD total. Rent is recorded as paid; 1,160 DZD remains unpaid.',
-                  style: TextStyle(
+                Text(
+                  '${summary.billCount} bills · ${formatDzd(summary.totalDue)} total. '
+                  '${formatDzd(summary.totalPaid)} recorded as paid; '
+                  '${formatDzd(summary.remaining)} remains unpaid.',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     color: DarnaColors.textPrimary,
@@ -326,39 +325,45 @@ class BillCreatedScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
       child: Column(
         children: [
-          Container(
-            width: double.infinity,
-            height: 50,
-            decoration: const BoxDecoration(
-              color: DarnaColors.primary,
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'View Bill Details',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: DarnaColors.ivory,
+          GestureDetector(
+            onTap: onViewBillDetails,
+            child: Container(
+              width: double.infinity,
+              height: 50,
+              decoration: const BoxDecoration(
+                color: DarnaColors.primary,
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'View Bill Details',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: DarnaColors.ivory,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            height: 50,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: DarnaColors.border),
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'Back to All Bills',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: DarnaColors.primary,
+          GestureDetector(
+            onTap: onBackToAllBills,
+            child: Container(
+              width: double.infinity,
+              height: 50,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: DarnaColors.border),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'Back to All Bills',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: DarnaColors.primary,
+                ),
               ),
             ),
           ),

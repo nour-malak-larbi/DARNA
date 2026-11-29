@@ -1,22 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 
 /// Task / event created successfully (`07 — Planner / Task created`).
 class TaskCreatedScreen extends StatelessWidget {
   const TaskCreatedScreen({
     super.key,
+    required this.taskId,
     this.onBack,
     this.onViewPlanner,
     this.onBackToTodoList,
   });
 
+  final String taskId;
   final VoidCallback? onBack;
   final VoidCallback? onViewPlanner;
   final VoidCallback? onBackToTodoList;
 
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final task = store.taskById(taskId);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -38,11 +46,11 @@ class TaskCreatedScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _successHero(),
+                      _successHero(task),
                       const SizedBox(height: 20),
-                      _summaryCard(),
+                      _summaryCard(store, task),
                       const SizedBox(height: 16),
-                      _savedBanner(),
+                      _savedBanner(task),
                     ],
                   ),
                 ),
@@ -118,7 +126,7 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _successHero() {
+  Widget _successHero(HouseholdTask task) {
     return Column(
       children: [
         Row(
@@ -149,28 +157,31 @@ class TaskCreatedScreen extends StatelessWidget {
               decoration: const BoxDecoration(
                 borderRadius: BorderRadius.all(Radius.circular(36)),
               ),
-              child: SvgPicture.asset(
-                'assets/images/todo_list/artwork_gentle_reminder.png',
-                width: 72,
-                height: 72,
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/todo_list/artwork_gentle_reminder.png',
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        const Column(
+        Column(
           children: [
             Text(
-              'Household task, on the list.',
-              style: TextStyle(
+              'Household ${task.category.toLowerCase()}, on the list.',
+              style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w600,
                 color: DarnaColors.textPrimary,
                 height: 1.4,
               ),
             ),
-            SizedBox(height: 8),
-            Text(
+            const SizedBox(height: 8),
+            const Text(
               'The household can see what\'s coming up next.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -186,7 +197,8 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryCard() {
+  Widget _summaryCard(DemoStore store, HouseholdTask task) {
+    final when = task.dueDate == store.today ? 'Today' : 'Upcoming';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -207,14 +219,15 @@ class TaskCreatedScreen extends StatelessWidget {
                 color: Color(0xFFDCE7D8),
                 borderRadius: BorderRadius.all(Radius.circular(6)),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.schedule, size: 12, color: DarnaColors.primary),
-                  SizedBox(width: 4),
+                  const Icon(Icons.schedule,
+                      size: 12, color: DarnaColors.primary),
+                  const SizedBox(width: 4),
                   Text(
-                    'Upcoming',
-                    style: TextStyle(
+                    when,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: DarnaColors.primary,
@@ -229,10 +242,14 @@ class TaskCreatedScreen extends StatelessWidget {
             height: 1,
             color: const Color(0xFFF0F2EE),
           ),
-          _billRow('Check meter reading', 'Household task', bold: true),
-          _billRow('Type', 'Task · electricity review', bold: false),
-          _billRow('Date', 'June 17, 2026', bold: false),
-          _billRow('Assignee', 'Omar larbi', bold: false, divider: false),
+          _billRow(task.title, 'Household ${task.category.toLowerCase()}',
+              bold: true),
+          _billRow('Type', task.category, bold: false),
+          _billRow('Date', formatLongDate(task.dueDate), bold: false),
+          _billRow('Assignee', store.memberById(task.assigneeId).name,
+              bold: false, divider: task.notes.isNotEmpty),
+          if (task.notes.isNotEmpty)
+            _billRow('Notes', task.notes, bold: false, divider: false),
         ],
       ),
     );
@@ -248,6 +265,7 @@ class TaskCreatedScreen extends StatelessWidget {
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(
             child: Text(
@@ -260,6 +278,7 @@ class TaskCreatedScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Text(
             value,
             style: TextStyle(
@@ -273,7 +292,7 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _savedBanner() {
+  Widget _savedBanner(HouseholdTask task) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -292,8 +311,8 @@ class TaskCreatedScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Saved to June',
-                  style: TextStyle(
+                  'Saved to ${formatMonthYear(task.dueDate).split(' ').first}',
+                  style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF245D40),
@@ -301,7 +320,7 @@ class TaskCreatedScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                const Text(
                   'Your household plan now knows about this task.',
                   style: TextStyle(
                     fontSize: 13,
@@ -325,39 +344,45 @@ class TaskCreatedScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
       child: Column(
         children: [
-          Container(
-            width: double.infinity,
-            height: 50,
-            decoration: const BoxDecoration(
-              color: DarnaColors.primary,
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              'View in Planner',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: DarnaColors.ivory,
+          GestureDetector(
+            onTap: onViewPlanner,
+            child: Container(
+              width: double.infinity,
+              height: 50,
+              decoration: const BoxDecoration(
+                color: DarnaColors.primary,
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'View in Planner',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: DarnaColors.ivory,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            height: 50,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: DarnaColors.border),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              'Back to To-do List',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: DarnaColors.primary,
+          GestureDetector(
+            onTap: onBackToTodoList,
+            child: Container(
+              width: double.infinity,
+              height: 50,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: DarnaColors.border),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'Back to To-do List',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: DarnaColors.primary,
+                ),
               ),
             ),
           ),

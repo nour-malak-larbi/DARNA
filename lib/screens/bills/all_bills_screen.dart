@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 import 'package:darna_app/widgets/widgets.dart';
+
+const _utilityServices = {
+  DarnaServiceType.electricity,
+  DarnaServiceType.water,
+  DarnaServiceType.gas,
+};
 
 /// All Bills screen (`05 — Bills & Services / 06 All Bills`).
 class AllBillsScreen extends StatefulWidget {
@@ -10,11 +20,15 @@ class AllBillsScreen extends StatefulWidget {
     this.onBack,
     this.onAddBill,
     this.onBillTap,
+    this.initialQuery = '',
   });
 
+  /// Pre-fills the search, e.g. with a service name.
+  final String initialQuery;
   final VoidCallback? onBack;
   final VoidCallback? onAddBill;
-  final VoidCallback? onBillTap;
+  /// Called with the tapped bill's id.
+  final ValueChanged<String>? onBillTap;
 
   @override
   State<AllBillsScreen> createState() => _AllBillsScreenState();
@@ -22,8 +36,21 @@ class AllBillsScreen extends StatefulWidget {
 
 class _AllBillsScreenState extends State<AllBillsScreen> {
   static const List<String> _filters = ['All', 'Upcoming', 'Paid', 'Overdue'];
+  static const List<BillStatus?> _filterStatuses = [
+    null,
+    BillStatus.upcoming,
+    BillStatus.paid,
+    BillStatus.overdue,
+  ];
   int _selectedFilter = 0;
-  final TextEditingController _searchController = TextEditingController();
+  late final TextEditingController _searchController =
+      TextEditingController(text: widget.initialQuery);
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -31,8 +58,73 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
     super.dispose();
   }
 
+  List<Bill> _visibleBills(DemoStore store) {
+    final status = _filterStatuses[_selectedFilter];
+    final query = _searchController.text.trim().toLowerCase();
+    return store.bills.where((bill) {
+      if (status != null && store.statusOf(bill) != status) return false;
+      if (query.isEmpty) return true;
+      return bill.title.toLowerCase().contains(query) ||
+          serviceLabel(bill.service).toLowerCase().contains(query);
+    }).toList();
+  }
+
+  _BillData _rowFor(DemoStore store, Bill bill) {
+    final responsible = store.memberById(bill.responsibleId);
+    return _BillData(
+      id: bill.id,
+      artwork: serviceArtwork(bill.service),
+      title: bill.title,
+      subtitle: '${formatShortDate(bill.dueDate)} · ${responsible.firstName}',
+      amount: formatDzd(bill.amount),
+      status: statusBadge(store.statusOf(bill)),
+    );
+  }
+
+  List<Widget> _buildBillSections(DemoStore store) {
+    final visible = _visibleBills(store);
+    if (visible.isEmpty) {
+      final query = _searchController.text.trim();
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Center(
+            child: Text(
+              query.isEmpty ? 'No bills here yet.' : 'No bills match "$query"',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: DarnaColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+    final utilities = visible
+        .where((b) => _utilityServices.contains(b.service))
+        .map((b) => _rowFor(store, b))
+        .toList();
+    final obligations = visible
+        .where((b) => !_utilityServices.contains(b.service))
+        .map((b) => _rowFor(store, b))
+        .toList();
+    return [
+      if (utilities.isNotEmpty) ...[
+        _buildSection(title: 'Utilities', rows: utilities),
+        const SizedBox(height: 20),
+      ],
+      if (obligations.isNotEmpty) ...[
+        _buildSection(title: 'Home obligations', rows: obligations),
+        const SizedBox(height: 20),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -60,55 +152,9 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
                       const SizedBox(height: 20),
                       _buildFilterTabs(),
                       const SizedBox(height: 20),
-                      _buildSummaryCard(),
+                      _buildSummaryCard(store.monthSummary),
                       const SizedBox(height: 20),
-                      _buildSection(
-                        title: 'Utilities',
-                        rows: const [
-                          _BillData(
-                            artwork: 'assets/images/all_bills/electricity.png',
-                            title: 'Electricity',
-                            subtitle: 'Jun 18 · Omar',
-                            amount: '148 DZD',
-                            status: DarnaStatusType.upcoming,
-                          ),
-                          _BillData(
-                            artwork: 'assets/images/all_bills/water.png',
-                            title: 'Water',
-                            subtitle: 'Jun 20 · Maya',
-                            amount: '62 DZD',
-                            status: DarnaStatusType.upcoming,
-                          ),
-                          _BillData(
-                            artwork: 'assets/images/all_bills/gas.png',
-                            title: 'Gas',
-                            subtitle: 'Jun 22 · Omar',
-                            amount: '100 DZD',
-                            status: DarnaStatusType.upcoming,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      _buildSection(
-                        title: 'Home obligations',
-                        rows: const [
-                          _BillData(
-                            artwork: 'assets/images/all_bills/rent.png',
-                            title: 'Rent',
-                            subtitle: 'Jun 01 · Maya',
-                            amount: '1,450 DZD',
-                            status: DarnaStatusType.paidRecorded,
-                          ),
-                          _BillData(
-                            artwork: 'assets/images/all_bills/housing.png',
-                            title: 'Housing installments',
-                            subtitle: 'Jun 28 · Maya',
-                            amount: '850 DZD',
-                            status: DarnaStatusType.upcoming,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
+                      ..._buildBillSections(store),
                       const Text(
                         'Payment status reflects records added by your household, not provider confirmation.',
                         style: TextStyle(
@@ -299,7 +345,7 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
     );
   }
 
-  Widget _buildSummaryCard() {
+  Widget _buildSummaryCard(MonthSummary summary) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -324,11 +370,12 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
-            children: const [
+            children: [
               Expanded(
                 child: Text(
-                  'June total · 5 bills',
-                  style: TextStyle(
+                  'June total · ${summary.billCount} '
+                  '${summary.billCount == 1 ? 'bill' : 'bills'}',
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                     color: Colors.white,
@@ -337,8 +384,8 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
                 ),
               ),
               Text(
-                '2,610 DZD',
-                style: TextStyle(
+                formatDzd(summary.totalDue),
+                style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -356,14 +403,14 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
           const SizedBox(height: 10),
           _summaryDetailRow(
             dotColor: const Color(0xFFC18C66),
-            label: 'Unpaid · 4',
-            amount: '1,160 DZD',
+            label: 'Unpaid · ${summary.unpaidCount}',
+            amount: formatDzd(summary.remaining),
           ),
           const SizedBox(height: 8),
           _summaryDetailRow(
             dotColor: DarnaColors.primary,
-            label: 'Paid · 1',
-            amount: '1,450 DZD',
+            label: 'Paid · ${summary.paidCount}',
+            amount: formatDzd(summary.totalPaid),
           ),
         ],
       ),
@@ -434,7 +481,9 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
           return _BillRow(
             data: row,
             showDivider: !isLast,
-            onTap: widget.onBillTap,
+            onTap: widget.onBillTap == null
+                ? null
+                : () => widget.onBillTap!(row.id),
           );
         }),
       ],
@@ -482,6 +531,7 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
 
 class _BillData {
   const _BillData({
+    required this.id,
     required this.artwork,
     required this.title,
     required this.subtitle,
@@ -489,6 +539,7 @@ class _BillData {
     required this.status,
   });
 
+  final String id;
   final String artwork;
   final String title;
   final String subtitle;
@@ -537,6 +588,8 @@ class _BillRow extends StatelessWidget {
                 children: [
                   Text(
                     data.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,

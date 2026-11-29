@@ -1,30 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 
 /// Bill Details screen (`05 — Bills & Services / 09 Bill Details`).
-class BillDetailsScreen extends StatelessWidget {
+class BillDetailsScreen extends StatefulWidget {
   const BillDetailsScreen({
     super.key,
+    required this.billId,
     this.onBack,
     this.onEditBill,
     this.onMarkPaid,
     this.onAssign,
     this.onEditReminder,
-    this.onViewHistory,
     this.onReviewBillAlert,
   });
 
+  final String billId;
   final VoidCallback? onBack;
   final VoidCallback? onEditBill;
   final VoidCallback? onMarkPaid;
   final VoidCallback? onAssign;
   final VoidCallback? onEditReminder;
-  final VoidCallback? onViewHistory;
   final VoidCallback? onReviewBillAlert;
 
   @override
+  State<BillDetailsScreen> createState() => _BillDetailsScreenState();
+}
+
+/// A bill this far above its recent average gets a "Worth a look" alert.
+const _alertThreshold = 1.15;
+
+class _BillDetailsScreenState extends State<BillDetailsScreen> {
+  bool _showAllHistory = false;
+
+  @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final bill = store.billById(widget.billId);
+    final status = store.statusOf(bill);
+    final average = store.recentAverage(bill.id);
+    final showAlert = average != null &&
+        status != BillStatus.paid &&
+        bill.amount >= average * _alertThreshold;
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -40,7 +62,7 @@ class BillDetailsScreen extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
-                child: _buildHeading(context),
+                child: _buildHeading(bill),
               ),
               Expanded(
                 child: SingleChildScrollView(
@@ -48,17 +70,21 @@ class BillDetailsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeroCard(),
+                      _buildHeroCard(bill, status, showAlert),
                       const SizedBox(height: 16),
-                      _buildDetailsCard(),
+                      _buildDetailsCard(bill),
                       const SizedBox(height: 16),
-                      _buildHistorySection(),
+                      _buildHistorySection(store, bill, average),
+                      if (_nextOccurrence(bill) != null) ...[
+                        const SizedBox(height: 16),
+                        _buildNextOccurrence(bill),
+                      ],
+                      if (showAlert) ...[
+                        const SizedBox(height: 16),
+                        _buildAnomalyAlert(bill, average),
+                      ],
                       const SizedBox(height: 16),
-                      _buildNextOccurrence(),
-                      const SizedBox(height: 16),
-                      _buildAnomalyAlert(),
-                      const SizedBox(height: 16),
-                      _buildResponsibilitySection(),
+                      _buildResponsibilitySection(store, bill),
                       const SizedBox(height: 16),
                       _buildInfoAlert(),
                       const SizedBox(height: 16),
@@ -67,7 +93,7 @@ class BillDetailsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              _buildActionFooter(),
+              _buildActionFooter(status),
             ],
           ),
         ),
@@ -75,7 +101,20 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeading(BuildContext context) {
+  /// The next due date for monthly / quarterly / yearly bills.
+  DateTime? _nextOccurrence(Bill bill) {
+    final months = switch (bill.recurrence.toLowerCase()) {
+      'monthly' => 1,
+      'quarterly' => 3,
+      'yearly' => 12,
+      _ => null,
+    };
+    if (months == null) return null;
+    final d = bill.dueDate;
+    return DateTime(d.year, d.month + months, d.day);
+  }
+
+  Widget _buildHeading(Bill bill) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -83,7 +122,8 @@ class BillDetailsScreen extends StatelessWidget {
           width: 30,
           height: 36,
           child: GestureDetector(
-            onTap: onBack,
+            key: const ValueKey('bill-details-back'),
+            onTap: widget.onBack,
             child: Align(
               alignment: Alignment.centerLeft,
               child: SvgPicture.asset(
@@ -98,10 +138,13 @@ class BillDetailsScreen extends StatelessWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Text(
-                'HOME ELECTRICITY · JUNE 2026',
-                style: TextStyle(
+                '${serviceLabel(bill.service)} · ${formatMonthYear(bill.dueDate)}'
+                    .toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   color: Color(0xFF2E6F63),
@@ -109,10 +152,12 @@ class BillDetailsScreen extends StatelessWidget {
                   letterSpacing: 0.4,
                 ),
               ),
-              SizedBox(height: 1),
+              const SizedBox(height: 1),
               Text(
-                'Electricity',
-                style: TextStyle(
+                bill.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF0F4D46),
@@ -124,7 +169,7 @@ class BillDetailsScreen extends StatelessWidget {
           ),
         ),
         GestureDetector(
-          onTap: onEditBill,
+          onTap: widget.onEditBill,
           child: Container(
             width: 36,
             height: 36,
@@ -145,7 +190,26 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeroCard() {
+  Widget _goldDot() {
+    return const SizedBox(
+      width: 3,
+      height: 3,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Color(0xFFD4AF37),
+          borderRadius: BorderRadius.all(Radius.circular(2)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroCard(Bill bill, BillStatus status, bool showAlert) {
+    const metaStyle = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+      color: Color(0xB3F7F3E8),
+      height: 1.0,
+    );
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -167,14 +231,13 @@ class BillDetailsScreen extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          const SizedBox(height: 14, width: double.infinity),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 14),
-                _buildStatusPill(),
+                _buildStatusPill(status),
                 const SizedBox(height: 14),
                 const Text(
                   'Current bill',
@@ -185,133 +248,36 @@ class BillDetailsScreen extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 2),
-                const Text(
-                  '148 DZD',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: Color(0x80F7F3E8),
+                const SizedBox(height: 4),
+                Text(
+                  formatDzd(bill.amount),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFF7F3E8),
                     height: 1.1,
+                    letterSpacing: -0.8,
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: const [
-                    SizedBox(
-                      width: 3,
-                      height: 3,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Color(0xFFD4AF37),
-                          borderRadius: BorderRadius.all(Radius.circular(2)),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      'Due June 18, 2026',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xB3F7F3E8),
-                        height: 1.0,
-                      ),
-                    ),
-                    SizedBox(width: 6),
-                    SizedBox(
-                      width: 3,
-                      height: 3,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Color(0xFFD4AF37),
-                          borderRadius: BorderRadius.all(Radius.circular(2)),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      'Monthly · day 18',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xB3F7F3E8),
-                        height: 1.0,
-                      ),
-                    ),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 6,
+                  children: [
+                    _goldDot(),
+                    const SizedBox(width: 6),
+                    Text('Due ${formatLongDate(bill.dueDate)}', style: metaStyle),
+                    const SizedBox(width: 6),
+                    _goldDot(),
+                    const SizedBox(width: 6),
+                    Text('${bill.recurrence} · day ${bill.dueDate.day}',
+                        style: metaStyle),
                   ],
                 ),
-                const SizedBox(height: 14),
-                GestureDetector(
-                  onTap: onReviewBillAlert,
-                  child: Container(
-                    height: 46,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: const Color(0x40D4AF37),
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x40000000),
-                          blurRadius: 4,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                      gradient: const LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          Color(0x33D4AF37),
-                          Color(0x00D4AF37),
-                        ],
-                        stops: [0.0, 0.6],
-                      ),
-                    ),
-                    child: Stack(
-                      children: [
-                        Container(
-                          decoration: const BoxDecoration(
-                            borderRadius: BorderRadius.all(Radius.circular(12)),
-                            gradient: LinearGradient(
-                              begin: Alignment(0.09, 0.96),
-                              end: Alignment(0.91, 0.04),
-                              colors: [
-                                Color(0xFF1A6358),
-                                Color(0xFF2E6F63),
-                                Color(0xFF1A6358),
-                              ],
-                              stops: [0.25, 0.5, 0.75],
-                            ),
-                          ),
-                        ),
-                        Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SvgPicture.asset(
-                                'assets/icons/bill_details_arrow_right.svg',
-                                width: 16,
-                                height: 16,
-                              ),
-                              const SizedBox(width: 8),
-                              const Text(
-                                'Review bill alert',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFFF7F3E8),
-                                  height: 1.0,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                if (showAlert) ...[
+                  const SizedBox(height: 14),
+                  _buildReviewAlertButton(),
+                ],
               ],
             ),
           ),
@@ -333,7 +299,61 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusPill() {
+  Widget _buildReviewAlertButton() {
+    return GestureDetector(
+      onTap: widget.onReviewBillAlert,
+      child: Container(
+        height: 46,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0x40D4AF37)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x40000000),
+              blurRadius: 4,
+              offset: Offset(0, 4),
+            ),
+          ],
+          gradient: const LinearGradient(
+            begin: Alignment(0.09, 0.96),
+            end: Alignment(0.91, 0.04),
+            colors: [Color(0xFF1A6358), Color(0xFF2E6F63), Color(0xFF1A6358)],
+            stops: [0.25, 0.5, 0.75],
+          ),
+        ),
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset(
+                'assets/icons/bill_details_arrow_right.svg',
+                width: 16,
+                height: 16,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Review bill alert',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFF7F3E8),
+                  height: 1.0,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusPill(BillStatus status) {
+    final label = switch (status) {
+      BillStatus.upcoming => 'Unpaid · upcoming',
+      BillStatus.overdue => 'Unpaid · overdue',
+      BillStatus.paid => 'Paid · recorded',
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -350,9 +370,9 @@ class BillDetailsScreen extends StatelessWidget {
             height: 11,
           ),
           const SizedBox(width: 5),
-          const Text(
-            'Unpaid · upcoming',
-            style: TextStyle(
+          Text(
+            label,
+            style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: Color(0xFFF7F3E8),
@@ -364,13 +384,27 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDetailsCard() {
+  Widget _buildDetailsCard(Bill bill) {
+    final rows = <(String, String, Color)>[
+      ('Provider', bill.provider.isEmpty ? '—' : bill.provider,
+          const Color(0xFF0F4D46)),
+      if (bill.reference.isNotEmpty)
+        ('Reference', bill.reference, const Color(0xFF262E29)),
+      ('Recurrence', '${bill.recurrence} · day ${bill.dueDate.day}',
+          const Color(0xFF262E29)),
+      if (bill.totalInstallments != null)
+        (
+          'Installments',
+          '${bill.paidInstallments} of ${bill.totalInstallments} installments recorded',
+          const Color(0xFF262E29),
+        ),
+      if (bill.notes.isNotEmpty) ('Notes', bill.notes, const Color(0xFF262E29)),
+    ];
     return _card(
       child: Column(
         children: [
-          _detailRow('Provider', 'City Electric', const Color(0xFF0F4D46), true),
-          _detailRow('Reference', 'CE-4821', const Color(0xFF262E29), true),
-          _detailRow('Recurrence', 'Monthly · day 18', const Color(0xFF262E29), false),
+          for (var i = 0; i < rows.length; i++)
+            _detailRow(rows[i].$1, rows[i].$2, rows[i].$3, i < rows.length - 1),
         ],
       ),
     );
@@ -385,25 +419,28 @@ class BillDetailsScreen extends StatelessWidget {
             : null,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                color: Color(0xFF626B64),
-                height: 1.5,
-              ),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+              color: Color(0xFF626B64),
+              height: 1.5,
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: valueColor,
-              height: 1.0,
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: valueColor,
+                height: 1.5,
+              ),
             ),
           ),
         ],
@@ -411,7 +448,9 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHistorySection() {
+  Widget _buildHistorySection(DemoStore store, Bill bill, int? average) {
+    final payments = store.paymentsFor(bill.id);
+    final visible = _showAllHistory ? payments : payments.take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -428,56 +467,79 @@ class BillDetailsScreen extends StatelessWidget {
                 ),
               ),
             ),
-            GestureDetector(
-              onTap: onViewHistory,
-              child: const Text(
-                'View history',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F4D46),
-                  height: 1.0,
+            if (payments.length > 3)
+              GestureDetector(
+                onTap: () =>
+                    setState(() => _showAllHistory = !_showAllHistory),
+                child: Text(
+                  _showAllHistory ? 'Show less' : 'View history',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F4D46),
+                    height: 1.0,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 10),
         _card(
-          padding: EdgeInsets.zero,
           child: Column(
             children: [
-              _historyRow('May 18 · Paid · recorded', '112 DZD', true),
-              _historyRow('Apr 18 · Paid · recorded', '108 DZD', true),
-              _historyRow('Mar 18 · Paid · recorded', '110 DZD', true),
-              Container(
-                color: const Color(0xFFF7F3E8),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        '3-month average',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                          color: Color(0xFF626B64),
-                          height: 1.5,
+              if (payments.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'No payments recorded yet.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: Color(0xFF626B64),
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              for (var i = 0; i < visible.length; i++)
+                _historyRow(
+                  '${formatShortDate(visible[i].paidOn)} · Paid · '
+                  '${store.memberById(visible[i].paidById).firstName}',
+                  formatDzd(visible[i].amount),
+                  i < visible.length - 1 || average != null,
+                ),
+              if (average != null)
+                Container(
+                  color: const Color(0xFFF7F3E8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          '3-month average',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            color: Color(0xFF626B64),
+                            height: 1.5,
+                          ),
                         ),
                       ),
-                    ),
-                    const Text(
-                      '110 DZD',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F4D46),
-                        height: 1.0,
+                      Text(
+                        formatDzd(average),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F4D46),
+                          height: 1.0,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -498,6 +560,8 @@ class BillDetailsScreen extends StatelessWidget {
           Expanded(
             child: Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w400,
@@ -506,6 +570,7 @@ class BillDetailsScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             amount,
             style: const TextStyle(
@@ -520,7 +585,8 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildNextOccurrence() {
+  Widget _buildNextOccurrence(Bill bill) {
+    final next = _nextOccurrence(bill)!;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -530,20 +596,22 @@ class BillDetailsScreen extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           Text(
-            'Next occurrence · July 18',
-            style: TextStyle(
+            'Next occurrence · ${formatMonthDay(next)}',
+            style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: Color(0xFF0F4D46),
               height: 1.4,
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            "Expected 110 DZD. Actual amount hasn't been entered yet. Your July reminder is July 16 at 9:00 AM.",
-            style: TextStyle(
+            isVariableService(bill.service)
+                ? "Expected around ${formatDzd(bill.amount)}. Enter the actual amount when the bill arrives."
+                : 'Same amount: ${formatDzd(bill.amount)}.',
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
               color: Color(0xFF262E29),
@@ -555,7 +623,9 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAnomalyAlert() {
+  Widget _buildAnomalyAlert(Bill bill, int average) {
+    final difference = bill.amount - average;
+    final percent = (difference / average * 100).round();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -587,9 +657,9 @@ class BillDetailsScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            '38 DZD higher than your usual bill',
-            style: TextStyle(
+          Text(
+            '${formatDzd(difference)} higher than your usual bill',
+            style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
               color: Color(0xFF262E29),
@@ -597,9 +667,9 @@ class BillDetailsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            '+34.5% compared with your 110 DZD average. A change in usage or rates may explain it.',
-            style: TextStyle(
+          Text(
+            '+$percent% compared with your ${formatDzd(average)} average. A change in usage or rates may explain it.',
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
               color: Color(0xFF626B64),
@@ -611,16 +681,18 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildResponsibilitySection() {
+  Widget _buildResponsibilitySection(DemoStore store, Bill bill) {
+    final responsible = store.memberById(bill.responsibleId);
+    final reminder = bill.dueDate.subtract(const Duration(days: 2));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Expanded(
+            const Expanded(
               child: Text(
                 "Who's taking care of it?",
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF262E29),
@@ -629,7 +701,7 @@ class BillDetailsScreen extends StatelessWidget {
               ),
             ),
             GestureDetector(
-              onTap: onAssign,
+              onTap: widget.onAssign,
               child: const Text(
                 'Assign',
                 style: TextStyle(
@@ -643,56 +715,61 @@ class BillDetailsScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        _card(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              ClipOval(
-                child: Image.asset(
-                  'assets/images/avatar_omar.png',
-                  width: 38,
-                  height: 38,
-                  fit: BoxFit.cover,
+        GestureDetector(
+          onTap: widget.onAssign,
+          child: _card(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                ClipOval(
+                  child: Image.asset(
+                    responsible.avatarAsset,
+                    width: 38,
+                    height: 38,
+                    fit: BoxFit.cover,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Omar larbi',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF262E29),
-                        height: 1.4,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        responsible.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF262E29),
+                          height: 1.4,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 1),
-                    Text(
-                      'Responsible · due June 18',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: Color(0xFF626B64),
-                        height: 1.5,
+                      const SizedBox(height: 1),
+                      Text(
+                        'Responsible · due ${formatMonthDay(bill.dueDate)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: Color(0xFF626B64),
+                          height: 1.5,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              SvgPicture.asset(
-                'assets/icons/bill_details_chevron_right.svg',
-                width: 16,
-                height: 16,
-              ),
-            ],
+                SvgPicture.asset(
+                  'assets/icons/bill_details_chevron_right.svg',
+                  width: 16,
+                  height: 16,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 10),
         GestureDetector(
-          onTap: onEditReminder,
+          onTap: widget.onEditReminder,
           child: _card(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
@@ -715,8 +792,8 @@ class BillDetailsScreen extends StatelessWidget {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
+                    children: [
+                      const Text(
                         'Reminder is on',
                         style: TextStyle(
                           fontSize: 13,
@@ -725,10 +802,10 @@ class BillDetailsScreen extends StatelessWidget {
                           height: 1.4,
                         ),
                       ),
-                      SizedBox(height: 1),
+                      const SizedBox(height: 1),
                       Text(
-                        'June 16 · 9:00 AM · Edit reminder',
-                        style: TextStyle(
+                        '${formatMonthDay(reminder)} · 9:00 AM · Edit reminder',
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
                           color: Color(0xFF626B64),
@@ -768,10 +845,10 @@ class BillDetailsScreen extends StatelessWidget {
             height: 20,
           ),
           const SizedBox(width: 10),
-          Expanded(
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
                   'Recording is not paying',
                   style: TextStyle(
@@ -801,7 +878,7 @@ class BillDetailsScreen extends StatelessWidget {
 
   Widget _buildEditBillButton() {
     return GestureDetector(
-      onTap: onEditBill,
+      onTap: widget.onEditBill,
       child: Container(
         height: 50,
         width: double.infinity,
@@ -824,48 +901,39 @@ class BillDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionFooter() {
+  Widget _buildActionFooter(BillStatus status) {
+    final isPaid = status == BillStatus.paid;
     return Container(
       width: double.infinity,
-      height: 104,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: Color(0xFFE0E3DA))),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
-            onTap: onMarkPaid,
+            onTap: isPaid ? null : widget.onMarkPaid,
             child: Container(
               height: 50,
               width: double.infinity,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0x33D4AF37)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x400F4D46),
-                    blurRadius: 14,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x26D4AF37),
-                    Color(0x00D4AF37),
-                  ],
-                  stops: [0.0, 0.55],
-                ),
-              ),
-              child: Stack(
-                children: [
-                  Container(
-                    decoration: const BoxDecoration(
-                      borderRadius: BorderRadius.all(Radius.circular(12)),
-                      gradient: LinearGradient(
+                color: isPaid ? const Color(0xFFDCE7D8) : null,
+                boxShadow: isPaid
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: Color(0x400F4D46),
+                          blurRadius: 14,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                gradient: isPaid
+                    ? null
+                    : const LinearGradient(
                         begin: Alignment(0.09, 0.96),
                         end: Alignment(0.91, 0.04),
                         colors: [
@@ -875,20 +943,18 @@ class BillDetailsScreen extends StatelessWidget {
                         ],
                         stops: [0.25, 0.475, 0.75],
                       ),
-                    ),
-                  ),
-                  const Center(
-                    child: Text(
-                      'Mark as Paid',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFFF7F3E8),
-                        height: 1.0,
-                      ),
-                    ),
-                  ),
-                ],
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                isPaid ? 'Payment recorded' : 'Mark as Paid',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: isPaid
+                      ? const Color(0xFF0F4D46)
+                      : const Color(0xFFF7F3E8),
+                  height: 1.0,
+                ),
               ),
             ),
           ),
@@ -908,11 +974,12 @@ class BillDetailsScreen extends StatelessWidget {
 
   Widget _card({
     required Widget child,
-    EdgeInsetsGeometry padding = const EdgeInsets.all(0),
+    EdgeInsetsGeometry? padding,
   }) {
     return Container(
       width: double.infinity,
-      padding: padding == EdgeInsets.zero ? null : padding,
+      padding: padding,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),

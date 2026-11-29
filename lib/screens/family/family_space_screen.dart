@@ -1,26 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 import 'package:darna_app/widgets/widgets.dart';
 
 /// Family Space overview screen (`06 — Family Space / 10 Family Space Overview`).
 class FamilySpaceScreen extends StatefulWidget {
   const FamilySpaceScreen({
     super.key,
-    this.onBack,
     this.onInvite,
     this.onAssignResponsibility,
     this.onAllBills,
     this.onTodoList,
     this.onTabSelected,
+    this.onMemberTap,
+    this.onBillTap,
   });
 
-  final VoidCallback? onBack;
   final VoidCallback? onInvite;
   final VoidCallback? onAssignResponsibility;
   final VoidCallback? onAllBills;
   final VoidCallback? onTodoList;
   final ValueChanged<DarnaNavTab>? onTabSelected;
+
+  /// Called with a member id when an active member row is tapped.
+  final ValueChanged<String>? onMemberTap;
+
+  /// Called with a bill id when a shared bill row is tapped.
+  final ValueChanged<String>? onBillTap;
 
   @override
   State<FamilySpaceScreen> createState() => _FamilySpaceScreenState();
@@ -31,16 +41,14 @@ class _FamilySpaceScreenState extends State<FamilySpaceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
     return Scaffold(
       backgroundColor: DarnaColors.ivory,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            _HouseholdHeader(
-              onBack: widget.onBack,
-              onInvite: widget.onInvite,
-            ),
+            _HouseholdHeader(store: store, onInvite: widget.onInvite),
             Expanded(
               child: Container(
                 decoration: const BoxDecoration(
@@ -56,12 +64,26 @@ class _FamilySpaceScreenState extends State<FamilySpaceScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _WeeklyOverviewCard(
+                        store: store,
                         onAssign: widget.onAssignResponsibility,
                       ),
                       const SizedBox(height: 16),
-                      _SharedBillsSection(onAllBills: widget.onAllBills),
+                      _MembersSection(
+                        store: store,
+                        onMemberTap: widget.onMemberTap,
+                        onInvite: widget.onInvite,
+                      ),
                       const SizedBox(height: 16),
-                      _SharedTasksSection(onTodoList: widget.onTodoList),
+                      _SharedBillsSection(
+                        store: store,
+                        onAllBills: widget.onAllBills,
+                        onBillTap: widget.onBillTap,
+                      ),
+                      const SizedBox(height: 16),
+                      _SharedTasksSection(
+                        store: store,
+                        onTodoList: widget.onTodoList,
+                      ),
                       const SizedBox(height: 16),
                     ],
                   ),
@@ -83,15 +105,18 @@ class _FamilySpaceScreenState extends State<FamilySpaceScreen> {
 }
 
 class _HouseholdHeader extends StatelessWidget {
-  const _HouseholdHeader({this.onBack, this.onInvite});
+  const _HouseholdHeader({required this.store, this.onInvite});
 
-  final VoidCallback? onBack;
+  final DemoStore store;
   final VoidCallback? onInvite;
 
   @override
   Widget build(BuildContext context) {
+    final active = store.activeMembers;
+    final pending = store.pendingInviteCount;
+    final countLine = '${active.length} ${active.length == 1 ? 'member' : 'members'}'
+        '${pending > 0 ? ' · $pending pending' : ''}';
     return Container(
-      height: 184,
       width: double.infinity,
       decoration: const BoxDecoration(
         color: DarnaColors.primary,
@@ -117,37 +142,40 @@ class _HouseholdHeader extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'FAMILY SPACE',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0x99D4AF37),
-                            letterSpacing: 1,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'FAMILY SPACE',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0x99D4AF37),
+                              letterSpacing: 1,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Larbi household',
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            color: DarnaColors.ivory,
-                            height: 1.15,
-                            letterSpacing: -0.8,
+                          const SizedBox(height: 2),
+                          Text(
+                            store.householdName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              color: DarnaColors.ivory,
+                              height: 1.15,
+                              letterSpacing: -0.8,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     GestureDetector(
                       onTap: onInvite,
@@ -160,13 +188,6 @@ class _HouseholdHeader extends StatelessWidget {
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.13),
                           ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x1F09332B),
-                              blurRadius: 3,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
                         ),
                         alignment: Alignment.center,
                         child: SvgPicture.asset(
@@ -183,101 +204,59 @@ class _HouseholdHeader extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'A shared home. A little teamwork.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          color: Color(0xCCF7F3E8),
-                          height: 1.5,
+                const Text(
+                  'A shared home. A little teamwork.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                    color: Color(0xCCF7F3E8),
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (var i = 0; i < active.length && i < 4; i++)
+                      Transform.translate(
+                        offset: Offset(-10.0 * i, 0),
+                        child: _AvatarCircle(asset: active[i].avatarAsset),
+                      ),
+                    Transform.translate(
+                      offset: Offset(-10.0 * (active.length.clamp(0, 4)) + 4, 0),
+                      child: GestureDetector(
+                        onTap: onInvite,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: const Text(
+                            '+ Invite',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: DarnaColors.ivory,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          _AvatarCircle(
-                            asset: 'assets/images/avatar_maya.png',
-                            borderColor: DarnaColors.primary,
-                          ),
-                          Transform.translate(
-                            offset: const Offset(-10, 0),
-                            child: _AvatarCircle(
-                              asset: 'assets/images/avatar_omar.png',
-                              borderColor: DarnaColors.primary,
-                            ),
-                          ),
-                          Transform.translate(
-                            offset: const Offset(-20, 0),
-                            child: _AvatarCircle(
-                              asset: 'assets/images/avatar_lina.png',
-                              borderColor: DarnaColors.primary,
-                            ),
-                          ),
-                          Transform.translate(
-                            offset: const Offset(-20, 0),
-                            child: GestureDetector(
-                              onTap: onInvite,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                  ),
-                                ),
-                                child: const Text(
-                                  '+ Invite',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: DarnaColors.ivory,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: const [
-                          Text(
-                            'Maya Larbi · owner',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xCCF7F3E8),
-                            ),
-                          ),
-                          SizedBox(width: 16),
-                          Text(
-                            'Omar Larbi',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0x99F7F3E8),
-                            ),
-                          ),
-                          SizedBox(width: 16),
-                          Text(
-                            'Lina Larbi',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0x99F7F3E8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  countLine,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xCCF7F3E8),
                   ),
                 ),
               ],
@@ -309,10 +288,9 @@ class _HouseholdHeader extends StatelessWidget {
 }
 
 class _AvatarCircle extends StatelessWidget {
-  const _AvatarCircle({required this.asset, required this.borderColor});
+  const _AvatarCircle({required this.asset});
 
   final String asset;
-  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -321,28 +299,42 @@ class _AvatarCircle extends StatelessWidget {
       height: 32,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: borderColor, width: 2),
+        border: Border.all(color: DarnaColors.primary, width: 2),
       ),
-      child: ClipOval(
-        child: Image.asset(asset, fit: BoxFit.cover),
-      ),
+      child: ClipOval(child: Image.asset(asset, fit: BoxFit.cover)),
     );
   }
 }
 
 class _WeeklyOverviewCard extends StatelessWidget {
-  const _WeeklyOverviewCard({this.onAssign});
+  const _WeeklyOverviewCard({required this.store, this.onAssign});
 
+  final DemoStore store;
   final VoidCallback? onAssign;
 
   @override
   Widget build(BuildContext context) {
+    final today = store.today;
+    final weekEnd = today.add(const Duration(days: 6));
+    final summary = store.monthSummary;
+    final openThisWeek = store.tasks
+        .where((t) => !t.isDone && !t.dueDate.isAfter(weekEnd))
+        .length;
+    final next = store.nextUpcomingBill;
+    final weekLabel = weekEnd.month == today.month
+        ? '${formatShortDate(today).replaceAll(' 0', ' ')}–${weekEnd.day}'
+        : '${formatShortDate(today)} – ${formatShortDate(weekEnd)}';
+    final message = next == null
+        ? 'Every bill this month is recorded. Nice teamwork.'
+        : '${next.title} is due ${formatMonthDay(next.dueDate)}. '
+            'Could someone help ${store.memberById(next.responsibleId).firstName} '
+            'with it this week?';
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: DarnaColors.sageTint,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x1C09332B),
@@ -355,26 +347,28 @@ class _WeeklyOverviewCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'This week, together',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: DarnaColors.primary,
-                  height: 1.4,
+              const Expanded(
+                child: Text(
+                  'This week, together',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: DarnaColors.primary,
+                    height: 1.4,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: DarnaColors.primary.withValues(alpha: 0.09),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  'Jun 16–22',
-                  style: TextStyle(
+                child: Text(
+                  weekLabel,
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: DarnaColors.primary,
@@ -388,34 +382,33 @@ class _WeeklyOverviewCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatTile(
-                  value: '4',
+                  value: '${summary.unpaidCount}',
                   label: 'Bills to record',
-                  footer: '1,160 DZD',
-                  footerColor: DarnaColors.textPrimary,
+                  footer: formatDzd(summary.remaining),
+                  emphasizeFooter: true,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _StatTile(
-                  value: '3',
+                  value: '$openThisWeek',
                   label: 'Open tasks',
                   footer: 'this week',
-                  footerColor: DarnaColors.textSecondary,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Water is due June 20. Could someone help Maya with it this week?',
-            style: TextStyle(
+          Text(
+            message,
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
               color: DarnaColors.textPrimary,
               height: 18 / 13,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           GestureDetector(
             onTap: onAssign,
             child: Container(
@@ -467,19 +460,18 @@ class _StatTile extends StatelessWidget {
     required this.value,
     required this.label,
     required this.footer,
-    required this.footerColor,
+    this.emphasizeFooter = false,
   });
 
   final String value;
   final String label;
   final String footer;
-  final Color footerColor;
+  final bool emphasizeFooter;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 68,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: DarnaColors.surface,
         borderRadius: BorderRadius.circular(10),
@@ -493,7 +485,6 @@ class _StatTile extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             value,
@@ -517,11 +508,11 @@ class _StatTile extends StatelessWidget {
             footer,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: footer == '1,160 DZD'
-                  ? FontWeight.w600
-                  : FontWeight.w400,
-              color: footerColor,
-              height: 1.0,
+              fontWeight: emphasizeFooter ? FontWeight.w600 : FontWeight.w400,
+              color: emphasizeFooter
+                  ? DarnaColors.textPrimary
+                  : DarnaColors.textSecondary,
+              height: 1.2,
             ),
           ),
         ],
@@ -530,94 +521,91 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-class _SharedBillsSection extends StatelessWidget {
-  const _SharedBillsSection({this.onAllBills});
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.action, this.onAction});
 
-  final VoidCallback? onAllBills;
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: DarnaColors.textPrimary,
+              height: 1.2,
+            ),
+          ),
+        ),
+        if (action != null)
+          GestureDetector(
+            onTap: onAction,
+            child: Text(
+              action!,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+                color: DarnaColors.primary,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+BoxDecoration get _cardDecoration => BoxDecoration(
+      color: DarnaColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: DarnaColors.border),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x1C09332B),
+          blurRadius: 18,
+          offset: Offset(0, 8),
+        ),
+      ],
+    );
+
+class _MembersSection extends StatelessWidget {
+  const _MembersSection({
+    required this.store,
+    this.onMemberTap,
+    this.onInvite,
+  });
+
+  final DemoStore store;
+  final ValueChanged<String>? onMemberTap;
+  final VoidCallback? onInvite;
+
+  @override
+  Widget build(BuildContext context) {
+    final members = store.members;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                "Who's taking care of what?",
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: DarnaColors.textPrimary,
-                  height: 1.0,
-                ),
-              ),
-            ),
-            GestureDetector(
-              onTap: onAllBills,
-              child: const Text(
-                'All bills',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  color: DarnaColors.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
+        _SectionTitle('Members', action: 'Invite', onAction: onInvite),
         const SizedBox(height: 8),
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          decoration: BoxDecoration(
-            color: DarnaColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: DarnaColors.border),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1C09332B),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: _cardDecoration,
           child: Column(
             children: [
-              _BillRow(
-                iconAsset: 'assets/icons/zap.svg',
-                title: 'Electricity',
-                subtitle: 'Jun 18 · Omar',
-                amount: '148 DZD',
-                status: 'Upcoming',
-              ),
-              _BillRow(
-                iconAsset: 'assets/icons/zap.svg',
-                title: 'Water',
-                subtitle: 'Jun 20 · Maya',
-                amount: '62 DZD',
-                status: 'Upcoming',
-              ),
-              _BillRow(
-                iconAsset: 'assets/icons/flame.svg',
-                title: 'Gas',
-                subtitle: 'Jun 22 · Omar',
-                amount: '100 DZD',
-                status: 'Upcoming',
-                showDivider: false,
-              ),
-              const SizedBox(height: 4),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Rent · 1,450 DZD · Maya · paid record added Jun 01',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: DarnaColors.textSecondary,
-                    height: 1.5,
-                  ),
+              for (var i = 0; i < members.length; i++)
+                _MemberRow(
+                  member: members[i],
+                  isMe: members[i].id == store.me.id,
+                  showDivider: i < members.length - 1,
+                  onTap: members[i].isPending || onMemberTap == null
+                      ? null
+                      : () => onMemberTap!(members[i].id),
                 ),
-              ),
             ],
           ),
         ),
@@ -626,213 +614,347 @@ class _SharedBillsSection extends StatelessWidget {
   }
 }
 
-class _BillRow extends StatelessWidget {
-  const _BillRow({
-    required this.iconAsset,
-    required this.title,
-    required this.subtitle,
-    required this.amount,
-    required this.status,
-    this.showDivider = true,
+class _MemberRow extends StatelessWidget {
+  const _MemberRow({
+    required this.member,
+    required this.isMe,
+    required this.showDivider,
+    this.onTap,
   });
 
-  final String iconAsset;
-  final String title;
-  final String subtitle;
-  final String amount;
-  final String status;
+  final Member member;
+  final bool isMe;
   final bool showDivider;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        border: showDivider
-            ? const Border(bottom: BorderSide(color: DarnaColors.border))
-            : null,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: DarnaColors.sageTint,
-              borderRadius: BorderRadius.circular(10),
+    final subtitle = member.isPending
+        ? 'Invitation pending · ${member.inviteCode}'
+        : member.roleLabel;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          border: showDivider
+              ? const Border(bottom: BorderSide(color: DarnaColors.border))
+              : null,
+        ),
+        child: Row(
+          children: [
+            if (member.isPending)
+              const CircleAvatar(
+                radius: 18,
+                backgroundColor: Color(0xFFDCE7D8),
+                child: Icon(Icons.mail_outline, size: 18, color: Color(0xFF254C3B)),
+              )
+            else
+              ClipOval(
+                child: Image.asset(
+                  member.avatarAsset,
+                  width: 36,
+                  height: 36,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    member.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: DarnaColors.textPrimary,
+                      height: 1.4,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: DarnaColors.textSecondary,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            alignment: Alignment.center,
-            child: SvgPicture.asset(iconAsset, width: 20, height: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
+            if (isMe)
+              const Padding(
+                padding: EdgeInsets.only(left: 8),
+                child: Text(
+                  'You',
+                  style: TextStyle(
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: DarnaColors.textPrimary,
-                    height: 1.5,
+                    color: DarnaColors.primary,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: DarnaColors.textSecondary,
-                    height: 1.5,
+              ),
+            if (onTap != null)
+              const Icon(Icons.chevron_right,
+                  size: 18, color: DarnaColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SharedBillsSection extends StatelessWidget {
+  const _SharedBillsSection({
+    required this.store,
+    this.onAllBills,
+    this.onBillTap,
+  });
+
+  final DemoStore store;
+  final VoidCallback? onAllBills;
+  final ValueChanged<String>? onBillTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final unpaid = store.bills
+        .where((b) => store.statusOf(b) != BillStatus.paid)
+        .take(3)
+        .toList();
+    final paid =
+        store.bills.where((b) => store.statusOf(b) == BillStatus.paid).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(
+          "Who's taking care of what?",
+          action: 'All bills',
+          onAction: onAllBills,
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          decoration: _cardDecoration,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (unpaid.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    'Every bill is recorded as paid.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: DarnaColors.textSecondary,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 5),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: DarnaColors.sageTint,
-                    borderRadius: BorderRadius.circular(6),
+              for (var i = 0; i < unpaid.length; i++)
+                _BillRow(
+                  bill: unpaid[i],
+                  store: store,
+                  showDivider: i < unpaid.length - 1,
+                  onTap: onBillTap == null
+                      ? null
+                      : () => onBillTap!(unpaid[i].id),
+                ),
+              for (final bill in paid)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    _paidLine(bill),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: DarnaColors.textSecondary,
+                      height: 1.5,
+                    ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SvgPicture.asset(
-                        'assets/icons/clock_3.svg',
-                        width: 12,
-                        height: 12,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        status,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: DarnaColors.primary,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _paidLine(Bill bill) {
+    final payment = store
+        .paymentsFor(bill.id)
+        .firstWhere((p) => p.forDueDate == bill.dueDate);
+    return '${bill.title} · ${formatDzd(payment.amount)} · '
+        '${store.memberById(payment.paidById).firstName} · '
+        'paid record added ${formatShortDate(payment.paidOn)}';
+  }
+}
+
+class _BillRow extends StatelessWidget {
+  const _BillRow({
+    required this.bill,
+    required this.store,
+    required this.showDivider,
+    this.onTap,
+  });
+
+  final Bill bill;
+  final DemoStore store;
+  final bool showDivider;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final overdue = store.statusOf(bill) == BillStatus.overdue;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          border: showDivider
+              ? const Border(bottom: BorderSide(color: DarnaColors.border))
+              : null,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: DarnaColors.sageTint,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              alignment: Alignment.center,
+              child: SvgPicture.asset(serviceIconAsset(bill.service),
+                  width: 20, height: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    bill.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: DarnaColors.textPrimary,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${formatShortDate(bill.dueDate)} · '
+                    '${store.memberById(bill.responsibleId).firstName}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: DarnaColors.textSecondary,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: overdue
+                          ? DarnaColors.errorBackground
+                          : DarnaColors.sageTint,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SvgPicture.asset(
+                          'assets/icons/clock_3.svg',
+                          width: 12,
+                          height: 12,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          overdue ? 'Overdue' : 'Upcoming',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: overdue
+                                ? DarnaColors.errorForeground
+                                : DarnaColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Text(
-            amount,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: DarnaColors.textPrimary,
-              height: 1.0,
+            const SizedBox(width: 8),
+            Text(
+              formatDzd(bill.amount),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: DarnaColors.textPrimary,
+                height: 1.0,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _SharedTasksSection extends StatelessWidget {
-  const _SharedTasksSection({this.onTodoList});
+  const _SharedTasksSection({required this.store, this.onTodoList});
 
+  final DemoStore store;
   final VoidCallback? onTodoList;
+
+  String _when(HouseholdTask task) {
+    final days = task.dueDate.difference(store.today).inDays;
+    final date = formatShortDate(task.dueDate);
+    return switch (days) {
+      0 => 'Today · $date',
+      1 => 'Tomorrow · $date',
+      < 0 => 'Overdue · $date',
+      _ => date,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final tasks = [
-      ('Pick up pantry essentials', 'Today · Jun 16 · Lina', 'assets/images/avatar_lina.png'),
-      ('Check meter reading', 'Tomorrow · Jun 17 · Omar', 'assets/images/avatar_omar.png'),
-      ('Prepare building documents', 'Jun 19 · Maya', 'assets/images/avatar_maya.png'),
-    ];
-
+    final open = store.tasks.where((t) => !t.isDone).take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Little things, shared',
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: DarnaColors.textPrimary,
-                  height: 1.0,
-                ),
-              ),
-            ),
-            GestureDetector(
-              onTap: onTodoList,
-              child: const Text(
-                'To-do List',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  color: DarnaColors.primary,
-                ),
-              ),
-            ),
-          ],
+        _SectionTitle(
+          'Little things, shared',
+          action: 'To-do List',
+          onAction: onTodoList,
         ),
         const SizedBox(height: 8),
-        Column(
-          children: tasks.map((t) {
-            return Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: DarnaColors.border)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: DarnaColors.surface,
-                      borderRadius: BorderRadius.circular(5),
-                      border: Border.all(
-                        color: DarnaColors.textSecondary,
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t.$1,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: DarnaColors.textPrimary,
-                            height: 1.0,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          t.$2,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: DarnaColors.textSecondary,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ClipOval(
-                    child: Image.asset(t.$3, width: 28, height: 28, fit: BoxFit.cover),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-        ),
+        if (open.isEmpty)
+          const Text(
+            'Nothing open. Enjoy the calm.',
+            style: TextStyle(fontSize: 13, color: DarnaColors.textSecondary),
+          ),
+        for (final task in open)
+          DarnaTaskRow(
+            title: task.title,
+            subtitle:
+                '${_when(task)} · ${store.memberById(task.assigneeId).firstName}',
+            isCompleted: task.isDone,
+            assigneeAvatarAsset: store.memberById(task.assigneeId).avatarAsset,
+            assigneeName: store.memberById(task.assigneeId).firstName,
+            onToggle: () => store.toggleTask(task.id),
+          ),
       ],
     );
   }

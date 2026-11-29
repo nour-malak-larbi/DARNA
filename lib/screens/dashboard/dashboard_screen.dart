@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 import 'package:darna_app/widgets/widgets.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -9,13 +13,15 @@ class DashboardScreen extends StatefulWidget {
     this.onTabSelected,
     this.onViewFinancialDetails,
     this.onAllBills,
-    this.onHeaderAction,
+    this.onBillTap,
   });
 
   final ValueChanged<DarnaNavTab>? onTabSelected;
   final VoidCallback? onViewFinancialDetails;
   final VoidCallback? onAllBills;
-  final VoidCallback? onHeaderAction;
+
+  /// Called with a bill id when a due-date row is tapped.
+  final ValueChanged<String>? onBillTap;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -26,6 +32,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final installment = store.installmentBill;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
@@ -40,19 +48,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
           bottom: false,
           child: Column(
             children: [
-              _PageHeading(onHeaderAction: widget.onHeaderAction),
+              _PageHeading(today: store.today, onAllBills: widget.onAllBills),
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const _HeroCard(),
+                      _HeroCard(summary: store.monthSummary),
                       const SizedBox(height: 14),
-                      const _MonthlySpendingSection(),
+                      _MonthlyPaymentsSection(store: store),
+                      if (installment != null) ...[
+                        const SizedBox(height: 14),
+                        _HousingProgressSection(
+                          bill: installment,
+                          isPaid: store.statusOf(installment) == BillStatus.paid,
+                        ),
+                      ],
                       const SizedBox(height: 14),
-                      const _HousingProgressSection(),
-                      const SizedBox(height: 14),
-                      _DueDatesSection(onAllBills: widget.onAllBills),
+                      _DueDatesSection(
+                        store: store,
+                        onAllBills: widget.onAllBills,
+                        onBillTap: widget.onBillTap,
+                      ),
                       const SizedBox(height: 14),
                     ],
                   ),
@@ -74,10 +91,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-class _PageHeading extends StatelessWidget {
-  const _PageHeading({this.onHeaderAction});
+/// A rounded progress bar filled to [fraction] (0–1).
+class _ProgressBar extends StatelessWidget {
+  const _ProgressBar({required this.fraction});
 
-  final VoidCallback? onHeaderAction;
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 6,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFF2E6F63),
+        borderRadius: BorderRadius.circular(100),
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: fraction.clamp(0.0, 1.0),
+          child: Container(
+            height: 6,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [DarnaColors.mutedGold, Color(0xFFF0D060)],
+              ),
+              borderRadius: BorderRadius.circular(100),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageHeading extends StatelessWidget {
+  const _PageHeading({required this.today, this.onAllBills});
+
+  final DateTime today;
+  final VoidCallback? onAllBills;
 
   @override
   Widget build(BuildContext context) {
@@ -88,17 +140,17 @@ class _PageHeading extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
-                  'JUNE 2026 · DZD',
-                  style: TextStyle(
+                  '${formatMonthYear(today).toUpperCase()} · DZD',
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF626B64),
                     height: 1.5,
                   ),
                 ),
-                Text(
+                const Text(
                   'The bigger picture',
                   style: TextStyle(
                     fontSize: 26,
@@ -112,7 +164,7 @@ class _PageHeading extends StatelessWidget {
             ),
           ),
           GestureDetector(
-            onTap: onHeaderAction,
+            onTap: onAllBills,
             child: Container(
               width: 36,
               height: 36,
@@ -143,13 +195,32 @@ class _PageHeading extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard();
+  const _HeroCard({required this.summary});
+
+  final MonthSummary summary;
 
   @override
   Widget build(BuildContext context) {
+    final fraction =
+        summary.totalDue == 0 ? 0.0 : summary.totalPaid / summary.totalDue;
+    const caption = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w500,
+      color: Color(0xFFA8C5BC),
+    );
+    const figure = TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+      color: DarnaColors.ivory,
+      height: 1.2,
+    );
+    String bills(int n) => '$n ${n == 1 ? 'bill' : 'bills'}';
+
     return Padding(
+      key: const ValueKey('dashboard-hero'),
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: const Color(0xFF0F4D46),
           borderRadius: BorderRadius.circular(20),
@@ -163,46 +234,38 @@ class _HeroCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Container(
-              height: 3,
-              width: double.infinity,
-              color: DarnaColors.mutedGold,
-            ),
+            Container(height: 3, color: DarnaColors.mutedGold),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 23),
-                  const SizedBox(height: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        '2229 DZD',
-                        style: TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w700,
-                          color: DarnaColors.ivory,
-                          height: 1.1,
-                          letterSpacing: -1.5,
-                        ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      formatDzd(summary.remaining),
+                      style: const TextStyle(
+                        fontSize: 40,
+                        fontWeight: FontWeight.w700,
+                        color: DarnaColors.ivory,
+                        height: 1.1,
+                        letterSpacing: -1.5,
                       ),
-                      Text(
-                        'Remaining to record this month',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                          color: Color(0xFFA8C5BC),
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
+                    ),
+                  ),
+                  const Text(
+                    'Remaining to record this month',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: Color(0xFFA8C5BC),
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Container(
                     height: 1,
-                    width: double.infinity,
                     color: DarnaColors.mutedGold.withValues(alpha: 0.3),
                   ),
                   const SizedBox(height: 8),
@@ -211,23 +274,13 @@ class _HeroCard extends StatelessWidget {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Text(
-                              'Paid · 1 bill',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFFA8C5BC),
-                              ),
-                            ),
-                            Text(
-                              '1450 DZD',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                                color: DarnaColors.ivory,
-                                height: 1.2,
-                              ),
+                          children: [
+                            Text('Paid · ${bills(summary.paidCount)}',
+                                style: caption),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(formatDzd(summary.totalPaid),
+                                  style: figure),
                             ),
                           ],
                         ),
@@ -242,23 +295,13 @@ class _HeroCard extends StatelessWidget {
                           padding: const EdgeInsets.only(left: 20),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'Unpaid · 4 bills',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFFA8C5BC),
-                                ),
-                              ),
-                              Text(
-                                '12300 DZD',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: DarnaColors.ivory,
-                                  height: 1.2,
-                                ),
+                            children: [
+                              Text('Unpaid · ${bills(summary.unpaidCount)}',
+                                  style: caption),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(formatDzd(summary.remaining),
+                                    style: figure),
                               ),
                             ],
                           ),
@@ -267,31 +310,11 @@ class _HeroCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Container(
-                    height: 6,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2E6F63),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        width: 169,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [DarnaColors.mutedGold, Color(0xFFF0D060)],
-                          ),
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                    ),
-                  ),
+                  _ProgressBar(fraction: fraction),
                   const SizedBox(height: 8),
-                  const Text(
-                    '56% of 12000 DZD recorded as paid',
-                    style: TextStyle(
+                  Text(
+                    '${(fraction * 100).round()}% of ${formatDzd(summary.totalDue)} recorded as paid',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                       color: Color(0xFFA8C5BC),
@@ -308,18 +331,47 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-class _MonthlySpendingSection extends StatelessWidget {
-  const _MonthlySpendingSection();
+class _MonthlyPaymentsSection extends StatelessWidget {
+  const _MonthlyPaymentsSection({required this.store});
+
+  final DemoStore store;
 
   @override
   Widget build(BuildContext context) {
+    final today = store.today;
+    // The current month and the two before it.
+    final months = [
+      for (var i = 2; i >= 0; i--) DateTime(today.year, today.month - i),
+    ];
+    final totals = [
+      for (final m in months)
+        store
+            .paymentsIn(m.year, m.month)
+            .fold<int>(0, (sum, p) => sum + p.amount),
+    ];
+    final thisMonth = store.paymentsIn(today.year, today.month);
+    final maxTotal = totals.fold<int>(0, (a, b) => a > b ? a : b);
+    final remaining = store.monthSummary.remaining;
+    const rowLabel = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w400,
+      color: Color(0xFF626B64),
+      height: 1.5,
+    );
+    const rowValue = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: DarnaColors.textPrimary,
+    );
+
     return Padding(
+      key: const ValueKey('dashboard-monthly'),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Monthly spending',
+            'Monthly payments',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -335,11 +387,6 @@ class _MonthlySpendingSection extends StatelessWidget {
               border: Border.all(color: DarnaColors.border),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x40000000),
-                  blurRadius: 4,
-                  offset: Offset(0, 4),
-                ),
-                BoxShadow(
                   color: Color.fromRGBO(38, 46, 41, 0.05),
                   blurRadius: 16,
                   offset: Offset(0, 4),
@@ -349,114 +396,73 @@ class _MonthlySpendingSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Recorded expenses so far',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: Color(0xFF626B64),
-                        height: 1.5,
-                      ),
+                const Text('Recorded so far this month', style: rowLabel),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    formatDzd(totals.last),
+                    style: const TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
+                      color: DarnaColors.textPrimary,
+                      height: 1.1,
+                      letterSpacing: -1,
                     ),
-                    Text(
-                      '11234 DZD',
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.w700,
-                        color: DarnaColors.textPrimary,
-                        height: 1.1,
-                        letterSpacing: -1,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 14),
-                Container(height: 1, width: double.infinity, color: DarnaColors.border),
+                Container(height: 1, color: DarnaColors.border),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
-                    children: const [
+                    children: [
                       Expanded(
                         child: Text(
-                          'Bills recorded paid',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                            color: Color(0xFF626B64),
-                            height: 1.5,
-                          ),
+                          'Payments recorded · ${thisMonth.length}',
+                          style: rowLabel,
                         ),
                       ),
-                      Text(
-                        '12333 DZD',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: DarnaColors.textPrimary,
-                        ),
-                      ),
+                      Text(formatDzd(totals.last), style: rowValue),
                     ],
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
-                    children: const [
-                      Expanded(
-                        child: Text(
-                          'Groceries + other purchases',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                            color: Color(0xFF626B64),
-                            height: 1.5,
-                          ),
-                        ),
+                    children: [
+                      const Expanded(
+                        child: Text('Still to record', style: rowLabel),
                       ),
-                      Text(
-                        '12329 DZD',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: DarnaColors.textPrimary,
-                        ),
-                      ),
+                      Text(formatDzd(remaining), style: rowValue),
                     ],
                   ),
                 ),
-                Container(height: 1, width: double.infinity, color: DarnaColors.border),
+                Container(height: 1, color: DarnaColors.border),
                 const SizedBox(height: 8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
-                  children: const [
-                    _MonthBar(
-                      topLabel: '28909 DZD',
-                      barHeight: 20.9,
-                      barColor: Color(0xFFDCE7D8),
-                      bottomLabel: 'Apr',
-                    ),
-                    SizedBox(width: 0),
-                    _MonthBar(
-                      topLabel: '31240 DZD',
-                      barHeight: 24.2,
-                      barColor: Color(0xFFDCE7D8),
-                      bottomLabel: 'May',
-                    ),
-                    _MonthBar(
-                      topLabel: '123009 DZD',
-                      barHeight: 14.3,
-                      barColor: Color(0xFF0F4D46),
-                      bottomLabel: 'Jun¹',
-                    ),
+                  children: [
+                    for (var i = 0; i < months.length; i++)
+                      _MonthBar(
+                        topLabel: formatDzd(totals[i]),
+                        barHeight: maxTotal == 0
+                            ? 2
+                            : 4 + 40 * totals[i] / maxTotal,
+                        barColor: i == months.length - 1
+                            ? const Color(0xFF0F4D46)
+                            : const Color(0xFFDCE7D8),
+                        bottomLabel:
+                            '${formatShortDate(months[i]).split(' ').first}'
+                            '${i == months.length - 1 ? '¹' : ''}',
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  '¹ June is in progress, through June 16.  ·  User-entered expenses, not bank transactions.',
-                  style: TextStyle(
+                Text(
+                  '¹ ${formatMonthYear(today).split(' ').first} is in progress, '
+                  'through ${formatMonthDay(today)}.  ·  Payments you recorded, '
+                  'not bank transactions.',
+                  style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w400,
                     color: Color(0xFF9CA3A0),
@@ -487,49 +493,62 @@ class _MonthBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const style = TextStyle(
+      fontSize: 10,
+      fontWeight: FontWeight.w400,
+      color: Color(0xFF626B64),
+    );
     return Expanded(
-      child: Column(
-        children: [
-          Text(
-            topLabel,
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w400,
-              color: Color(0xFF626B64),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(topLabel, style: style),
             ),
-          ),
-          const SizedBox(height: 5),
-          Container(
-            height: barHeight,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: barColor,
-              borderRadius: BorderRadius.circular(4),
+            const SizedBox(height: 5),
+            Container(
+              height: barHeight,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: barColor,
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            bottomLabel,
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w400,
-              color: Color(0xFF626B64),
-            ),
-          ),
-        ],
+            const SizedBox(height: 5),
+            Text(bottomLabel, style: style),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _HousingProgressSection extends StatelessWidget {
-  const _HousingProgressSection();
+  const _HousingProgressSection({required this.bill, required this.isPaid});
+
+  final Bill bill;
+  final bool isPaid;
 
   @override
   Widget build(BuildContext context) {
+    final total = bill.totalInstallments!;
+    final paid = bill.paidInstallments;
+    final planTotal = total * bill.amount;
+    final paidAmount = paid * bill.amount;
+    const caption = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w400,
+      color: Color(0xFFA8C5BC),
+    );
+    final note = '$paid of $total payments recorded · ${total - paid} to go.'
+        '${isPaid ? '' : ' Next: ${formatLongDate(bill.dueDate)}.'}';
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Container(
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: const Color(0xFF0F4D46),
           borderRadius: BorderRadius.circular(18),
@@ -565,10 +584,10 @@ class _HousingProgressSection extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Expanded(
+                      const Expanded(
                         child: Text(
                           'A home, one step at a time',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: DarnaColors.ivory,
@@ -582,18 +601,12 @@ class _HousingProgressSection extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          'Paid toward 1023456 DZD',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w400,
-                            color: Color(0xFFA8C5BC),
-                          ),
-                        ),
+                        child: Text('Paid toward ${formatDzd(planTotal)}',
+                            style: caption),
                       ),
-                      const Text(
-                        '306000 DZD',
-                        style: TextStyle(
+                      Text(
+                        formatDzd(paidAmount),
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: DarnaColors.ivory,
@@ -602,43 +615,14 @@ class _HousingProgressSection extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Container(
-                    height: 6,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2E6F63),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        width: 91,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [DarnaColors.mutedGold, Color(0xFFF0D060)],
-                          ),
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                    ),
-                  ),
+                  _ProgressBar(fraction: total == 0 ? 0 : paid / total),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          'Remaining',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w400,
-                            color: Color(0xFFA8C5BC),
-                          ),
-                        ),
-                      ),
-                      const Text(
-                        '712340990 DZD',
-                        style: TextStyle(
+                      const Expanded(child: Text('Remaining', style: caption)),
+                      Text(
+                        formatDzd(planTotal - paidAmount),
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: DarnaColors.ivory,
@@ -647,9 +631,9 @@ class _HousingProgressSection extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    '36 of 120 payments recorded · 84 to go. Next: June 28, 2026. Estimated finish: May 2033, if all remaining 850 DZD monthly payments are recorded on schedule.',
-                    style: TextStyle(
+                  Text(
+                    note,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
                       color: Color(0xFF7FAAA0),
@@ -661,7 +645,6 @@ class _HousingProgressSection extends StatelessWidget {
             ),
             Container(
               height: 4,
-              width: double.infinity,
               color: DarnaColors.mutedGold.withValues(alpha: 0.7),
             ),
           ],
@@ -671,14 +654,34 @@ class _HousingProgressSection extends StatelessWidget {
   }
 }
 
-class _DueDatesSection extends StatelessWidget {
-  const _DueDatesSection({this.onAllBills});
+String _dueIcon(DarnaServiceType s) => switch (s) {
+      DarnaServiceType.electricity => 'assets/icons/icon_electricity.svg',
+      DarnaServiceType.water => 'assets/icons/icon_water.svg',
+      DarnaServiceType.gas => 'assets/icons/icon_gas.svg',
+      DarnaServiceType.rent => 'assets/icons/key_round.svg',
+      DarnaServiceType.housingInstallments =>
+        'assets/icons/icon_housing_installments.svg',
+    };
 
+class _DueDatesSection extends StatelessWidget {
+  const _DueDatesSection({
+    required this.store,
+    this.onAllBills,
+    this.onBillTap,
+  });
+
+  final DemoStore store;
   final VoidCallback? onAllBills;
+  final ValueChanged<String>? onBillTap;
 
   @override
   Widget build(BuildContext context) {
+    final due = store.bills
+        .where((b) => store.statusOf(b) != BillStatus.paid)
+        .take(4)
+        .toList();
     return Padding(
+      key: const ValueKey('dashboard-due'),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,42 +726,34 @@ class _DueDatesSection extends StatelessWidget {
                 ),
               ],
             ),
-            child: Column(
-              children: const [
-                _DueRow(
-                  icon: 'assets/icons/icon_electricity.svg',
-                  title: 'Electricity',
-                  date: 'Jun 18',
-                  amount: '148 DZD',
-                  iconBg: Color(0xFFDCE7D8),
-                  showDivider: true,
-                ),
-                _DueRow(
-                  icon: 'assets/icons/icon_water.svg',
-                  title: 'Water',
-                  date: 'Jun 20',
-                  amount: '62 DZD',
-                  iconBg: Color(0xFFDCE7D8),
-                  showDivider: true,
-                ),
-                _DueRow(
-                  icon: 'assets/icons/icon_gas.svg',
-                  title: 'Gas',
-                  date: 'Jun 22',
-                  amount: '100 DZD',
-                  iconBg: Color(0xFFDCE7D8),
-                  showDivider: true,
-                ),
-                _DueRow(
-                  icon: 'assets/icons/icon_housing_installments.svg',
-                  title: 'Installment',
-                  date: 'Jun 28',
-                  amount: '850 DZD',
-                  iconBg: Color(0x2ED4AF37), // approx opacity 0.18
-                  showDivider: false,
-                ),
-              ],
-            ),
+            child: due.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: Text(
+                      'Every bill this month is recorded as paid.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: DarnaColors.textSecondary,
+                      ),
+                    ),
+                  )
+                : Column(
+                    children: [
+                      for (var i = 0; i < due.length; i++)
+                        _DueRow(
+                          icon: _dueIcon(due[i].service),
+                          title: due[i].title,
+                          date: formatShortDate(due[i].dueDate),
+                          amount: formatDzd(due[i].amount),
+                          overdue:
+                              store.statusOf(due[i]) == BillStatus.overdue,
+                          showDivider: i < due.length - 1,
+                          onTap: onBillTap == null
+                              ? null
+                              : () => onBillTap!(due[i].id),
+                        ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -772,87 +767,98 @@ class _DueRow extends StatelessWidget {
     required this.title,
     required this.date,
     required this.amount,
-    required this.iconBg,
+    required this.overdue,
     required this.showDivider,
+    this.onTap,
   });
 
   final String icon;
   final String title;
   final String date;
   final String amount;
-  final Color iconBg;
+  final bool overdue;
   final bool showDivider;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      decoration: BoxDecoration(
-        border: showDivider
-            ? const Border(bottom: BorderSide(color: Color(0xFFF0EDE6)))
-            : null,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(8),
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        decoration: BoxDecoration(
+          border: showDivider
+              ? const Border(bottom: BorderSide(color: Color(0xFFF0EDE6)))
+              : null,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCE7D8),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              alignment: Alignment.center,
+              child: SvgPicture.asset(icon, width: 22, height: 22),
             ),
-            alignment: Alignment.center,
-            child: SvgPicture.asset(icon, width: 22, height: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: DarnaColors.textPrimary,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: DarnaColors.textPrimary,
+                    ),
                   ),
-                ),
-                Text(
-                  date,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: Color(0xFF626B64),
+                  Text(
+                    date,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                      color: Color(0xFF626B64),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            amount,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: DarnaColors.textPrimary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFFDCE7D8),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: const Text(
-              'Upcoming',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF254C3B),
+                ],
               ),
             ),
-          ),
-        ],
+            Text(
+              amount,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: DarnaColors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: overdue
+                    ? DarnaColors.errorBackground
+                    : const Color(0xFFDCE7D8),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                overdue ? 'Overdue' : 'Upcoming',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: overdue
+                      ? DarnaColors.errorForeground
+                      : const Color(0xFF254C3B),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

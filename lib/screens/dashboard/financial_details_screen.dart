@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
+import 'package:darna_app/widgets/widgets.dart';
 
 /// Financial details screen (`04 — Home & Dashboard / Financial details`).
 class FinancialDetailsScreen extends StatelessWidget {
@@ -17,6 +22,7 @@ class FinancialDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
@@ -31,24 +37,18 @@ class FinancialDetailsScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHeading(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
-                child: SizedBox(
-                  height: 120,
-                  child: Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        "One clear view of what's planned, due and already recorded.",
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                          color: DarnaColors.textSecondary,
-                          height: 1.5,
-                        ),
-                      ),
+              _buildHeading(store.today),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 12, 24, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    "One clear view of what's planned, due and already recorded.",
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: DarnaColors.textSecondary,
+                      height: 1.5,
                     ),
                   ),
                 ),
@@ -59,11 +59,14 @@ class FinancialDetailsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _PlanSection(),
+                      _ObligationsSection(
+                        store: store,
+                        onViewAllBills: onViewAllBills,
+                      ),
                       const SizedBox(height: 28),
-                      _ObligationsSection(onViewAllBills: onViewAllBills),
+                      _SpendingSection(store: store),
                       const SizedBox(height: 28),
-                      _SpendingSection(),
+                      const _PlanSection(),
                     ],
                   ),
                 ),
@@ -88,7 +91,7 @@ class FinancialDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeading() {
+  Widget _buildHeading(DateTime today) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       child: Row(
@@ -113,10 +116,10 @@ class FinancialDetailsScreen extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
-                  'JUNE 2026 · DZD',
-                  style: TextStyle(
+                  '${formatMonthYear(today).toUpperCase()} · DZD',
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF2E6F63),
@@ -124,7 +127,7 @@ class FinancialDetailsScreen extends StatelessWidget {
                     letterSpacing: 0.5,
                   ),
                 ),
-                Text(
+                const Text(
                   'Financial details',
                   style: TextStyle(
                     fontSize: 30,
@@ -256,15 +259,15 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: height,
+      constraints: BoxConstraints(minHeight: height),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         border: showDivider
             ? const Border(bottom: BorderSide(color: DarnaColors.border))
             : null,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Text(
@@ -291,13 +294,20 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
+/// Salary planning is outside the MVP; this block shows the design's example
+/// plan and is labelled as a preview.
 class _PlanSection extends StatelessWidget {
+  const _PlanSection();
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeading(title: 'Your monthly plan', trailing: 'June 2026'),
+        const _SectionHeading(
+          title: 'Your monthly plan',
+          trailing: 'Preview · after MVP',
+        ),
         const SizedBox(height: 16),
         const _GoldRule(),
         const _DetailRow(label: 'Income · user-entered', value: '6500 DZD',
@@ -346,38 +356,68 @@ class _PlanSection extends StatelessWidget {
 }
 
 class _ObligationsSection extends StatelessWidget {
-  const _ObligationsSection({this.onViewAllBills});
+  const _ObligationsSection({required this.store, this.onViewAllBills});
 
+  final DemoStore store;
   final VoidCallback? onViewAllBills;
 
   @override
   Widget build(BuildContext context) {
+    final summary = store.monthSummary;
+    final month = formatMonthYear(store.today).split(' ').first;
+    String plural(int n, String one, String many) =>
+        '$n ${n == 1 ? one : many}';
+    int sum(Iterable<Bill> bills) =>
+        bills.fold<int>(0, (total, b) => total + b.amount);
+
+    final utilities = store.bills.where((b) => isVariableService(b.service));
+    final rent =
+        store.bills.where((b) => b.service == DarnaServiceType.rent);
+    final housing = store.bills
+        .where((b) => b.service == DarnaServiceType.housingInstallments);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeading(title: 'June obligations', trailing: '5 bills'),
+        _SectionHeading(
+          title: '$month obligations',
+          trailing: plural(summary.billCount, 'bill', 'bills'),
+        ),
         const SizedBox(height: 16),
         const _GoldRule(),
-        const _DetailRow(label: 'Utilities · 3 bills', value: '3100ZD'),
-        const _DetailRow(label: 'Rent · 1 bill', value: '14500 DZD'),
-        const _DetailRow(label: 'Housing · 1 installment', value: '8500 DZD'),
-        const _DetailRow(
-          label: 'Total · 5 bills',
-          value: '26100 DZD',
+        if (utilities.isNotEmpty)
+          _DetailRow(
+            label: 'Utilities · ${plural(utilities.length, 'bill', 'bills')}',
+            value: formatDzd(sum(utilities)),
+          ),
+        if (rent.isNotEmpty)
+          _DetailRow(
+            label: 'Rent · ${plural(rent.length, 'bill', 'bills')}',
+            value: formatDzd(sum(rent)),
+          ),
+        if (housing.isNotEmpty)
+          _DetailRow(
+            label:
+                'Housing · ${plural(housing.length, 'installment', 'installments')}',
+            value: formatDzd(sum(housing)),
+          ),
+        _DetailRow(
+          label: 'Total · ${plural(summary.billCount, 'bill', 'bills')}',
+          value: formatDzd(summary.totalDue),
           valueColor: DarnaColors.primary,
           valueWeight: FontWeight.w700,
           valueSize: 18,
           height: 52,
         ),
-        const _DetailRow(
-          label: 'Paid · 1 of 5',
-          value: '1450 DZD',
-          valueColor: Color(0xFF2E6F63),
+        _DetailRow(
+          label: 'Paid · ${summary.paidCount} of ${summary.billCount}',
+          value: formatDzd(summary.totalPaid),
+          valueColor: const Color(0xFF2E6F63),
         ),
-        const _DetailRow(
-          label: 'Unpaid · 4 of 5',
-          value: '1160 DZD',
-          valueColor: Color(0xFFC18C66),
+        _DetailRow(
+          label: 'Unpaid · ${summary.unpaidCount} of ${summary.billCount}',
+          value: formatDzd(summary.remaining),
+          valueColor: const Color(0xFFC18C66),
           showDivider: false,
         ),
         const SizedBox(height: 16),
@@ -407,26 +447,36 @@ class _ObligationsSection extends StatelessWidget {
 }
 
 class _SpendingSection extends StatelessWidget {
+  const _SpendingSection({required this.store});
+
+  final DemoStore store;
+
   @override
   Widget build(BuildContext context) {
+    final today = store.today;
+    final payments = store.paymentsIn(today.year, today.month);
+    final total = payments.fold<int>(0, (sum, p) => sum + p.amount);
+    final through = 'Through ${formatShortDate(today)}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeading(
-          title: 'Recorded spending',
-          trailing: 'Through Jun 16',
-        ),
+        _SectionHeading(title: 'Recorded spending', trailing: through),
         const SizedBox(height: 16),
         const _GoldRule(),
-        const _DetailRow(label: 'Bills · rent paid Jun 01', value: '1,450 DZD'),
-        const _DetailRow(
-          label: 'Groceries · purchases to date',
-          value: '320 DZD',
-        ),
-        const _DetailRow(label: 'Other · purchases to date', value: '40 DZD'),
-        const _DetailRow(
-          label: 'Total through Jun 16',
-          value: '1,810 DZD',
+        if (payments.isEmpty)
+          const _DetailRow(
+            label: 'No payments recorded yet this month',
+            value: '—',
+          ),
+        for (final p in payments)
+          _DetailRow(
+            label:
+                '${store.billById(p.billId).title} · paid ${formatShortDate(p.paidOn)}',
+            value: formatDzd(p.amount),
+          ),
+        _DetailRow(
+          label: 'Total through ${formatShortDate(today)}',
+          value: formatDzd(total),
           valueColor: DarnaColors.primary,
           valueWeight: FontWeight.w700,
           valueSize: 18,
@@ -465,8 +515,8 @@ class _SpendingSection extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Budgets are your own allocations. Spending includes only '
-                      'expenses you manually record; upcoming bills are not '
-                      'counted as spent.',
+                      'payments you record; upcoming bills are not counted as '
+                      'spent.',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,

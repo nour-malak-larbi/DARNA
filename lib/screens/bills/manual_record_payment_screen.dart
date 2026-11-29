@@ -1,20 +1,85 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 
 /// Manual Record Payment confirmation (`05 — Bills & Services / Manual Record Payment confirmation`).
-class ManualRecordPaymentScreen extends StatelessWidget {
+class ManualRecordPaymentScreen extends StatefulWidget {
   const ManualRecordPaymentScreen({
     super.key,
+    required this.billId,
     this.onBack,
     this.onConfirmPayment,
   });
 
+  final String billId;
   final VoidCallback? onBack;
+
+  /// Called after the payment is saved to the store.
   final VoidCallback? onConfirmPayment;
 
   @override
+  State<ManualRecordPaymentScreen> createState() =>
+      _ManualRecordPaymentScreenState();
+}
+
+class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
+  final _amountController = TextEditingController();
+  final _noteController = TextEditingController();
+  DateTime? _paidOn;
+  String? _payerId;
+  String? _amountError;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = DarnaScope.of(context);
+    if (_paidOn == null) {
+      _paidOn = store.today;
+      _payerId = store.members.first.id;
+      _amountController.text = '${store.billById(widget.billId).amount}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate(DemoStore store) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _paidOn!,
+      firstDate: DateTime(store.today.year - 1),
+      lastDate: store.today,
+    );
+    if (picked != null) setState(() => _paidOn = picked);
+  }
+
+  void _confirm(DemoStore store) {
+    final amount = parseAmount(_amountController.text);
+    setState(() => _amountError =
+        amount == null ? 'Enter an amount greater than 0 DZD.' : null);
+    if (amount == null) return;
+    store.recordPayment(
+      billId: widget.billId,
+      amount: amount,
+      paidOn: _paidOn!,
+      paidById: _payerId!,
+      note: _noteController.text,
+    );
+    widget.onConfirmPayment?.call();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final bill = store.billById(widget.billId);
     return Scaffold(
       backgroundColor: DarnaColors.background,
       body: Container(
@@ -29,27 +94,27 @@ class ManualRecordPaymentScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHeading(),
+              _buildHeading(bill),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _alreadyPaidAlert(),
+                      _alreadyPaidAlert(bill),
                       const SizedBox(height: 16),
-                      _amountCard(),
+                      _amountCard(bill),
                       const SizedBox(height: 16),
-                      _paymentDateField(),
+                      _paymentDateField(store),
                       const SizedBox(height: 16),
-                      _recordedByField(),
+                      _recordedByField(store),
                       const SizedBox(height: 16),
                       _externalNoteField(),
                       const SizedBox(height: 16),
-                      _confirmationPreview(),
+                      _confirmationPreview(store, bill),
                       const SizedBox(height: 16),
                       const Text(
-                        'Confirmation returns to Bill Details with this paid record. Edit or remove a mistaken record from bill history.',
+                        'Confirmation returns to Bill Details with this paid record.',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
@@ -61,7 +126,7 @@ class ManualRecordPaymentScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              _buildActionFooter(),
+              _buildActionFooter(store),
             ],
           ),
         ),
@@ -69,13 +134,13 @@ class ManualRecordPaymentScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeading() {
+  Widget _buildHeading(Bill bill) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       child: Row(
         children: [
           GestureDetector(
-            onTap: onBack,
+            onTap: widget.onBack,
             behavior: HitTestBehavior.opaque,
             child: SizedBox(
               width: 30,
@@ -94,9 +159,12 @@ class ManualRecordPaymentScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'ELECTRICITY · JUNE 2026',
-                  style: TextStyle(
+                Text(
+                  '${serviceLabel(bill.service)} · ${formatMonthYear(bill.dueDate)}'
+                      .toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: DarnaColors.textSecondary,
@@ -126,8 +194,8 @@ class ManualRecordPaymentScreen extends StatelessWidget {
               color: const Color(0xFFDCE7D8),
             ),
             child: Center(
-              child: SvgPicture.asset(
-                'assets/images/home/electricity_3d.png',
+              child: Image.asset(
+                serviceArtwork3d(bill.service),
                 width: 44,
                 height: 44,
               ),
@@ -138,14 +206,15 @@ class ManualRecordPaymentScreen extends StatelessWidget {
     );
   }
 
-  Widget _alreadyPaidAlert() {
+  Widget _alreadyPaidAlert(Bill bill) {
+    final provider = bill.provider.isEmpty ? 'the provider' : bill.provider;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFFE8F0F5),
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-        border: Border.all(color: Color(0xFFC5D8E6)),
+        borderRadius: const BorderRadius.all(Radius.circular(10)),
+        border: Border.all(color: const Color(0xFFC5D8E6)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,9 +235,9 @@ class ManualRecordPaymentScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'This only updates your household\'s tracking record. Darna will not send money or pay City Electric.',
-                  style: TextStyle(
+                Text(
+                  "This only updates your household's tracking record. Darna will not send money or pay $provider.",
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                     color: DarnaColors.textPrimary,
@@ -183,13 +252,13 @@ class ManualRecordPaymentScreen extends StatelessWidget {
     );
   }
 
-  Widget _amountCard() {
+  Widget _amountCard(Bill bill) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.all(Radius.circular(14)),
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
         border: Border.all(color: DarnaColors.border),
         boxShadow: DarnaColors.cardShadow,
       ),
@@ -208,118 +277,166 @@ class ManualRecordPaymentScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Amount paid externally',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: DarnaColors.textSecondary,
-                  height: 1.5,
-                ),
-              ),
-              SizedBox(height: 4),
-              Text(
-                '148 DZD',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: DarnaColors.primary,
-                  height: 1.2,
-                ),
-              ),
-            ],
+          const Text(
+            'Amount paid externally · DZD',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: DarnaColors.textSecondary,
+              height: 1.5,
+            ),
           ),
-          const SizedBox(height: 12),
-          const Divider(color: DarnaColors.border, height: 1),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            children: [
-              Expanded(
-                child: Text(
-                  'Provider reference',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: DarnaColors.textSecondary,
-                    height: 1.5,
+          const SizedBox(height: 4),
+          TextField(
+            key: const ValueKey('payment-amount'),
+            controller: _amountController,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: DarnaColors.primary,
+              height: 1.2,
+            ),
+            decoration: const InputDecoration(
+              isDense: true,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: 4),
+            ),
+          ),
+          if (_amountError != null)
+            Text(
+              _amountError!,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: DarnaColors.errorForeground,
+                height: 1.4,
+              ),
+            ),
+          if (bill.reference.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Divider(color: DarnaColors.border, height: 1),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Provider reference',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: DarnaColors.textSecondary,
+                      height: 1.5,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                'CE-4821',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: DarnaColors.textPrimary,
-                  height: 1.0,
+                Text(
+                  bill.reference,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: DarnaColors.textPrimary,
+                    height: 1.0,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _paymentField({
-    required String label,
-    required TextEditingController controller,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
+  Widget _fieldLabel(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: DarnaColors.textPrimary,
+        height: 1.5,
+      ),
+    );
+  }
+
+  BoxDecoration get _fieldBox => BoxDecoration(
+        border: Border.all(color: DarnaColors.border),
+        borderRadius: BorderRadius.circular(10),
+      );
+
+  static const _valueStyle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    color: DarnaColors.textPrimary,
+    height: 1.5,
+  );
+
+  Widget _paymentDateField(DemoStore store) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: DarnaColors.textPrimary,
-            height: 1.5,
+        _fieldLabel('Payment date'),
+        const SizedBox(height: 7),
+        GestureDetector(
+          key: const ValueKey('payment-date'),
+          onTap: () => _pickDate(store),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            decoration: _fieldBox,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(formatLongDate(_paidOn!), style: _valueStyle),
+                ),
+                const Icon(Icons.calendar_today,
+                    size: 18, color: DarnaColors.textSecondary),
+              ],
+            ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _recordedByField(DemoStore store) {
+    final payer = store.memberById(_payerId!);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fieldLabel('Recorded by'),
         const SizedBox(height: 7),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            border: Border.all(color: DarnaColors.border),
-            borderRadius: BorderRadius.circular(10),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: _fieldBox,
           child: Row(
             children: [
+              ClipOval(
+                child: Image.asset(
+                  payer.avatarAsset,
+                  width: 32,
+                  height: 32,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  controller.text,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    color: DarnaColors.textPrimary,
-                    height: 1.5,
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    key: const ValueKey('payment-payer'),
+                    value: _payerId,
+                    isExpanded: true,
+                    style: _valueStyle,
+                    items: [
+                      for (final m in store.members.where((m) => !m.isPending))
+                        DropdownMenuItem(
+                          value: m.id,
+                          child: Text(m.name, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (id) => setState(() => _payerId = id),
                   ),
                 ),
               ),
-              if (label == 'Payment date')
-                const Icon(Icons.calendar_today, size: 18, color: DarnaColors.textSecondary)
-              else
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCE7D8),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Center(
-                    child: SvgPicture.asset(
-                      'assets/images/member_avatar.png',
-                      width: 40,
-                      height: 40,
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
@@ -327,29 +444,49 @@ class ManualRecordPaymentScreen extends StatelessWidget {
     );
   }
 
-  Widget _paymentDateField() {
-    return _paymentField(
-      label: 'Payment date',
-      controller: TextEditingController(text: 'June 16, 2026'),
-      keyboardType: TextInputType.datetime,
-    );
-  }
-
-  Widget _recordedByField() {
-    return _paymentField(
-      label: 'Recorded by',
-      controller: TextEditingController(text: 'Maya larbi'),
-    );
-  }
-
   Widget _externalNoteField() {
-    return _paymentField(
-      label: 'Note / external receipt · optional',
-      controller: TextEditingController(text: 'Paid directly to City Electric.'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fieldLabel('Note / external receipt · optional'),
+        const SizedBox(height: 7),
+        Container(
+          decoration: _fieldBox,
+          child: TextField(
+            key: const ValueKey('payment-note'),
+            controller: _noteController,
+            style: _valueStyle,
+            decoration: const InputDecoration(
+              isDense: true,
+              border: InputBorder.none,
+              hintText: 'e.g. Paid at the post office',
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _confirmationPreview() {
+  /// What the month will look like once this bill counts as paid.
+  Widget _confirmationPreview(DemoStore store, Bill bill) {
+    final summary = store.monthSummary;
+    final paidCount = summary.paidCount + 1;
+    final unpaidCount = summary.billCount - paidCount;
+    final month = formatMonthYear(bill.dueDate).split(' ').first;
+    const labelStyle = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w400,
+      color: DarnaColors.textSecondary,
+      height: 1.5,
+    );
+    const valueStyle = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: DarnaColors.textPrimary,
+      height: 1.0,
+    );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -376,85 +513,58 @@ class ManualRecordPaymentScreen extends StatelessWidget {
               color: Color(0xFFEAF2EA),
               borderRadius: BorderRadius.all(Radius.circular(6)),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.check, size: 12, color: Color(0xFF245D40)),
-                SizedBox(width: 4),
-                Text(
-                  'Electricity · Paid · recorded',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF245D40),
+                const Icon(Icons.check, size: 12, color: Color(0xFF245D40)),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    '${bill.title} · Paid · recorded',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF245D40),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'June paid · 2 of 5',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                        color: DarnaColors.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '1,598 DZD',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: DarnaColors.textPrimary,
-                      height: 1.0,
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: Text(
+                  '$month paid · $paidCount of ${summary.billCount}',
+                  style: labelStyle,
+                ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'June unpaid · 3 of 5',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                        color: DarnaColors.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '1,012 DZD',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: DarnaColors.textPrimary,
-                      height: 1.0,
-                    ),
-                  ),
-                ],
+              Text(formatDzd(summary.totalPaid + bill.amount),
+                  style: valueStyle),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$month unpaid · $unpaidCount of ${summary.billCount}',
+                  style: labelStyle,
+                ),
               ),
+              Text(formatDzd(summary.remaining - bill.amount),
+                  style: valueStyle),
             ],
           ),
           const SizedBox(height: 12),
-          const Divider(color: Color(0xFF0F4D46), height: 1, indent: 0, endIndent: 0),
+          const Divider(color: Color(0xFF0F4D46), height: 1),
           const SizedBox(height: 12),
-          const Text(
-            "June's electricity reminder will stop. July 18 remains the next occurrence; its amount is not entered.",
-            style: TextStyle(
+          Text(
+            "This bill's reminder will stop. The payment is saved to its history.",
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
               color: Color(0xFF3A5C4A),
@@ -466,27 +576,31 @@ class ManualRecordPaymentScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionFooter() {
+  Widget _buildActionFooter(DemoStore store) {
     return Container(
       width: double.infinity,
       color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: double.infinity,
-            height: 50,
-            decoration: const BoxDecoration(
-              color: DarnaColors.primary,
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'Confirm payment record',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: DarnaColors.ivory,
+          GestureDetector(
+            onTap: () => _confirm(store),
+            child: Container(
+              width: double.infinity,
+              height: 50,
+              decoration: const BoxDecoration(
+                color: DarnaColors.primary,
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'Confirm payment record',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: DarnaColors.ivory,
+                ),
               ),
             ),
           ),
@@ -494,7 +608,7 @@ class ManualRecordPaymentScreen extends StatelessWidget {
           Container(
             width: 112,
             height: 4,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: DarnaColors.textPrimary,
               borderRadius: BorderRadius.all(Radius.circular(100)),
             ),

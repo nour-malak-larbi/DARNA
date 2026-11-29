@@ -356,11 +356,9 @@ class BillAnomalyAlertScreen extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: _buildComparisonColumn(
-                  value: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: const [
+                  value: const Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    children: [
                       Text(
                         '148 DZD',
                         style: TextStyle(

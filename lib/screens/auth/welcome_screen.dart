@@ -177,11 +177,11 @@ class _ProductIntroduction extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
+              const Expanded(
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
                     'A SHARED SENSE OF HOME',
                     style: TextStyle(
@@ -201,7 +201,9 @@ class _ProductIntroduction extends StatelessWidget {
                     ),
                   ),
                 ],
+                ),
               ),
+              const SizedBox(width: 8),
               SvgPicture.asset(
                 'assets/icons/house_welcome.svg',
                 width: 28,

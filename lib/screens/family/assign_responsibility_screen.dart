@@ -1,20 +1,102 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 
 /// Assign Responsibility screen (`06 — Family Space / 11 Assign Responsibility`).
-class AssignResponsibilityScreen extends StatelessWidget {
+///
+/// Either hands an unpaid bill to a member, or creates a purchase / task
+/// assigned to them.
+class AssignResponsibilityScreen extends StatefulWidget {
   const AssignResponsibilityScreen({
     super.key,
+    this.memberId,
     this.onBack,
     this.onConfirmAssignment,
   });
 
+  /// Member to preselect; defaults to the current user.
+  final String? memberId;
   final VoidCallback? onBack;
+
+  /// Called after the assignment is saved to the store.
   final VoidCallback? onConfirmAssignment;
 
   @override
+  State<AssignResponsibilityScreen> createState() =>
+      _AssignResponsibilityScreenState();
+}
+
+enum _Kind { bill, purchase, task }
+
+class _AssignResponsibilityScreenState
+    extends State<AssignResponsibilityScreen> {
+  final _titleController = TextEditingController();
+  final _noteController = TextEditingController();
+  _Kind _kind = _Kind.bill;
+  String? _assigneeId;
+  String? _billId;
+  DateTime? _deadline;
+  String? _titleError;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = DarnaScope.of(context);
+    _assigneeId ??= widget.memberId ?? store.me.id;
+    _deadline ??= store.today.add(const Duration(days: 1));
+    final unpaid = _unpaidBills(store);
+    if (_billId == null && unpaid.isNotEmpty) _billId = unpaid.first.id;
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  List<Bill> _unpaidBills(DemoStore store) =>
+      store.bills.where((b) => store.statusOf(b) != BillStatus.paid).toList();
+
+  Future<void> _pickDeadline(DemoStore store) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _deadline!,
+      firstDate: DateTime(store.today.year - 1),
+      lastDate: DateTime(store.today.year + 2),
+    );
+    if (picked != null) setState(() => _deadline = picked);
+  }
+
+  void _confirm(DemoStore store) {
+    if (_kind == _Kind.bill) {
+      if (_billId == null) return;
+      store.updateBill(
+          store.billById(_billId!).copyWith(responsibleId: _assigneeId));
+    } else {
+      final title = _titleController.text.trim();
+      setState(
+          () => _titleError = title.isEmpty ? 'Give the task a title.' : null);
+      if (title.isEmpty) return;
+      store.addTask(
+        title: title,
+        dueDate: _deadline!,
+        assigneeId: _assigneeId!,
+        category: _kind == _Kind.purchase ? 'Purchase' : 'Task',
+        notes: _noteController.text,
+      );
+    }
+    widget.onConfirmAssignment?.call();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final assignee = store.memberById(_assigneeId!);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -29,8 +111,8 @@ class AssignResponsibilityScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHeading(),
-              _buildArt(),
+              _buildHeading(store),
+              _buildArt(assignee),
               const Divider(color: DarnaColors.border, height: 1),
               Expanded(
                 child: SingleChildScrollView(
@@ -38,88 +120,49 @@ class AssignResponsibilityScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Who can help?',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: DarnaColors.primary,
-                          height: 1.0,
-                        ),
-                      ),
+                      const Text('Who can help?', style: _sectionStyle),
                       const SizedBox(height: 7),
-                      const _MemberRow(
-                        name: 'Maya Larbi',
-                        subtitle: 'You · currently responsible',
-                        selected: false,
-                      ),
-                      const SizedBox(height: 6),
-                      const _MemberRow(
-                        name: 'Omar Larbi',
-                        subtitle: '2 upcoming bills · 1 task',
-                        selected: false,
-                      ),
-                      const SizedBox(height: 6),
-                      const _MemberRow(
-                        name: 'Lina Larbi',
-                        subtitle: '1 household task',
-                        selected: true,
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'What needs a hand?',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: DarnaColors.primary,
-                          height: 1.0,
+                      for (final m in store.activeMembers) ...[
+                        _MemberRow(
+                          member: m,
+                          subtitle: _workload(store, m),
+                          selected: m.id == _assigneeId,
+                          onTap: () => setState(() => _assigneeId = m.id),
                         ),
-                      ),
+                        const SizedBox(height: 6),
+                      ],
+                      const SizedBox(height: 10),
+                      const Text('What needs a hand?', style: _sectionStyle),
                       const SizedBox(height: 7),
-                      _FilterTab(
-                        label: 'Bill',
-                        selected: true,
-                        onTap: () {},
-                      ),
-                      const SizedBox(height: 6),
-                      _FilterTab(label: 'Purchase', selected: false, onTap: () {}),
-                      const SizedBox(height: 6),
-                      _FilterTab(label: 'Task', selected: false, onTap: () {}),
-                      const SizedBox(height: 14),
-                      _AssigneeField(
-                        label: 'Choose bill',
-                        controller: TextEditingController(
-                          text: 'Water · 62 DZD · Jun 20',
-                        ),
-                        suffixIcon: Icons.chevron_right,
-                      ),
-                      const SizedBox(height: 14),
-                      _AssigneeField(
-                        label: 'Deadline',
-                        controller: TextEditingController(text: 'June 20, 2026'),
-                        suffixIcon: Icons.calendar_today,
+                      Row(
+                        children: [
+                          for (final kind in _Kind.values) ...[
+                            if (kind != _Kind.bill) const SizedBox(width: 6),
+                            _FilterTab(
+                              label: switch (kind) {
+                                _Kind.bill => 'Bill',
+                                _Kind.purchase => 'Purchase',
+                                _Kind.task => 'Task',
+                              },
+                              selected: _kind == kind,
+                              onTap: () => setState(() {
+                                _kind = kind;
+                                _titleError = null;
+                              }),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 14),
-                      _AssigneeField(
-                        label: 'Note · optional',
-                        controller: TextEditingController(
-                          text: 'Please check the water bill and add the payment record when paid.',
-                        ),
-                        maxLines: true,
-                      ),
-                      const SizedBox(height: 14),
-                      _AssigneeField(
-                        label: 'Reminder',
-                        controller: TextEditingController(text: '1 day before · 9:00 AM'),
-                        suffixIcon: Icons.notifications_outlined,
-                      ),
-                      const SizedBox(height: 14),
-                      _AssignmentAlert(),
+                      if (_kind == _Kind.bill)
+                        ..._billFields(store, assignee)
+                      else
+                        ..._taskFields(store),
                     ],
                   ),
                 ),
               ),
-              _buildActionFooter(),
+              _buildActionFooter(store),
             ],
           ),
         ),
@@ -127,13 +170,199 @@ class AssignResponsibilityScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeading() {
+  String _workload(DemoStore store, Member m) {
+    final bills = store
+        .billsFor(m.id)
+        .where((b) => store.statusOf(b) != BillStatus.paid)
+        .length;
+    final tasks = store.tasksFor(m.id).where((t) => !t.isDone).length;
+    final load = '$bills upcoming ${bills == 1 ? 'bill' : 'bills'} · '
+        '$tasks ${tasks == 1 ? 'task' : 'tasks'}';
+    return m.id == store.me.id ? 'You · $load' : load;
+  }
+
+  List<Widget> _billFields(DemoStore store, Member assignee) {
+    final unpaid = _unpaidBills(store);
+    if (unpaid.isEmpty) {
+      return [
+        const Text(
+          'Every bill is already recorded as paid.',
+          style: TextStyle(fontSize: 13, color: DarnaColors.textSecondary),
+        ),
+      ];
+    }
+    final bill = store.billById(_billId!);
+    final current = store.memberById(bill.responsibleId);
+    final sameMember = current.id == assignee.id;
+    return [
+      _label('Choose bill'),
+      const SizedBox(height: 6),
+      _box(
+        DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            key: const ValueKey('assign-bill'),
+            value: _billId,
+            isExpanded: true,
+            isDense: true,
+            style: _inputStyle,
+            items: [
+              for (final b in unpaid)
+                DropdownMenuItem(
+                  value: b.id,
+                  child: Text(
+                    '${b.title} · ${formatDzd(b.amount)} · ${formatShortDate(b.dueDate)}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (id) => setState(() => _billId = id),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      _AssignmentAlert(
+        title: '${assignee.firstName} will see the assignment',
+        body: sameMember
+            ? '${assignee.firstName} is already responsible for ${bill.title}.'
+            : '${bill.title} moves from ${current.firstName} to ${assignee.firstName}. '
+                'The bill amount and due date stay the same. This does not make a payment.',
+      ),
+    ];
+  }
+
+  List<Widget> _taskFields(DemoStore store) {
+    final noun = _kind == _Kind.purchase ? 'purchase' : 'task';
+    return [
+      _label(_kind == _Kind.purchase ? 'What to buy' : 'Task'),
+      const SizedBox(height: 6),
+      Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(
+            color: _titleError != null
+                ? DarnaColors.errorForeground
+                : DarnaColors.border,
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: TextField(
+          key: const ValueKey('assign-title'),
+          controller: _titleController,
+          style: _inputStyle,
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            isDense: true,
+            hintText: _kind == _Kind.purchase
+                ? 'e.g. Bread and milk'
+                : 'e.g. Call the plumber',
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          ),
+        ),
+      ),
+      if (_titleError != null) ...[
+        const SizedBox(height: 6),
+        Text(
+          _titleError!,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: DarnaColors.errorForeground,
+          ),
+        ),
+      ],
+      const SizedBox(height: 14),
+      _label('Deadline'),
+      const SizedBox(height: 6),
+      GestureDetector(
+        key: const ValueKey('assign-deadline'),
+        onTap: () => _pickDeadline(store),
+        child: _box(
+          Row(
+            children: [
+              Expanded(
+                child: Text(formatLongDate(_deadline!), style: _inputStyle),
+              ),
+              const Icon(Icons.calendar_today,
+                  size: 16, color: DarnaColors.textSecondary),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      _label('Note · optional'),
+      const SizedBox(height: 6),
+      Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: DarnaColors.border),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: TextField(
+          controller: _noteController,
+          maxLines: 3,
+          style: _inputStyle,
+          decoration: const InputDecoration(
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      _AssignmentAlert(
+        title:
+            '${store.memberById(_assigneeId!).firstName} will see the assignment',
+        body: 'The $noun appears in their to-do list. Nothing moves money.',
+      ),
+    ];
+  }
+
+  static const _sectionStyle = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    color: DarnaColors.primary,
+    height: 1.0,
+  );
+
+  static const _inputStyle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    color: DarnaColors.textPrimary,
+    height: 1.5,
+  );
+
+  Widget _label(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: DarnaColors.textPrimary,
+        height: 1.5,
+      ),
+    );
+  }
+
+  Widget _box(Widget child) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: DarnaColors.border),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildHeading(DemoStore store) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       child: Row(
         children: [
           GestureDetector(
-            onTap: onBack,
+            onTap: widget.onBack,
             behavior: HitTestBehavior.opaque,
             child: SizedBox(
               width: 30,
@@ -152,9 +381,9 @@ class AssignResponsibilityScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'LARBI  HOUSEHOLD',
-                  style: TextStyle(
+                Text(
+                  store.householdName.toUpperCase(),
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: DarnaColors.textSecondary,
@@ -180,101 +409,109 @@ class AssignResponsibilityScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildArt() {
+  Widget _buildArt(Member assignee) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 0),
-      child: SizedBox(
-        height: 70,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'A small handoff can make everyone\'s day lighter.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      color: DarnaColors.textSecondary,
-                      height: 1.38,
-                    ),
+      padding: const EdgeInsets.fromLTRB(24, 4, 24, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "A small handoff can make everyone's day lighter.",
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    color: DarnaColors.textSecondary,
+                    height: 1.38,
                   ),
-                  SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: const BoxDecoration(
-                      color: DarnaColors.primary,
-                      borderRadius: BorderRadius.all(Radius.circular(20)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.person, size: 12, color: DarnaColors.ivory),
-                        SizedBox(width: 4),
-                        Text(
-                          'Assigning to Lina',
-                          style: TextStyle(
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: const BoxDecoration(
+                    color: DarnaColors.primary,
+                    borderRadius: BorderRadius.all(Radius.circular(20)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.person,
+                          size: 12, color: DarnaColors.ivory),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Assigning to ${assignee.firstName}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: DarnaColors.ivory,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            SizedBox(
-              width: 78,
-              height: 66,
-              child: Image.asset(
-                'assets/images/member_avatar.png',
-                fit: BoxFit.contain,
-              ),
+          ),
+          const SizedBox(width: 12),
+          ClipOval(
+            child: Image.asset(
+              assignee.avatarAsset,
+              width: 56,
+              height: 56,
+              fit: BoxFit.cover,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildActionFooter() {
+  Widget _buildActionFooter(DemoStore store) {
     return Container(
       width: double.infinity,
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 8),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: double.infinity,
-            height: 50,
-            decoration: const BoxDecoration(
-              color: DarnaColors.primary,
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x330F4D46),
-                  blurRadius: 12,
-                  offset: Offset(0, 7),
+          GestureDetector(
+            onTap: () => _confirm(store),
+            child: Container(
+              width: double.infinity,
+              height: 50,
+              decoration: const BoxDecoration(
+                color: DarnaColors.primary,
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x330F4D46),
+                    blurRadius: 12,
+                    offset: Offset(0, 7),
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'Confirm assignment',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: DarnaColors.ivory,
                 ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: const Text(
-              'Confirm assignment',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: DarnaColors.ivory,
               ),
             ),
           ),
+          const SizedBox(height: 12),
           Container(
             width: 112,
             height: 4,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: DarnaColors.textPrimary,
               borderRadius: BorderRadius.all(Radius.circular(100)),
             ),
@@ -287,81 +524,100 @@ class AssignResponsibilityScreen extends StatelessWidget {
 
 class _MemberRow extends StatelessWidget {
   const _MemberRow({
-    required this.name,
+    required this.member,
     required this.subtitle,
     required this.selected,
+    required this.onTap,
   });
 
-  final String name;
+  final Member member;
   final String subtitle;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: selected ? DarnaColors.primary : DarnaColors.border,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F09351B),
-            blurRadius: 6,
-            offset: Offset(0, 3),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? DarnaColors.primary : DarnaColors.border,
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          const CircleAvatar(
-            radius: 18,
-            backgroundColor: Color(0xFFDCE7D8),
-            child: Icon(Icons.person, size: 18, color: Color(0xFF254C3B)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? DarnaColors.primary : DarnaColors.textPrimary,
-                    height: 1.33,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: selected ? Color(0xFF2E6F63) : DarnaColors.textSecondary,
-                    height: 1.42,
-                  ),
-                ),
-              ],
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F09351B),
+              blurRadius: 6,
+              offset: Offset(0, 3),
             ),
-          ),
-          if (selected)
-            const Icon(Icons.check_circle, size: 18, color: DarnaColors.primary),
-        ],
+          ],
+        ),
+        child: Row(
+          children: [
+            ClipOval(
+              child: Image.asset(
+                member.avatarAsset,
+                width: 36,
+                height: 36,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    member.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: selected
+                          ? DarnaColors.primary
+                          : DarnaColors.textPrimary,
+                      height: 1.33,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: selected
+                          ? const Color(0xFF2E6F63)
+                          : DarnaColors.textSecondary,
+                      height: 1.42,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (selected)
+              const Icon(Icons.check_circle,
+                  size: 18, color: DarnaColors.primary),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _FilterTab extends StatelessWidget {
-  const _FilterTab({required this.label, required this.selected, required this.onTap});
+  const _FilterTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -376,21 +632,6 @@ class _FilterTab extends StatelessWidget {
             border: Border.all(
               color: selected ? DarnaColors.primary : DarnaColors.border,
             ),
-            boxShadow: selected
-                ? const [
-                    BoxShadow(
-                      color: Color(0x0F09351B),
-                      blurRadius: 7,
-                      offset: Offset(0, 4),
-                    ),
-                  ]
-                : const [
-                    BoxShadow(
-                      color: Color(0x0F09351B),
-                      blurRadius: 3,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
           ),
           alignment: Alignment.center,
           child: Text(
@@ -407,65 +648,11 @@ class _FilterTab extends StatelessWidget {
   }
 }
 
-class _AssigneeField extends StatelessWidget {
-  const _AssigneeField({
-    required this.label,
-    required this.controller,
-    this.suffixIcon,
-    this.maxLines = false,
-  });
-
-  final String label;
-  final TextEditingController controller;
-  final IconData? suffixIcon;
-  final bool maxLines;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: DarnaColors.textPrimary,
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: DarnaColors.border),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: TextField(
-            controller: controller,
-            maxLines: maxLines ? 3 : 1,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: DarnaColors.textPrimary,
-              height: 1.5,
-            ),
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              suffixIcon: suffixIcon == null
-                  ? null
-                  : Icon(suffixIcon, size: 18, color: DarnaColors.textSecondary),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _AssignmentAlert extends StatelessWidget {
-  const _AssignmentAlert();
+  const _AssignmentAlert({required this.title, required this.body});
+
+  final String title;
+  final String body;
 
   @override
   Widget build(BuildContext context) {
@@ -475,13 +662,6 @@ class _AssignmentAlert extends StatelessWidget {
       decoration: const BoxDecoration(
         color: Color(0xFFE8F4F1),
         borderRadius: BorderRadius.all(Radius.circular(12)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0F09351B),
-            blurRadius: 2,
-            offset: Offset(0, 2),
-          ),
-        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -492,9 +672,9 @@ class _AssignmentAlert extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Lina will see the assignment',
-                  style: TextStyle(
+                Text(
+                  title,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: DarnaColors.primary,
@@ -502,9 +682,9 @@ class _AssignmentAlert extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Water moves from Maya to Lina. The bill amount and due date stay the same. This does not make a payment.',
-                  style: TextStyle(
+                Text(
+                  body,
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                     color: Color(0xFF2E6F63),

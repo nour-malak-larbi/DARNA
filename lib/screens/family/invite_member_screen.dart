@@ -1,15 +1,59 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 
 /// Invite Member screen (`06 — Family Space / Invite Member`).
-class InviteMemberScreen extends StatelessWidget {
-  const InviteMemberScreen({super.key, this.onBack, this.onSendInvitation});
+class InviteMemberScreen extends StatefulWidget {
+  const InviteMemberScreen({super.key, this.onBack, this.onDone});
 
   final VoidCallback? onBack;
-  final VoidCallback? onSendInvitation;
+
+  /// "Back to Family Space" after the invitation is sent.
+  final VoidCallback? onDone;
+
+  @override
+  State<InviteMemberScreen> createState() => _InviteMemberScreenState();
+}
+
+final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+class _InviteMemberScreenState extends State<InviteMemberScreen> {
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  MemberRole _role = MemberRole.member;
+  String? _nameError;
+  String? _emailError;
+  Member? _sent;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  void _send(DemoStore store) {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    setState(() {
+      _nameError = name.isEmpty ? 'Enter their name.' : null;
+      _emailError = !_emailPattern.hasMatch(email)
+          ? 'Enter a valid email address.'
+          : store.hasMemberWithEmail(email)
+              ? 'This person is already in the household.'
+              : null;
+    });
+    if (_nameError != null || _emailError != null) return;
+    final member = store.inviteMember(name: name, email: email, role: _role);
+    setState(() => _sent = member);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3E9),
       body: Container(
@@ -17,17 +61,18 @@ class InviteMemberScreen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFC7E4DB), Colors.white],
+            colors: [Color(0xFF0F4D46), Color(0xFFC7E4DB), Colors.white],
+            stops: [0.0, 0.32, 0.6],
           ),
         ),
         child: SafeArea(
           bottom: false,
           child: Column(
             children: [
-              _buildHero(),
+              _buildHero(store),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -36,30 +81,38 @@ class InviteMemberScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: DarnaColors.textSecondary,
+                          color: DarnaColors.textPrimary,
                           height: 1.5,
                         ),
                       ),
                       const SizedBox(height: 14),
-                      _field('Member\'s name', TextEditingController(text: 'Samira Larbi')),
-                      const SizedBox(height: 14),
-                      _field(
-                        'Email address',
-                        TextEditingController(text: 'samira.larbi@example.com'),
-                        suffixIcon: Icons.mail_outline,
-                      ),
-                      const SizedBox(height: 14),
-                      _field(
-                        'Role',
-                        TextEditingController(text: 'Household member'),
-                        suffixIcon: Icons.chevron_right,
-                      ),
-                      const SizedBox(height: 14),
-                      _whatTheySeeAlert(),
-                      const SizedBox(height: 16),
-                      _sendButton(onTap: onSendInvitation),
-                      const SizedBox(height: 10),
-                      const _InvitationSentState(),
+                      if (_sent == null) ...[
+                        _field(
+                          "Member's name",
+                          _nameController,
+                          fieldKey: 'invite-name',
+                          errorText: _nameError,
+                        ),
+                        const SizedBox(height: 14),
+                        _field(
+                          'Email address',
+                          _emailController,
+                          fieldKey: 'invite-email',
+                          errorText: _emailError,
+                          suffixIcon: Icons.mail_outline,
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                        const SizedBox(height: 14),
+                        _roleField(),
+                        const SizedBox(height: 14),
+                        _whatTheySeeAlert(),
+                        const SizedBox(height: 16),
+                        _primaryButton('Send Invitation', () => _send(store)),
+                      ] else ...[
+                        _InvitationSentCard(member: _sent!),
+                        const SizedBox(height: 16),
+                        _primaryButton('Back to Family Space', widget.onDone),
+                      ],
                     ],
                   ),
                 ),
@@ -71,21 +124,45 @@ class InviteMemberScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHero() {
+  Widget _buildHero(DemoStore store) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Invite to Larbi Household',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFFA8C5B8),
-              height: 1.5,
-              letterSpacing: 0.8,
-            ),
+          Row(
+            children: [
+              GestureDetector(
+                onTap: widget.onBack,
+                behavior: HitTestBehavior.opaque,
+                child: SizedBox(
+                  width: 30,
+                  height: 36,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SvgPicture.asset(
+                      'assets/icons/arrow_left_white.svg',
+                      width: 22,
+                      height: 22,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  'Invite to ${store.householdName}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFA8C5B8),
+                    height: 1.5,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 2),
           const Text(
@@ -99,67 +176,54 @@ class InviteMemberScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            height: 120,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF0F4D46), Color(0xFF2E6F63)],
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              width: double.infinity,
+              height: 110,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0F4D46), Color(0xFF2E6F63)],
+                ),
               ),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: -40,
-                  top: -60,
-                  child: Container(
-                    width: 260,
-                    height: 200,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFFD4AF37),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: -40,
+                    top: -60,
                     child: Container(
-                      height: 2,
-                      width: double.infinity,
-                      color: const Color(0xFFD4AF37),
-                    ),
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.bottomRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 24, bottom: 16),
-                    child: SizedBox(
-                      width: 80,
-                      height: 60,
-                      child: Image.asset(
-                        'assets/images/member_avatar.png',
-                        fit: BoxFit.contain,
+                      width: 260,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: DarnaColors.mutedGold.withValues(alpha: 0.12),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: -40,
-                  top: -60,
-                  child: Container(
-                    width: 260,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFD4AF37).withValues(alpha: 0.12),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(height: 2, color: DarnaColors.mutedGold),
+                  ),
+                  Align(
+                    alignment: Alignment.bottomRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 24, bottom: 14),
+                      child: ClipOval(
+                        child: Image.asset(
+                          'assets/images/home/member_avatar.png',
+                          width: 64,
+                          height: 64,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -167,40 +231,111 @@ class InviteMemberScreen extends StatelessWidget {
     );
   }
 
-  Widget _field(String label, TextEditingController controller, {IconData? suffixIcon}) {
+  Widget _label(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: DarnaColors.textPrimary,
+        height: 1.5,
+      ),
+    );
+  }
+
+  static const _inputStyle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    color: DarnaColors.textPrimary,
+    height: 1.5,
+  );
+
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    String? fieldKey,
+    String? errorText,
+    IconData? suffixIcon,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: DarnaColors.textPrimary,
-            height: 1.5,
-          ),
-        ),
+        _label(label),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: DarnaColors.border),
+            color: Colors.white,
+            border: Border.all(
+              color: errorText != null
+                  ? DarnaColors.errorForeground
+                  : DarnaColors.border,
+            ),
             borderRadius: BorderRadius.circular(10),
           ),
           child: TextField(
+            key: fieldKey == null ? null : ValueKey(fieldKey),
             controller: controller,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: DarnaColors.textPrimary,
-              height: 1.5,
-            ),
+            keyboardType: keyboardType,
+            style: _inputStyle,
             decoration: InputDecoration(
               border: InputBorder.none,
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               suffixIcon: suffixIcon == null
                   ? null
                   : Icon(suffixIcon, size: 18, color: DarnaColors.textSecondary),
+            ),
+          ),
+        ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            errorText,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: DarnaColors.errorForeground,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _roleField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _label('Role'),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: DarnaColors.border),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<MemberRole>(
+              key: const ValueKey('invite-role'),
+              value: _role,
+              isExpanded: true,
+              isDense: true,
+              style: _inputStyle,
+              items: const [
+                DropdownMenuItem(
+                  value: MemberRole.member,
+                  child: Text('Household member'),
+                ),
+                DropdownMenuItem(
+                  value: MemberRole.admin,
+                  child: Text('Admin · can manage members'),
+                ),
+              ],
+              onChanged: (r) => setState(() => _role = r!),
             ),
           ),
         ),
@@ -216,16 +351,16 @@ class InviteMemberScreen extends StatelessWidget {
         color: Color(0xFFEAF0F4),
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
-      child: Row(
+      child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 20, color: Color(0xFF345A71)),
-          const SizedBox(width: 10),
+          Icon(Icons.info_outline, size: 20, color: Color(0xFF345A71)),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'What they can see',
                   style: TextStyle(
                     fontSize: 14,
@@ -234,8 +369,8 @@ class InviteMemberScreen extends StatelessWidget {
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
+                SizedBox(height: 4),
+                Text(
                   'Members can view shared household records, add tasks and record external payments. No banking information is connected.',
                   style: TextStyle(
                     fontSize: 13,
@@ -252,30 +387,31 @@ class InviteMemberScreen extends StatelessWidget {
     );
   }
 
-  Widget _sendButton({VoidCallback? onTap}) {
-    return Container(
-      width: double.infinity,
-      height: 50,
-      decoration: const BoxDecoration(
-        color: DarnaColors.primary,
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1A6358), Color(0xFF0F4D46)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x330F4D46),
-            blurRadius: 7,
-            offset: Offset(0, 6),
+  Widget _primaryButton(String label, VoidCallback? onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 50,
+        decoration: const BoxDecoration(
+          borderRadius: BorderRadius.all(Radius.circular(10)),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1A6358), Color(0xFF0F4D46)],
           ),
-        ],
-      ),
-      child: Center(
-        child: const Text(
-          'Send Invitation',
-          style: TextStyle(
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x330F4D46),
+              blurRadius: 7,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: Colors.white,
@@ -286,14 +422,22 @@ class InviteMemberScreen extends StatelessWidget {
   }
 }
 
-class _InvitationSentState extends StatelessWidget {
-  const _InvitationSentState();
+class _InvitationSentCard extends StatelessWidget {
+  const _InvitationSentCard({required this.member});
+
+  final Member member;
 
   @override
   Widget build(BuildContext context) {
+    const secondary = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w400,
+      color: DarnaColors.textSecondary,
+      height: 1.5,
+    );
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -331,53 +475,59 @@ class _InvitationSentState extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const CircleAvatar(
+                radius: 20,
+                backgroundColor: Color(0xFFDCE7D8),
+                child: Icon(Icons.person, size: 18, color: Color(0xFF254C3B)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      member.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: DarnaColors.textPrimary,
+                        height: 1.4,
+                      ),
+                    ),
+                    const Text('Pending acceptance', style: secondary),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
+              color: DarnaColors.ivory,
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: DarnaColors.mutedGold.withValues(alpha: 0.5)),
             ),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 20,
-                  backgroundColor: Color(0xFFDCE7D8),
-                  child: Icon(Icons.person, size: 18, color: Color(0xFF254C3B)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Samira Larbi',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: DarnaColors.textPrimary,
-                          height: 1.4,
-                        ),
-                      ),
-                      const Text(
-                        'Pending acceptance',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: DarnaColors.textSecondary,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, size: 18, color: DarnaColors.textSecondary),
-              ],
+            child: Text(
+              'Share this code: ${member.inviteCode}',
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: DarnaColors.primary,
+                letterSpacing: 0.4,
+              ),
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'A place at home for Samira.',
-            style: TextStyle(
+          Text(
+            'A place at home for ${member.firstName}.',
+            style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: DarnaColors.textPrimary,
@@ -385,36 +535,21 @@ class _InvitationSentState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Invitation sent to samira.larbi@example.com. She\'ll appear in Family Space after accepting.',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w400,
-              color: DarnaColors.textSecondary,
-              height: 1.5,
-            ),
+          Text(
+            'Invitation sent to ${member.email}. They join with the code above and '
+            'appear in Family Space once they accept. The code works once.',
+            style: secondary,
           ),
           const SizedBox(height: 10),
-          Row(
+          const Row(
             children: [
-              const Expanded(
-                child: Text(
-                  'Invitation status',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: DarnaColors.textSecondary,
-                    height: 1.5,
-                  ),
-                ),
-              ),
+              Expanded(child: Text('Invitation status', style: secondary)),
               Text(
                 'Pending acceptance',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: DarnaColors.textPrimary,
-                  height: 1.0,
                 ),
               ),
             ],

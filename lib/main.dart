@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'core/theme/darna_colors.dart';
 import 'core/theme/darna_theme.dart';
-import 'core/user/darna_user.dart';
+import 'data/darna_scope.dart';
+import 'data/demo_store.dart';
 import 'screens/app_shell.dart';
 import 'screens/auth/auth_screens.dart';
 import 'widgets/widgets.dart';
@@ -20,7 +21,10 @@ enum _AppRoute {
 }
 
 class DarnaApp extends StatefulWidget {
-  const DarnaApp({super.key});
+  const DarnaApp({super.key, this.store});
+
+  /// Demo data source; defaults to the seeded household.
+  final DemoStore? store;
 
   @override
   State<DarnaApp> createState() => _DarnaAppState();
@@ -28,10 +32,17 @@ class DarnaApp extends StatefulWidget {
 
 class _DarnaAppState extends State<DarnaApp> {
   _AppRoute _route = _AppRoute.welcome;
-  DarnaUser? _user;
+  late final DemoStore _store = widget.store ?? DemoStore.seeded();
 
   @override
   Widget build(BuildContext context) {
+    return DarnaScope(
+      store: _store,
+      child: _buildApp(),
+    );
+  }
+
+  Widget _buildApp() {
     return MaterialApp(
       title: 'Darna',
       debugShowCheckedModeBanner: false,
@@ -47,24 +58,16 @@ class _DarnaAppState extends State<DarnaApp> {
                 setState(() => _route = _AppRoute.forgotPassword),
             onCreateAccount: () => setState(() => _route = _AppRoute.register),
             onLoginSubmit: (email, _) {
-              setState(() {
-                _user = DarnaUser(
-                  name: 'Maya Larbi',
-                  email: email,
-                  phone: '+213 555 0148',
-                );
-                _route = _AppRoute.home;
-              });
+              _store.signIn(email: email);
+              setState(() => _route = _AppRoute.home);
             },
           ),
         _AppRoute.register => RegistrationScreen(
             onBack: () => setState(() => _route = _AppRoute.welcome),
             onLoginTap: () => setState(() => _route = _AppRoute.login),
             onCreateAccount: (name, email, _) {
-              setState(() {
-                _user = DarnaUser(name: name, email: email);
-                _route = _AppRoute.home;
-              });
+              _store.register(name: name, email: email);
+              setState(() => _route = _AppRoute.home);
             },
           ),
         _AppRoute.forgotPassword => ForgotPasswordScreen(
@@ -72,7 +75,12 @@ class _DarnaAppState extends State<DarnaApp> {
             onBackToLogin: () => setState(() => _route = _AppRoute.login),
             onSendReset: (_) {},
           ),
-        _AppRoute.home => AppShell(user: _user),
+        _AppRoute.home => AppShell(
+            onLogOut: () {
+              _store.signOut();
+              setState(() => _route = _AppRoute.welcome);
+            },
+          ),
         _AppRoute.showcase => const DarnaUiKitShowcase(),
       },
     );

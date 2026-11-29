@@ -1,27 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/core/user/darna_user.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 import 'package:darna_app/widgets/widgets.dart';
 
 /// Profile screen (`09 — Profile & Settings / 18 Profile`).
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
-    this.user,
     this.onSettings,
     this.onOpenFamilySpace,
-    this.onEditProfile,
     this.onTabSelected,
-    this.onUserUpdated,
+    this.onHelp,
   });
 
-  final DarnaUser? user;
   final VoidCallback? onSettings;
   final VoidCallback? onOpenFamilySpace;
-  final VoidCallback? onEditProfile;
   final ValueChanged<DarnaNavTab>? onTabSelected;
-  final ValueChanged<DarnaUser>? onUserUpdated;
+  final VoidCallback? onHelp;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -30,18 +28,34 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   DarnaNavTab _tab = DarnaNavTab.profile;
 
+  Future<void> _editProfile(DemoStore store) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: DarnaColors.ivory,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _EditProfileSheet(store: store),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Profile saved')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    final me = store.me;
     return Scaffold(
       backgroundColor: DarnaColors.ivory,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            _HeroHeader(
-              onSettings: widget.onSettings,
-              name: widget.user?.name,
-            ),
+            _HeroHeader(member: me, onSettings: widget.onSettings),
             Expanded(
               child: Container(
                 decoration: const BoxDecoration(
@@ -57,14 +71,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _ProfileIdentityCard(
-                        user: widget.user,
-                        onUserUpdated: widget.onUserUpdated,
+                        member: me,
+                        onEdit: () => _editProfile(store),
                       ),
                       const SizedBox(height: 12),
-                      _HouseholdCard(onOpenFamilySpace: widget.onOpenFamilySpace),
+                      _HouseholdCard(
+                        store: store,
+                        onOpenFamilySpace: widget.onOpenFamilySpace,
+                      ),
                       const SizedBox(height: 12),
                       _ProfileRoutes(
                         onSettings: widget.onSettings,
+                        onHelp: widget.onHelp,
                       ),
                       const SizedBox(height: 12),
                       const Text(
@@ -98,15 +116,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 class _HeroHeader extends StatelessWidget {
-  const _HeroHeader({this.onSettings, this.name});
+  const _HeroHeader({required this.member, this.onSettings});
 
+  final Member member;
   final VoidCallback? onSettings;
-  final String? name;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 191,
       width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -123,18 +140,18 @@ class _HeroHeader extends StatelessWidget {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'PROFILE',
                         style: TextStyle(
                           fontSize: 11,
@@ -144,8 +161,8 @@ class _HeroHeader extends StatelessWidget {
                           letterSpacing: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      const Text(
+                      SizedBox(height: 2),
+                      Text(
                         'Your corner of home',
                         style: TextStyle(
                           fontSize: 26,
@@ -166,18 +183,6 @@ class _HeroHeader extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: const Color(0xFF2E6F63),
                       borderRadius: BorderRadius.circular(10),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x260F4D46),
-                          blurRadius: 7,
-                          offset: Offset(0, 4),
-                        ),
-                        BoxShadow(
-                          color: Color(0x470F4D46),
-                          blurRadius: 0,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
                     ),
                     alignment: Alignment.center,
                     child: SvgPicture.asset(
@@ -189,7 +194,7 @@ class _HeroHeader extends StatelessWidget {
                 ),
               ],
             ),
-            const Spacer(),
+            const SizedBox(height: 24),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -202,7 +207,7 @@ class _HeroHeader extends StatelessWidget {
                   ),
                   child: ClipOval(
                     child: Image.asset(
-                      'assets/images/avatar_maya.png',
+                      member.avatarAsset,
                       width: 68,
                       height: 68,
                       fit: BoxFit.cover,
@@ -216,7 +221,9 @@ class _HeroHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        name ?? DarnaUser.guest.name,
+                        member.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
@@ -245,9 +252,9 @@ class _HeroHeader extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Text(
-                              'Household owner',
-                              style: TextStyle(
+                            Text(
+                              member.roleLabel,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: DarnaColors.mutedGold,
@@ -268,53 +275,11 @@ class _HeroHeader extends StatelessWidget {
   }
 }
 
-class _ProfileIdentityCard extends StatefulWidget {
-  const _ProfileIdentityCard({this.user, this.onUserUpdated});
+class _ProfileIdentityCard extends StatelessWidget {
+  const _ProfileIdentityCard({required this.member, required this.onEdit});
 
-  final DarnaUser? user;
-  final ValueChanged<DarnaUser>? onUserUpdated;
-
-  @override
-  State<_ProfileIdentityCard> createState() => _ProfileIdentityCardState();
-}
-
-class _ProfileIdentityCardState extends State<_ProfileIdentityCard> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _emailController;
-  late final TextEditingController _phoneController;
-
-  @override
-  void initState() {
-    super.initState();
-    final user = widget.user ?? DarnaUser.guest;
-    _nameController = TextEditingController(text: user.name);
-    _emailController = TextEditingController(text: user.email);
-    _phoneController = TextEditingController(text: user.phone);
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
-    super.dispose();
-  }
-
-  DarnaUser get _currentUser => DarnaUser(
-        name: _nameController.text.trim().isNotEmpty
-            ? _nameController.text.trim()
-            : (widget.user?.name ?? DarnaUser.guest.name),
-        email: _emailController.text.trim().isNotEmpty
-            ? _emailController.text.trim()
-            : (widget.user?.email ?? DarnaUser.guest.email),
-        phone: _phoneController.text.trim().isNotEmpty
-            ? _phoneController.text.trim()
-            : (widget.user?.phone ?? DarnaUser.guest.phone),
-      );
-
-  void _save() {
-    widget.onUserUpdated?.call(_currentUser);
-  }
+  final Member member;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -331,11 +296,6 @@ class _ProfileIdentityCardState extends State<_ProfileIdentityCard> {
             blurRadius: 10,
             offset: Offset(0, 5),
           ),
-          BoxShadow(
-            color: Color(0x1A0F4D46),
-            blurRadius: 0,
-            offset: Offset(0, 2),
-          ),
         ],
       ),
       child: Column(
@@ -350,12 +310,15 @@ class _ProfileIdentityCardState extends State<_ProfileIdentityCard> {
             ),
           ),
           const SizedBox(height: 12),
-          _DetailRow(label: 'Email', value: _currentUser.email),
+          _DetailRow(label: 'Email', value: member.email),
           const _Divider(),
-          _DetailRow(label: 'Phone', value: _currentUser.phone),
+          _DetailRow(
+            label: 'Phone',
+            value: member.phone.isEmpty ? 'Not added' : member.phone,
+          ),
           const SizedBox(height: 12),
           GestureDetector(
-            onTap: _save,
+            onTap: onEdit,
             child: Container(
               height: 46,
               width: double.infinity,
@@ -368,11 +331,6 @@ class _ProfileIdentityCardState extends State<_ProfileIdentityCard> {
                     color: Color(0x260F4D46),
                     blurRadius: 7,
                     offset: Offset(0, 4),
-                  ),
-                  BoxShadow(
-                    color: Color(0x470F4D46),
-                    blurRadius: 0,
-                    offset: Offset(0, 3),
                   ),
                 ],
               ),
@@ -407,6 +365,109 @@ class _ProfileIdentityCardState extends State<_ProfileIdentityCard> {
   }
 }
 
+final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({required this.store});
+
+  final DemoStore store;
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  late final _name = TextEditingController(text: widget.store.me.name);
+  late final _email = TextEditingController(text: widget.store.me.email);
+  late final _phone = TextEditingController(text: widget.store.me.phone);
+  String? _nameError;
+  String? _emailError;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final store = widget.store;
+    final name = _name.text.trim();
+    final email = _email.text.trim().toLowerCase();
+    setState(() {
+      _nameError = name.isEmpty ? 'Enter your name.' : null;
+      _emailError = !_emailPattern.hasMatch(email)
+          ? 'Enter a valid email address.'
+          : email != store.me.email.toLowerCase() &&
+                  store.hasMemberWithEmail(email)
+              ? 'This email belongs to another member.'
+              : null;
+    });
+    if (_nameError != null || _emailError != null) return;
+    store.updateProfile(name: name, email: email, phone: _phone.text);
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        20,
+        24,
+        20 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Edit profile',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: DarnaColors.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            DarnaTextField(
+              key: const ValueKey('profile-name'),
+              label: 'Full name',
+              controller: _name,
+              errorText: _nameError,
+            ),
+            const SizedBox(height: 12),
+            DarnaTextField(
+              key: const ValueKey('profile-email'),
+              label: 'Email',
+              controller: _email,
+              errorText: _emailError,
+              keyboardType: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 12),
+            DarnaTextField(
+              key: const ValueKey('profile-phone'),
+              label: 'Phone · optional',
+              hintText: '+213 …',
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 20),
+            DarnaPrimaryButton(label: 'Save', onPressed: _save),
+            const SizedBox(height: 10),
+            DarnaSecondaryButton(
+              label: 'Cancel',
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _DetailRow extends StatelessWidget {
   const _DetailRow({required this.label, required this.value});
 
@@ -417,23 +478,27 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w400,
-              color: DarnaColors.textSecondary,
-              height: 1.5,
-            ),
-          ),
-        ),
         Text(
-          value,
+          label,
           style: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: DarnaColors.textPrimary,
+            fontWeight: FontWeight.w400,
+            color: DarnaColors.textSecondary,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: DarnaColors.textPrimary,
+            ),
           ),
         ),
       ],
@@ -456,9 +521,21 @@ class _Divider extends StatelessWidget {
 }
 
 class _HouseholdCard extends StatelessWidget {
-  const _HouseholdCard({this.onOpenFamilySpace});
+  const _HouseholdCard({required this.store, this.onOpenFamilySpace});
 
+  final DemoStore store;
   final VoidCallback? onOpenFamilySpace;
+
+  String get _peopleLine {
+    final names = store.activeMembers.map((m) => m.firstName).toList();
+    final count = names.length;
+    final who = switch (count) {
+      1 => names.first,
+      2 => '${names[0]} and ${names[1]}',
+      _ => '${names.sublist(0, count - 1).join(', ')} and ${names.last}',
+    };
+    return '$who · $count ${count == 1 ? 'person' : 'people'} sharing the everyday.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -474,11 +551,6 @@ class _HouseholdCard extends StatelessWidget {
             blurRadius: 10,
             offset: Offset(0, 5),
           ),
-          BoxShadow(
-            color: Color(0x1A0F4D46),
-            blurRadius: 0,
-            offset: Offset(0, 2),
-          ),
         ],
       ),
       child: Column(
@@ -488,7 +560,7 @@ class _HouseholdCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Larbi household',
+                  store.householdName,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -505,18 +577,15 @@ class _HouseholdCard extends StatelessWidget {
                   border: Border.all(color: DarnaColors.primary, width: 2),
                 ),
                 child: ClipOval(
-                  child: Image.asset(
-                    'assets/images/avatar_maya.png',
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.asset(store.me.avatarAsset, fit: BoxFit.cover),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Maya, Omar and Lina · 3 people sharing the everyday.',
-            style: TextStyle(
+          Text(
+            _peopleLine,
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
               color: DarnaColors.primary,
@@ -533,18 +602,6 @@ class _HouseholdCard extends StatelessWidget {
                 color: DarnaColors.surface,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: DarnaColors.border),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x260F4D46),
-                    blurRadius: 7,
-                    offset: Offset(0, 4),
-                  ),
-                  BoxShadow(
-                    color: Color(0x470F4D46),
-                    blurRadius: 0,
-                    offset: Offset(0, 3),
-                  ),
-                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -578,9 +635,10 @@ class _HouseholdCard extends StatelessWidget {
 }
 
 class _ProfileRoutes extends StatelessWidget {
-  const _ProfileRoutes({this.onSettings});
+  const _ProfileRoutes({this.onSettings, this.onHelp});
 
   final VoidCallback? onSettings;
+  final VoidCallback? onHelp;
 
   @override
   Widget build(BuildContext context) {
@@ -610,7 +668,7 @@ class _ProfileRoutes extends StatelessWidget {
           iconBg: DarnaColors.sageTint,
           title: 'Help & support',
           subtitle: 'A little guidance when you need it',
-          onTap: () {},
+          onTap: onHelp,
           showDivider: false,
         ),
       ],

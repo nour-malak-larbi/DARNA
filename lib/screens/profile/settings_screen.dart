@@ -147,7 +147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           _PreferenceRow(
                             title: 'Default reminder time',
-                            subtitle: '9:00 AM · America/New_York',
+                            subtitle: '9:00 AM · Africa/Algiers',
                             trailing: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
                               width: 18,

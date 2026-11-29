@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:darna_app/main.dart';
 import 'package:darna_app/widgets/widgets.dart';
@@ -20,7 +20,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Login screen
-    expect(find.text('Welcome back\nNour'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
     await tester.tap(find.text('Forgot Password?'));
     await tester.pumpAndSettle();
 

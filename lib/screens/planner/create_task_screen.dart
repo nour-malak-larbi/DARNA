@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/format.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/data/models.dart';
 
 /// Create Task / Event screen (`07 — Planner / Create Task/Event`).
 class CreateTaskScreen extends StatefulWidget {
@@ -11,31 +15,64 @@ class CreateTaskScreen extends StatefulWidget {
   });
 
   final VoidCallback? onBack;
-  final VoidCallback? onSaveTask;
+
+  /// Called with the new task's id after it is saved to the store.
+  final ValueChanged<String>? onSaveTask;
 
   @override
   State<CreateTaskScreen> createState() => _CreateTaskScreenState();
 }
 
 class _CreateTaskScreenState extends State<CreateTaskScreen> {
-  final _titleController = TextEditingController(text: 'Check meter reading');
-  final _typeController = TextEditingController(text: 'Task');
-  final _dateController = TextEditingController(text: 'June 17, 2026');
-  final _assigneeController = TextEditingController(text: 'Omar');
-  final _notesController = TextEditingController(text: '');
+  final _titleController = TextEditingController();
+  final _notesController = TextEditingController();
+  String _category = taskCategories.first;
+  DateTime? _dueDate;
+  String? _assigneeId;
+  String? _titleError;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = DarnaScope.of(context);
+    _dueDate ??= store.today.add(const Duration(days: 1));
+    _assigneeId ??= store.me.id;
+  }
 
   @override
   void dispose() {
     _titleController.dispose();
-    _typeController.dispose();
-    _dateController.dispose();
-    _assigneeController.dispose();
     _notesController.dispose();
     super.dispose();
   }
 
+  Future<void> _pickDate(DemoStore store) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDate!,
+      firstDate: DateTime(store.today.year - 1),
+      lastDate: DateTime(store.today.year + 2),
+    );
+    if (picked != null) setState(() => _dueDate = picked);
+  }
+
+  void _save(DemoStore store) {
+    final title = _titleController.text.trim();
+    setState(() => _titleError = title.isEmpty ? 'Give the task a title.' : null);
+    if (title.isEmpty) return;
+    final task = store.addTask(
+      title: title,
+      dueDate: _dueDate!,
+      assigneeId: _assigneeId!,
+      category: _category,
+      notes: _notesController.text,
+    );
+    widget.onSaveTask?.call(task.id);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -50,21 +87,21 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
           bottom: false,
           child: Column(
             children: [
-              _buildHeading(),
+              _buildHeading(store),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildFormCard(),
+                      _buildFormCard(store),
                       const SizedBox(height: 14),
                       _buildInfoAlert(),
                     ],
                   ),
                 ),
               ),
-              _buildActionFooter(),
+              _buildActionFooter(store),
             ],
           ),
         ),
@@ -72,7 +109,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     );
   }
 
-  Widget _buildHeading() {
+  Widget _buildHeading(DemoStore store) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
       child: Row(
@@ -98,9 +135,11 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'LARBI  HOUSEHOLD · PLANNER',
-                  style: TextStyle(
+                Text(
+                  '${store.householdName.toUpperCase()} · PLANNER',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: DarnaColors.textSecondary,
@@ -126,10 +165,17 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     );
   }
 
-  Widget _buildFormCard() {
+  static const _inputStyle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    color: DarnaColors.textPrimary,
+    height: 1.5,
+  );
+
+  Widget _buildFormCard(DemoStore store) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -139,17 +185,77 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _formField('Task · event title', _titleController),
+          _formField(
+            'Task · event title',
+            _titleController,
+            fieldKey: 'task-title',
+            hint: 'e.g. Check meter reading',
+            errorText: _titleError,
+          ),
           const SizedBox(height: 14),
-          _formField('Type', _typeController),
+          _label('Type'),
+          const SizedBox(height: 6),
+          _box(
+            DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                key: const ValueKey('task-type'),
+                value: _category,
+                isExpanded: true,
+                isDense: true,
+                style: _inputStyle,
+                items: [
+                  for (final c in taskCategories)
+                    DropdownMenuItem(value: c, child: Text(c)),
+                ],
+                onChanged: (c) => setState(() => _category = c!),
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
-          _formField('Date', _dateController),
+          _label('Date'),
+          const SizedBox(height: 6),
+          GestureDetector(
+            key: const ValueKey('task-date'),
+            onTap: () => _pickDate(store),
+            child: _box(
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(formatLongDate(_dueDate!), style: _inputStyle),
+                  ),
+                  const Icon(Icons.calendar_today_outlined,
+                      size: 16, color: DarnaColors.textSecondary),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
-          _formField('Assignee', _assigneeController),
+          _label('Assignee'),
+          const SizedBox(height: 6),
+          _box(
+            DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                key: const ValueKey('task-assignee'),
+                value: _assigneeId,
+                isExpanded: true,
+                isDense: true,
+                style: _inputStyle,
+                items: [
+                  for (final m in store.members.where((m) => !m.isPending))
+                    DropdownMenuItem(
+                      value: m.id,
+                      child: Text(m.name, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (id) => setState(() => _assigneeId = id),
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
           _formField(
             'Notes · optional',
             _notesController,
+            fieldKey: 'task-notes',
             maxLines: true,
           ),
         ],
@@ -157,45 +263,77 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     );
   }
 
+  Widget _label(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: DarnaColors.textPrimary,
+        height: 1.5,
+      ),
+    );
+  }
+
+  Widget _box(Widget child) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: BoxDecoration(
+        border: Border.all(color: DarnaColors.border),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: child,
+    );
+  }
+
   Widget _formField(
     String label,
     TextEditingController controller, {
+    String? fieldKey,
+    String? hint,
+    String? errorText,
     bool maxLines = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: DarnaColors.textPrimary,
-            height: 1.5,
-          ),
-        ),
+        _label(label),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: DarnaColors.border),
+            border: Border.all(
+              color: errorText != null
+                  ? DarnaColors.errorForeground
+                  : DarnaColors.border,
+            ),
             borderRadius: BorderRadius.circular(10),
           ),
           child: TextField(
+            key: fieldKey == null ? null : ValueKey(fieldKey),
             controller: controller,
             maxLines: maxLines ? 3 : 1,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: DarnaColors.textPrimary,
-              height: 1.5,
-            ),
-            decoration: const InputDecoration(
+            style: _inputStyle,
+            decoration: InputDecoration(
               border: InputBorder.none,
               isDense: true,
-              contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              hintText: hint,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             ),
           ),
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            errorText,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: DarnaColors.errorForeground,
+              height: 1.4,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -244,23 +382,24 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     );
   }
 
-  Widget _buildActionFooter() {
+  Widget _buildActionFooter(DemoStore store) {
     return Container(
       width: double.infinity,
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 8),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: double.infinity,
-            height: 50,
-            decoration: const BoxDecoration(
-              color: DarnaColors.primary,
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            ),
-            alignment: Alignment.center,
-            child: InkWell(
-              onTap: widget.onSaveTask,
+          GestureDetector(
+            onTap: () => _save(store),
+            child: Container(
+              width: double.infinity,
+              height: 50,
+              decoration: const BoxDecoration(
+                color: DarnaColors.primary,
+                borderRadius: BorderRadius.all(Radius.circular(12)),
+              ),
+              alignment: Alignment.center,
               child: const Text(
                 'Create Task',
                 style: TextStyle(
@@ -271,6 +410,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 12),
           Container(
             width: 112,
             height: 4,

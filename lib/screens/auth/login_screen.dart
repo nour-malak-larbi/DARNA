@@ -11,7 +11,7 @@ class LoginScreen extends StatefulWidget {
     required this.onForgotPassword,
     required this.onCreateAccount,
     required this.onLoginSubmit,
-    this.userName = 'Nour',
+    this.userName = '',
   });
 
   final VoidCallback onBack;
@@ -112,7 +112,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Welcome back\n${widget.userName}',
+                          widget.userName.isEmpty
+                              ? 'Welcome back'
+                              : 'Welcome back\n${widget.userName}',
                           style: Theme.of(context)
                               .textTheme
                               .headlineMedium

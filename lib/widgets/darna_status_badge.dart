@@ -40,14 +40,18 @@ class DarnaStatusBadge extends StatelessWidget {
             height: 12,
           ),
           const SizedBox(width: 4),
-          Text(
-            labelOverride ?? config.defaultLabel,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: config.foregroundColor,
-                  height: 1.1,
-                ),
+          Flexible(
+            child: Text(
+              labelOverride ?? config.defaultLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: config.foregroundColor,
+                    height: 1.1,
+                  ),
+            ),
           ),
         ],
       ),
