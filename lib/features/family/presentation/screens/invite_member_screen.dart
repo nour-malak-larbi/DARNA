@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/family/logic/family_cubit.dart';
 import 'package:darna_app/features/family/logic/family_state.dart';
@@ -40,12 +42,13 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
     final familyState = context.read<FamilyCubit>().state;
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
+    final l10n = context.l10n;
     setState(() {
-      _nameError = name.isEmpty ? 'Enter their name.' : null;
+      _nameError = name.isEmpty ? l10n.validationName : null;
       _emailError = !_emailPattern.hasMatch(email)
-          ? 'Enter a valid email address.'
+          ? l10n.validationEmail
           : familyState.hasMemberWithEmail(email)
-              ? 'This person is already in the household.'
+              ? l10n.validationAlreadyMember
               : null;
     });
     if (_nameError != null || _emailError != null) return;
@@ -81,8 +84,8 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Invite someone you trust to see shared bills, plans and household responsibilities.',
+                      Text(
+                        context.l10n.inviteIntro,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
@@ -93,14 +96,14 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                       const SizedBox(height: 14),
                       if (_sent == null) ...[
                         _field(
-                          "Member's name",
+                          context.l10n.inviteName,
                           _nameController,
                           fieldKey: 'invite-name',
                           errorText: _nameError,
                         ),
                         const SizedBox(height: 14),
                         _field(
-                          'Email address',
+                          context.l10n.forgotEmailLabel,
                           _emailController,
                           fieldKey: 'invite-email',
                           errorText: _emailError,
@@ -112,11 +115,11 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                         const SizedBox(height: 14),
                         _whatTheySeeAlert(),
                         const SizedBox(height: 16),
-                        _primaryButton('Send Invitation', _send),
+                        _primaryButton(context.l10n.inviteSend, _send),
                       ] else ...[
                         _InvitationSentCard(member: _sent!),
                         const SizedBox(height: 16),
-                        _primaryButton('Back to Family Space', widget.onDone),
+                        _primaryButton(context.l10n.inviteBackToFamily, widget.onDone),
                       ],
                     ],
                   ),
@@ -144,18 +147,18 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                   width: 30,
                   height: 36,
                   child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: SvgPicture.asset(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: MirrorInRtl(child: SvgPicture.asset(
                       'assets/icons/arrow_left_white.svg',
                       width: 22,
                       height: 22,
-                    ),
+                    )),
                   ),
                 ),
               ),
               Expanded(
                 child: Text(
-                  'Invite to ${familyState.householdName}',
+                  context.l10n.inviteTo(familyState.householdName),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -170,8 +173,8 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
             ],
           ),
           const SizedBox(height: 2),
-          const Text(
-            'Home is better shared',
+          Text(
+            context.l10n.inviteTitle,
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w700,
@@ -195,8 +198,8 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
               ),
               child: Stack(
                 children: [
-                  Positioned(
-                    left: -40,
+                  PositionedDirectional(
+                    start: -40,
                     top: -60,
                     child: Container(
                       width: 260,
@@ -207,16 +210,16 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
+                  PositionedDirectional(
+                    start: 0,
+                    end: 0,
                     bottom: 0,
                     child: Container(height: 2, color: DarnaColors.mutedGold),
                   ),
                   Align(
-                    alignment: Alignment.bottomRight,
+                    alignment: AlignmentDirectional.bottomEnd,
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 24, bottom: 14),
+                      padding: const EdgeInsetsDirectional.only(end: 24, bottom: 14),
                       child: ClipOval(
                         child: Image.asset(
                           'assets/images/home/member_avatar.png',
@@ -314,7 +317,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _label('Role'),
+        _label(context.l10n.inviteRole),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -330,14 +333,14 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
               isExpanded: true,
               isDense: true,
               style: _inputStyle,
-              items: const [
+              items: [
                 DropdownMenuItem(
                   value: MemberRole.member,
-                  child: Text('Household member'),
+                  child: Text(context.l10n.inviteRoleMember),
                 ),
                 DropdownMenuItem(
                   value: MemberRole.admin,
-                  child: Text('Admin · can manage members'),
+                  child: Text(context.l10n.inviteRoleAdmin),
                 ),
               ],
               onChanged: (r) => setState(() => _role = r!),
@@ -356,7 +359,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
         color: Color(0xFFEAF0F4),
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.info_outline, size: 20, color: Color(0xFF345A71)),
@@ -366,7 +369,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'What they can see',
+                  context.l10n.inviteWhatTheySee,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -376,7 +379,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Members can view shared household records, add tasks and record external payments. No banking information is connected.',
+                  context.l10n.inviteWhatTheySeeBody,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
@@ -464,13 +467,13 @@ class _InvitationSentCard extends StatelessWidget {
               color: Color(0xFFEAF2EA),
               borderRadius: BorderRadius.all(Radius.circular(6)),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.check, size: 12, color: Color(0xFF245D40)),
                 SizedBox(width: 4),
                 Text(
-                  'Invitation sent',
+                  context.l10n.inviteSent,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -504,7 +507,7 @@ class _InvitationSentCard extends StatelessWidget {
                         height: 1.4,
                       ),
                     ),
-                    const Text('Pending acceptance', style: secondary),
+                    Text(context.l10n.invitePendingAcceptance, style: secondary),
                   ],
                 ),
               ),
@@ -520,7 +523,7 @@ class _InvitationSentCard extends StatelessWidget {
               border: Border.all(color: DarnaColors.mutedGold.withValues(alpha: 0.5)),
             ),
             child: Text(
-              'Share this code: ${member.inviteCode}',
+              context.l10n.inviteShareCode(member.inviteCode ?? ''),
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -531,7 +534,7 @@ class _InvitationSentCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'A place at home for ${member.firstName}.',
+            context.l10n.invitePlaceAtHome(member.firstName),
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -541,16 +544,16 @@ class _InvitationSentCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Invitation sent to ${member.email}. They join with the code above and '
-            'appear in Family Space once they accept. The code works once.',
+            context.l10n.inviteSentBody(member.email),
             style: secondary,
           ),
           const SizedBox(height: 10),
-          const Row(
+          Row(
             children: [
-              Expanded(child: Text('Invitation status', style: secondary)),
+              Expanded(
+                  child: Text(context.l10n.inviteStatus, style: secondary)),
               Text(
-                'Pending acceptance',
+                context.l10n.invitePendingAcceptance,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

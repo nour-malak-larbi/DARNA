@@ -2,11 +2,13 @@ import 'package:darna_app/app.dart';
 import 'package:darna_app/core/config/app_dependencies.dart';
 import 'package:darna_app/core/config/clock.dart';
 import 'package:darna_app/core/database/app_database.dart';
+import 'package:darna_app/core/utils/formatters.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadDateFormats();
   runApp(DarnaApp(dependencies: await _dependencies()));
 }
 

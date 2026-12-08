@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -45,23 +47,23 @@ class TaskCreatedScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHeader(),
+              _buildHeader(context),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _successHero(task),
+                      _successHero(context, task),
                       const SizedBox(height: 20),
-                      _summaryCard(billsState, familyState, task),
+                      _summaryCard(context, billsState, familyState, task),
                       const SizedBox(height: 16),
-                      _savedBanner(task),
+                      _savedBanner(context, task),
                     ],
                   ),
                 ),
               ),
-              _buildBottomActions(),
+              _buildBottomActions(context),
             ],
           ),
         ),
@@ -69,7 +71,7 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
       width: double.infinity,
       color: const Color(0xFFC7E4DB),
@@ -87,21 +89,21 @@ class TaskCreatedScreen extends StatelessWidget {
                     width: 30,
                     height: 36,
                     child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: SvgPicture.asset(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: MirrorInRtl(child: SvgPicture.asset(
                         'assets/icons/arrow_left_dark.svg',
                         width: 22,
                         height: 22,
-                      ),
+                      )),
                     ),
                   ),
                 ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
-                        'TASK SAVED',
+                        context.l10n.taskCreatedEyebrow,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -111,7 +113,7 @@ class TaskCreatedScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Your household planner is one step closer',
+                        context.l10n.taskCreatedTitle,
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w600,
@@ -132,7 +134,7 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _successHero(HouseholdTask task) {
+  Widget _successHero(BuildContext context, HouseholdTask task) {
     return Column(
       children: [
         Row(
@@ -178,7 +180,8 @@ class TaskCreatedScreen extends StatelessWidget {
         Column(
           children: [
             Text(
-              'Household ${task.category.toLowerCase()}, on the list.',
+              context.l10n.taskCreatedOnList(
+                  context.l10n.category(task.category).toLowerCase()),
               style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w600,
@@ -187,8 +190,8 @@ class TaskCreatedScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'The household can see what\'s coming up next.',
+            Text(
+              context.l10n.taskCreatedHouseholdSees,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -203,8 +206,10 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryCard(BillsState billsState, FamilyState familyState, HouseholdTask task) {
-    final when = task.dueDate == billsState.today ? 'Today' : 'Upcoming';
+  Widget _summaryCard(BuildContext context, BillsState billsState, FamilyState familyState, HouseholdTask task) {
+    final when = task.dueDate == billsState.today
+        ? context.l10n.commonToday
+        : context.l10n.commonUpcoming;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -218,7 +223,7 @@ class TaskCreatedScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: const BoxDecoration(
@@ -248,20 +253,24 @@ class TaskCreatedScreen extends StatelessWidget {
             height: 1,
             color: const Color(0xFFF0F2EE),
           ),
-          _billRow(task.title, 'Household ${task.category.toLowerCase()}',
+          _billRow(context, 
+              task.title,
+              context.l10n.taskCreatedKind(
+                  context.l10n.category(task.category).toLowerCase()),
               bold: true),
-          _billRow('Type', task.category, bold: false),
-          _billRow('Date', formatLongDate(task.dueDate), bold: false),
-          _billRow('Assignee', familyState.memberById(task.assigneeId).name,
+          _billRow(context, context.l10n.commonType, context.l10n.category(task.category),
+              bold: false),
+          _billRow(context, context.l10n.commonDate, formatLongDate(task.dueDate), bold: false),
+          _billRow(context, context.l10n.commonAssignee, familyState.memberById(task.assigneeId).name,
               bold: false, divider: task.notes.isNotEmpty),
           if (task.notes.isNotEmpty)
-            _billRow('Notes', task.notes, bold: false, divider: false),
+            _billRow(context, context.l10n.commonNotes, task.notes, bold: false, divider: false),
         ],
       ),
     );
   }
 
-  Widget _billRow(String label, String value, {required bool bold, bool divider = true}) {
+  Widget _billRow(BuildContext context, String label, String value, {required bool bold, bool divider = true}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
@@ -298,7 +307,7 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _savedBanner(HouseholdTask task) {
+  Widget _savedBanner(BuildContext context, HouseholdTask task) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -317,7 +326,7 @@ class TaskCreatedScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Saved to ${formatMonthYear(task.dueDate).split(' ').first}',
+                  context.l10n.taskCreatedSavedTo(formatMonth(task.dueDate)),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -326,8 +335,8 @@ class TaskCreatedScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Your household plan now knows about this task.',
+                Text(
+                  context.l10n.taskCreatedPlanKnows,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
@@ -343,7 +352,7 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomActions() {
+  Widget _buildBottomActions(BuildContext context) {
     return Container(
       width: double.infinity,
       color: DarnaColors.ivory,
@@ -360,8 +369,8 @@ class TaskCreatedScreen extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(14)),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'View in Planner',
+              child: Text(
+                context.l10n.taskCreatedViewPlanner,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -382,8 +391,8 @@ class TaskCreatedScreen extends StatelessWidget {
                 border: Border.all(color: DarnaColors.border),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'Back to To-do List',
+              child: Text(
+                context.l10n.taskCreatedBack,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,

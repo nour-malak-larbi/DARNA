@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 
 /// Choose Service screen (`05 — Bills & Services / 07 Choose Service`).
 class ChooseServiceScreen extends StatelessWidget {
@@ -11,33 +14,23 @@ class ChooseServiceScreen extends StatelessWidget {
 
   static const _services = <_ServiceOption>[
     _ServiceOption(
-      name: 'Electricity',
-      subtitle: 'Variable amount · recurring or one-off',
-      kind: 'Variable amount',
+      type: DarnaServiceType.electricity,
       icon: 'assets/images/home/electricity_3d.png',
     ),
     _ServiceOption(
-      name: 'Water',
-      subtitle: 'Variable amount · recurring or one-off',
-      kind: 'Variable amount',
+      type: DarnaServiceType.water,
       icon: 'assets/images/home/water_3d.png',
     ),
     _ServiceOption(
-      name: 'Gas',
-      subtitle: 'Variable amount · recurring or one-off',
-      kind: 'Variable amount',
+      type: DarnaServiceType.gas,
       icon: 'assets/images/home/gas_3d.png',
     ),
     _ServiceOption(
-      name: 'Rent',
-      subtitle: 'Fixed amount · recurring',
-      kind: 'Fixed amount',
+      type: DarnaServiceType.rent,
       icon: 'assets/images/home/rent_3d.png',
     ),
     _ServiceOption(
-      name: 'Housing installments',
-      subtitle: 'Fixed amount · payment plan',
-      kind: 'Fixed amount',
+      type: DarnaServiceType.housingInstallments,
       icon: 'assets/images/home/housing_3d.png',
     ),
   ];
@@ -69,21 +62,21 @@ class ChooseServiceScreen extends StatelessWidget {
                         width: 30,
                         height: 36,
                         child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: SvgPicture.asset(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: MirrorInRtl(child: SvgPicture.asset(
                             'assets/icons/arrow_left_dark.svg',
                             width: 22,
                             height: 22,
-                          ),
+                          )),
                         ),
                       ),
                     ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
-                            'ADD AN OBLIGATION · 1 OF 2',
+                            context.l10n.chooseEyebrow,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
@@ -93,7 +86,7 @@ class ChooseServiceScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'What are we adding?',
+                            context.l10n.chooseTitle,
                             style: TextStyle(
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
@@ -113,10 +106,10 @@ class ChooseServiceScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.fromLTRB(24, 16, 24, 0),
                         child: Text(
-                          'Choose a service. We\'ll keep only the details that matter for it.',
+                          context.l10n.chooseSubtitle,
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
@@ -130,7 +123,7 @@ class ChooseServiceScreen extends StatelessWidget {
                         for (final s in _services)
                           _ServiceRow(
                             service: s,
-                            onTap: () => onServiceSelect?.call(s.name),
+                            onTap: () => onServiceSelect?.call(serviceLabel(s.type)),
                           ),
                       ],
                       const Divider(color: DarnaColors.border, height: 1),
@@ -156,8 +149,8 @@ class ChooseServiceScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'Made for your household',
+                                  Text(
+                                    context.l10n.chooseMadeFor,
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
@@ -166,8 +159,8 @@ class ChooseServiceScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 3),
-                                  const Text(
-                                    'Adding a service creates a tracking record only. No account connection or payment is required.',
+                                  Text(
+                                    context.l10n.chooseMadeForBody,
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w400,
@@ -195,15 +188,11 @@ class ChooseServiceScreen extends StatelessWidget {
 
 class _ServiceOption {
   const _ServiceOption({
-    required this.name,
-    required this.subtitle,
-    required this.kind,
+    required this.type,
     required this.icon,
   });
 
-  final String name;
-  final String subtitle;
-  final String kind;
+  final DarnaServiceType type;
   final String icon;
 }
 
@@ -240,7 +229,7 @@ class _ServiceRow extends StatelessWidget {
           child: Image.asset(service.icon, fit: BoxFit.contain),
         ),
         title: Text(
-          service.name,
+          context.l10n.service(service.type),
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -249,7 +238,12 @@ class _ServiceRow extends StatelessWidget {
           ),
         ),
         subtitle: Text(
-          service.subtitle,
+          switch (service.type) {
+            DarnaServiceType.rent => context.l10n.chooseFixedRecurring,
+            DarnaServiceType.housingInstallments =>
+              context.l10n.chooseFixedPlan,
+            _ => context.l10n.chooseVariable,
+          },
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,

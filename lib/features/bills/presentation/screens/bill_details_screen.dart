@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
@@ -129,12 +131,12 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
             key: const ValueKey('bill-details-back'),
             onTap: widget.onBack,
             child: Align(
-              alignment: Alignment.centerLeft,
-              child: SvgPicture.asset(
+              alignment: AlignmentDirectional.centerStart,
+              child: MirrorInRtl(child: SvgPicture.asset(
                 'assets/icons/arrow_left_dark.svg',
                 width: 22,
                 height: 22,
-              ),
+              )),
             ),
           ),
         ),
@@ -144,7 +146,8 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${serviceLabel(bill.service)} · ${formatMonthYear(bill.dueDate)}'
+                '${context.l10n.service(bill.service)} · '
+                        '${formatMonthYear(bill.dueDate)}'
                     .toUpperCase(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -208,6 +211,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
   }
 
   Widget _buildHeroCard(Bill bill, BillStatus status, bool showAlert) {
+    final l10n = context.l10n;
     const metaStyle = TextStyle(
       fontSize: 13,
       fontWeight: FontWeight.w500,
@@ -243,9 +247,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                 const SizedBox(height: 14),
                 _buildStatusPill(status),
                 const SizedBox(height: 14),
-                const Text(
-                  'Current bill',
-                  style: TextStyle(
+                Text(
+                  l10n.billDetailsCurrentBill,
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                     color: Color(0xCCF7F3E8),
@@ -270,11 +274,16 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                   children: [
                     _goldDot(),
                     const SizedBox(width: 6),
-                    Text('Due ${formatLongDate(bill.dueDate)}', style: metaStyle),
+                    Text(l10n.billDetailsDue(formatLongDate(bill.dueDate)),
+                        style: metaStyle),
                     const SizedBox(width: 6),
                     _goldDot(),
                     const SizedBox(width: 6),
-                    Text('${bill.recurrence} · day ${bill.dueDate.day}',
+                    Text(
+                        l10n.billDetailsRecurrenceDay(
+                          l10n.recurrence(bill.recurrence),
+                          bill.dueDate.day,
+                        ),
                         style: metaStyle),
                   ],
                 ),
@@ -285,9 +294,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
               ],
             ),
           ),
-          Positioned(
+          PositionedDirectional(
             top: -9,
-            right: -18,
+            end: -18,
             child: Opacity(
               opacity: 0.22,
               child: Image.asset(
@@ -330,15 +339,15 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SvgPicture.asset(
+              MirrorInRtl(child: SvgPicture.asset(
                 'assets/icons/bill_details_arrow_right.svg',
                 width: 16,
                 height: 16,
-              ),
+              )),
               const SizedBox(width: 8),
-              const Text(
-                'Review bill alert',
-                style: TextStyle(
+              Text(
+                context.l10n.billDetailsReviewAlert,
+                style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFFF7F3E8),
@@ -353,10 +362,11 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
   }
 
   Widget _buildStatusPill(BillStatus status) {
+    final l10n = context.l10n;
     final label = switch (status) {
-      BillStatus.upcoming => 'Unpaid · upcoming',
-      BillStatus.overdue => 'Unpaid · overdue',
-      BillStatus.paid => 'Paid · recorded',
+      BillStatus.upcoming => l10n.billDetailsUnpaidUpcoming,
+      BillStatus.overdue => l10n.billDetailsUnpaidOverdue,
+      BillStatus.paid => l10n.statusPaidRecorded,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -389,20 +399,31 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
   }
 
   Widget _buildDetailsCard(Bill bill) {
+    final l10n = context.l10n;
     final rows = <(String, String, Color)>[
-      ('Provider', bill.provider.isEmpty ? '—' : bill.provider,
+      (l10n.billDetailsProvider, bill.provider.isEmpty ? '—' : bill.provider,
           const Color(0xFF0F4D46)),
       if (bill.reference.isNotEmpty)
-        ('Reference', bill.reference, const Color(0xFF262E29)),
-      ('Recurrence', '${bill.recurrence} · day ${bill.dueDate.day}',
-          const Color(0xFF262E29)),
+        (l10n.billDetailsReference, bill.reference, const Color(0xFF262E29)),
+      (
+        l10n.billDetailsRecurrence,
+        l10n.billDetailsRecurrenceDay(
+          l10n.recurrence(bill.recurrence),
+          bill.dueDate.day,
+        ),
+        const Color(0xFF262E29),
+      ),
       if (bill.totalInstallments != null)
         (
-          'Installments',
-          '${bill.paidInstallments} of ${bill.totalInstallments} installments recorded',
+          l10n.billDetailsInstallments,
+          l10n.billDetailsInstallmentsRecorded(
+            bill.paidInstallments,
+            bill.totalInstallments!,
+          ),
           const Color(0xFF262E29),
         ),
-      if (bill.notes.isNotEmpty) ('Notes', bill.notes, const Color(0xFF262E29)),
+      if (bill.notes.isNotEmpty)
+        (l10n.billDetailsNotes, bill.notes, const Color(0xFF262E29)),
     ];
     return _card(
       child: Column(
@@ -438,7 +459,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
           Expanded(
             child: Text(
               value,
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.end,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -455,15 +476,16 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
   Widget _buildHistorySection(BillsState billsState, FamilyState familyState, Bill bill, int? average) {
     final payments = billsState.paymentsFor(bill.id);
     final visible = _showAllHistory ? payments : payments.take(3).toList();
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Recent bill history',
-                style: TextStyle(
+                l10n.billDetailsHistory,
+                style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF262E29),
@@ -476,7 +498,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                 onTap: () =>
                     setState(() => _showAllHistory = !_showAllHistory),
                 child: Text(
-                  _showAllHistory ? 'Show less' : 'View history',
+                  _showAllHistory
+                      ? l10n.billDetailsShowLess
+                      : l10n.billDetailsViewHistory,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -492,13 +516,14 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
           child: Column(
             children: [
               if (payments.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      'No payments recorded yet.',
-                      style: TextStyle(
+                      l10n.billDetailsNoPayments,
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
                         color: Color(0xFF626B64),
@@ -509,8 +534,10 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                 ),
               for (var i = 0; i < visible.length; i++)
                 _historyRow(
-                  '${formatShortDate(visible[i].paidOn)} · Paid · '
-                  '${familyState.memberById(visible[i].paidById).firstName}',
+                  l10n.billDetailsHistoryRow(
+                    formatShortDate(visible[i].paidOn),
+                    familyState.memberById(visible[i].paidById).firstName,
+                  ),
                   formatDzd(visible[i].amount),
                   i < visible.length - 1 || average != null,
                 ),
@@ -521,10 +548,10 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          '3-month average',
-                          style: TextStyle(
+                          l10n.billDetailsAverage,
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
                             color: Color(0xFF626B64),
@@ -591,6 +618,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
 
   Widget _buildNextOccurrence(Bill bill) {
     final next = _nextOccurrence(bill)!;
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -602,7 +630,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Next occurrence · ${formatMonthDay(next)}',
+            l10n.billDetailsNextOccurrence(formatMonthDay(next)),
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -613,8 +641,8 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
           const SizedBox(height: 6),
           Text(
             isVariableService(bill.service)
-                ? "Expected around ${formatDzd(bill.amount)}. Enter the actual amount when the bill arrives."
-                : 'Same amount: ${formatDzd(bill.amount)}.',
+                ? l10n.billDetailsExpectedAround(formatDzd(bill.amount))
+                : l10n.billDetailsSameAmount(formatDzd(bill.amount)),
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
@@ -630,6 +658,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
   Widget _buildAnomalyAlert(Bill bill, int average) {
     final difference = bill.amount - average;
     final percent = (difference / average * 100).round();
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -649,9 +678,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                 height: 12,
               ),
               const SizedBox(width: 6),
-              const Text(
-                'Worth a look',
-                style: TextStyle(
+              Text(
+                l10n.billDetailsWorthALook,
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF805421),
@@ -662,7 +691,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '${formatDzd(difference)} higher than your usual bill',
+            l10n.billDetailsHigherThanUsual(formatDzd(difference)),
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -672,7 +701,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            '+$percent% compared with your ${formatDzd(average)} average. A change in usage or rates may explain it.',
+            l10n.billDetailsComparedWithAverage(percent, formatDzd(average)),
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
@@ -688,15 +717,16 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
   Widget _buildResponsibilitySection(FamilyState familyState, Bill bill) {
     final responsible = familyState.memberById(bill.responsibleId);
     final reminder = bill.dueDate.subtract(const Duration(days: 2));
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                "Who's taking care of it?",
-                style: TextStyle(
+                l10n.billDetailsWhoTakesCare,
+                style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF262E29),
@@ -706,9 +736,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
             ),
             GestureDetector(
               onTap: widget.onAssign,
-              child: const Text(
-                'Assign',
-                style: TextStyle(
+              child: Text(
+                l10n.billDetailsAssign,
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF0F4D46),
@@ -751,7 +781,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                       ),
                       const SizedBox(height: 1),
                       Text(
-                        'Responsible · due ${formatMonthDay(bill.dueDate)}',
+                        l10n.billDetailsResponsibleDue(formatMonthDay(bill.dueDate)),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
@@ -762,11 +792,11 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                     ],
                   ),
                 ),
-                SvgPicture.asset(
+                MirrorInRtl(child: SvgPicture.asset(
                   'assets/icons/bill_details_chevron_right.svg',
                   width: 16,
                   height: 16,
-                ),
+                )),
               ],
             ),
           ),
@@ -797,9 +827,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Reminder is on',
-                        style: TextStyle(
+                      Text(
+                        l10n.billDetailsReminderOn,
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF262E29),
@@ -808,7 +838,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                       ),
                       const SizedBox(height: 1),
                       Text(
-                        '${formatMonthDay(reminder)} · 9:00 AM · Edit reminder',
+                        l10n.billDetailsReminderWhen(formatMonthDay(reminder)),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
@@ -819,11 +849,11 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                     ],
                   ),
                 ),
-                SvgPicture.asset(
+                MirrorInRtl(child: SvgPicture.asset(
                   'assets/icons/bill_details_chevron_right_small.svg',
                   width: 14,
                   height: 14,
-                ),
+                )),
               ],
             ),
           ),
@@ -849,23 +879,23 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
             height: 20,
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Recording is not paying',
-                  style: TextStyle(
+                  context.l10n.billDetailsRecordingNotPaying,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF345A71),
                     height: 1.5,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'Recording a payment does not pay the provider. Pay externally first, then add your payment record here.',
-                  style: TextStyle(
+                  context.l10n.billDetailsRecordingBody,
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
                     color: Color(0xFF262E29),
@@ -892,9 +922,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
           border: Border.all(color: DarnaColors.border),
         ),
         alignment: Alignment.center,
-        child: const Text(
-          'Edit Bill',
-          style: TextStyle(
+        child: Text(
+          context.l10n.billDetailsEditBill,
+          style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
             color: Color(0xFF0F4D46),
@@ -950,7 +980,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
               ),
               alignment: Alignment.center,
               child: Text(
-                isPaid ? 'Payment recorded' : 'Mark as Paid',
+                isPaid
+                    ? context.l10n.paymentRecorded
+                    : context.l10n.billDetailsMarkAsPaid,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,

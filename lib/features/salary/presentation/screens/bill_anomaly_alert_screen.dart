@@ -2,6 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
+import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
+
+// Demo figures for the June 2026 electricity alert (static mock screen).
+final _billDue = DateTime(2026, 6, 18);
+const _billAmount = 148;
+const _usualAverage = 110;
+const _pastBills = [(3, 110), (4, 108), (5, 112)];
+
+/// `March 110 DZD, April 108 DZD, May 112 DZD` in the current language.
+String _pastBillsLine() => [
+      for (final (month, amount) in _pastBills)
+        '${formatMonth(DateTime(2026, month))} ${formatDzd(amount)}',
+    ].join(', ');
 
 /// Bill Anomaly Alert screen (`08 — Salary & Insights / 17 Bill Anomaly Alert`).
 class BillAnomalyAlertScreen extends StatelessWidget {
@@ -33,24 +47,23 @@ class BillAnomalyAlertScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHero(),
+              _buildHero(context),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildAlert(),
+                      _buildAlert(context),
                       const SizedBox(height: 10),
-                      _buildComparisonCard(),
+                      _buildComparisonCard(context),
                       const SizedBox(height: 12),
-                      _buildContextCard(),
+                      _buildContextCard(context),
                       const SizedBox(height: 13),
-                      const Padding(
-                        padding: EdgeInsets.only(left: 4),
+                      Padding(
+                        padding: EdgeInsetsDirectional.only(start: 4),
                         child: Text(
-                          'Mark as Expected dismisses this June alert only. '
-                          "It doesn't change the amount or record a payment.",
+                          context.l10n.anomalyMarkExpectedNote(formatMonth(_billDue)),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w400,
@@ -63,7 +76,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              _buildFooter(),
+              _buildFooter(context),
             ],
           ),
         ),
@@ -71,7 +84,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHero() {
+  Widget _buildHero(BuildContext context) {
     return Container(
       width: double.infinity,
       clipBehavior: Clip.hardEdge,
@@ -89,9 +102,9 @@ class BillAnomalyAlertScreen extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
+          PositionedDirectional(
             top: 34,
-            right: 0,
+            end: 0,
             width: 145,
             height: 145,
             child: Image.asset(
@@ -113,12 +126,12 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                         width: 30,
                         height: 40,
                         child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: SvgPicture.asset(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: MirrorInRtl(child: SvgPicture.asset(
                             'assets/icons/arrow_left_white.svg',
                             width: 22,
                             height: 22,
-                          ),
+                          )),
                         ),
                       ),
                     ),
@@ -126,9 +139,9 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
-                            'POTENTIAL CHANGE · ELECTRICITY',
+                            context.l10n.anomalyKicker,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
@@ -139,7 +152,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'A bill worth a look',
+                            context.l10n.anomalyTitle,
                             style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w600,
@@ -157,13 +170,16 @@ class BillAnomalyAlertScreen extends StatelessWidget {
               SizedBox(
                 height: 108,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 16, 20),
+                  padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 16, 20),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'June bill · due June 18',
+                      Text(
+                        context.l10n.anomalyDueLine(
+                            formatMonth(_billDue), formatMonthDay(_billDue)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -174,9 +190,9 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
-                        children: const [
+                        children: [
                           Text(
-                            '148',
+                            formatNumber(_billAmount),
                             style: TextStyle(
                               fontSize: 42,
                               fontWeight: FontWeight.w700,
@@ -186,7 +202,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            ' DZD',
+                            ' $currencyLabel',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -231,8 +247,8 @@ class BillAnomalyAlertScreen extends StatelessWidget {
             height: 10,
           ),
           const SizedBox(width: 4),
-          const Text(
-            '+38 DZD · +34.5%',
+          Text(
+            '+${formatDzd(_billAmount - _usualAverage)} · +34.5%',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -245,7 +261,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAlert() {
+  Widget _buildAlert(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -265,9 +281,9 @@ class BillAnomalyAlertScreen extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
-                  'Higher than your recent average',
+                  context.l10n.anomalyHigherTitle,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -277,8 +293,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'This is a gentle heads-up, not a confirmed error. '
-                  'There may be a perfectly ordinary reason.',
+                  context.l10n.anomalyHigherBody,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
@@ -294,7 +309,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildComparisonCard() {
+  Widget _buildComparisonCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(17, 13, 17, 16),
@@ -318,12 +333,12 @@ class BillAnomalyAlertScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(
+          SizedBox(
             height: 36,
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(
-                'Home electricity',
+                context.l10n.anomalyHomeElectricity,
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
@@ -339,8 +354,8 @@ class BillAnomalyAlertScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildComparisonColumn(
-                  value: const Text(
-                    '110 DZD',
+                  value: Text(
+                    formatDzd(_usualAverage),
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w600,
@@ -350,17 +365,17 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                   ),
                   barHeight: 40,
                   barColor: const Color(0xFFDCE8CA),
-                  label: 'Usual avg',
+                  label: context.l10n.anomalyUsualAvg,
                 ),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: _buildComparisonColumn(
-                  value: const Wrap(
+                  value: Wrap(
                     crossAxisAlignment: WrapCrossAlignment.end,
                     children: [
                       Text(
-                        '148 DZD',
+                        formatDzd(_billAmount),
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -382,7 +397,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                   ),
                   barHeight: 54,
                   barColor: const Color(0xFFF2AB72),
-                  label: 'June',
+                  label: formatMonth(_billDue),
                 ),
               ),
             ],
@@ -391,10 +406,10 @@ class BillAnomalyAlertScreen extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
-            children: const [
+            children: [
               Expanded(
                 child: Text(
-                  'Recent average · Mar–May',
+                  context.l10n.anomalyRecentAverage('${formatShortMonth(DateTime(2026, 3))}–${formatShortMonth(DateTime(2026, 5))}'),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
@@ -404,7 +419,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                '110 DZD',
+                formatDzd(_usualAverage),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -415,9 +430,8 @@ class BillAnomalyAlertScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 9),
-          const Text(
-            'Based on 3 manually entered bills: March 110 DZD, '
-            'April 108 DZD, May 112 DZD.',
+          Text(
+            context.l10n.anomalyBasedOn(_pastBillsLine()),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
@@ -463,7 +477,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContextCard() {
+  Widget _buildContextCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -473,9 +487,9 @@ class BillAnomalyAlertScreen extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           Text(
-            'What might explain it?',
+            context.l10n.anomalyExplainTitle,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -485,9 +499,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
           ),
           SizedBox(height: 4),
           Text(
-            'More cooling, a longer billing period or a rate change can '
-            'increase a bill. Check your entry and provider statement '
-            'before deciding.',
+            context.l10n.anomalyExplainBody,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
@@ -500,7 +512,7 @@ class BillAnomalyAlertScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFooter() {
+  Widget _buildFooter(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
       child: Column(
@@ -534,14 +546,14 @@ class BillAnomalyAlertScreen extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        SvgPicture.asset(
+                        MirrorInRtl(child: SvgPicture.asset(
                           'assets/icons/arrow_right.svg',
                           width: 18,
                           height: 18,
-                        ),
+                        )),
                         const SizedBox(width: 8),
-                        const Text(
-                          'Review Bill',
+                        Text(
+                          context.l10n.anomalyReviewBill,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -565,14 +577,14 @@ class BillAnomalyAlertScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: DarnaSecondaryButton(
-                  label: 'Mark as Expected',
+                  label: context.l10n.anomalyMarkExpected,
                   onPressed: onMarkAsExpected,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: DarnaSecondaryButton(
-                  label: 'Investigate',
+                  label: context.l10n.anomalyInvestigate,
                   onPressed: onInvestigate,
                 ),
               ),

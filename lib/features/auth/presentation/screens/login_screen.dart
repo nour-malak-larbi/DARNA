@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
 /// Login screen (`03 — Authentication / 02 Login`).
@@ -40,10 +41,11 @@ class _LoginScreenState extends State<LoginScreen> {
   void _submit() {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
+    final l10n = context.l10n;
     setState(() {
-      _emailError = email.isEmpty ? 'Please enter your email or phone.' : null;
+      _emailError = email.isEmpty ? l10n.validationEmailOrPhone : null;
       _passwordError =
-          password.isEmpty ? 'Please enter your password.' : null;
+          password.isEmpty ? l10n.validationPassword : null;
     });
     if (_emailError == null && _passwordError == null) {
       widget.onLoginSubmit(email, password);
@@ -52,6 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: DarnaColors.sageTint,
       body: Column(
@@ -64,8 +67,8 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Stack(
               clipBehavior: Clip.hardEdge,
               children: [
-                Positioned(
-                  right: -20,
+                PositionedDirectional(
+                  end: -20,
                   top: 0,
                   width: 260,
                   height: 260,
@@ -81,8 +84,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-                Positioned(
-                  right: 4,
+                PositionedDirectional(
+                  end: 4,
                   top: 16,
                   width: 220,
                   height: 220,
@@ -103,18 +106,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           onTap: widget.onBack,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: SvgPicture.asset(
+                            child: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/arrow_left_white.svg',
                               width: 22,
                               height: 22,
-                            ),
+                            )),
                           ),
                         ),
                         const SizedBox(height: 16),
                         Text(
                           widget.userName.isEmpty
-                              ? 'Welcome back'
-                              : 'Welcome back\n${widget.userName}',
+                              ? l10n.loginWelcomeBack
+                              : l10n.loginWelcomeBackName(widget.userName),
                           style: Theme.of(context)
                               .textTheme
                               .headlineMedium
@@ -142,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'A familiar place for everything home.',
+                    l10n.loginSubtitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontSize: 15,
                           color: const Color(0xFF2E6F63),
@@ -150,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 20),
                   DarnaTextField(
-                    label: 'Email or phone',
+                    label: l10n.authEmailOrPhone,
                     hintText: 'maya.hassan@example.com',
                     controller: _emailController,
                     errorText: _emailError,
@@ -159,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 16),
                   DarnaTextField(
-                    label: 'Password',
+                    label: l10n.authPassword,
                     hintText: '••••••••••••',
                     controller: _passwordController,
                     errorText: _passwordError,
@@ -167,11 +170,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 12),
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: GestureDetector(
                       onTap: widget.onForgotPassword,
                       child: Text(
-                        'Forgot Password?',
+                        l10n.loginForgotPassword,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -182,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 18),
                   DarnaPrimaryButton(
-                    label: 'Log In',
+                    label: l10n.authLogIn,
                     onPressed: _submit,
                   ),
                   const SizedBox(height: 20),
@@ -190,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: GestureDetector(
                       onTap: widget.onCreateAccount,
                       child: Text(
-                        'New to Darna? Create an account',
+                        l10n.loginCreateAccountLink,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               fontSize: 13,
                               color: DarnaColors.textSecondary,
@@ -223,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Your household, your information',
+                                l10n.loginPrivacyTitle,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium
@@ -235,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Track your finances without connecting a bank account. Darna never moves your money.',
+                                l10n.loginPrivacyBody,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall

@@ -4,6 +4,8 @@ import 'package:darna_app/app.dart';
 import 'package:darna_app/core/widgets/ui_kit_showcase.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
+import 'helpers/pump_app.dart';
+
 void main() {
   testWidgets('DarnaApp creates its Cubits and opens the shell after login',
       (WidgetTester tester) async {
@@ -72,7 +74,7 @@ void main() {
   testWidgets('Darna UI kit showcase renders and handles interactions',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: DarnaUiKitShowcase()),
+      testApp(const DarnaUiKitShowcase()),
     );
     await tester.pumpAndSettle();
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:darna_app/core/constants/service_type.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 
 /// Sculptural 3D service object tile (Electricity, Water, Gas, Rent, Housing installments).
 class DarnaServiceTile extends StatelessWidget {
@@ -18,6 +19,7 @@ class DarnaServiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final config = _configFor(service);
+    final label = context.l10n.service(service);
 
     return GestureDetector(
       onTap: onTap,
@@ -39,7 +41,7 @@ class DarnaServiceTile extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              config.label,
+              label,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontSize: 14,
@@ -57,27 +59,22 @@ class DarnaServiceTile extends StatelessWidget {
     switch (service) {
       case DarnaServiceType.electricity:
         return const _ServiceTileConfig(
-          label: 'Electricity',
           imagePath: 'assets/images/service_electricity.png',
         );
       case DarnaServiceType.water:
         return const _ServiceTileConfig(
-          label: 'Water',
           imagePath: 'assets/images/service_water.png',
         );
       case DarnaServiceType.gas:
         return const _ServiceTileConfig(
-          label: 'Gas',
           imagePath: 'assets/images/service_gas.png',
         );
       case DarnaServiceType.rent:
         return const _ServiceTileConfig(
-          label: 'Rent',
           imagePath: 'assets/images/service_rent.png',
         );
       case DarnaServiceType.housingInstallments:
         return const _ServiceTileConfig(
-          label: 'Housing installments',
           imagePath: 'assets/images/service_housing_installments.png',
         );
     }
@@ -86,10 +83,8 @@ class DarnaServiceTile extends StatelessWidget {
 
 class _ServiceTileConfig {
   const _ServiceTileConfig({
-    required this.label,
     required this.imagePath,
   });
 
-  final String label;
   final String imagePath;
 }

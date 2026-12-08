@@ -22,7 +22,7 @@ class DarnaProgressBar extends StatelessWidget {
         height: 7,
         width: double.infinity,
         color: DarnaColors.sageTint,
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: FractionallySizedBox(
           widthFactor: clamped,
           child: Container(

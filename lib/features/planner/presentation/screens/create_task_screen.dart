@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -63,7 +65,8 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
 
   Future<void> _save() async {
     final title = _titleController.text.trim();
-    setState(() => _titleError = title.isEmpty ? 'Give the task a title.' : null);
+    setState(() => _titleError =
+        title.isEmpty ? context.l10n.validationTaskTitle : null);
     if (title.isEmpty) return;
     final task = await context.read<TasksCubit>().addTask(
       title: title,
@@ -128,12 +131,12 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
               width: 30,
               height: 40,
               child: Align(
-                alignment: Alignment.centerLeft,
-                child: SvgPicture.asset(
+                alignment: AlignmentDirectional.centerStart,
+                child: MirrorInRtl(child: SvgPicture.asset(
                   'assets/icons/arrow_left_dark.svg',
                   width: 22,
                   height: 22,
-                ),
+                )),
               ),
             ),
           ),
@@ -143,7 +146,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${familyState.householdName.toUpperCase()} · PLANNER',
+                  context.l10n.createEyebrow(familyState.householdName.toUpperCase()),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -154,8 +157,8 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                     letterSpacing: 0.5,
                   ),
                 ),
-                const Text(
-                  'Create task',
+                Text(
+                  context.l10n.createTitle,
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
@@ -193,14 +196,14 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _formField(
-            'Task · event title',
+            context.l10n.createFieldTitle,
             _titleController,
             fieldKey: 'task-title',
-            hint: 'e.g. Check meter reading',
+            hint: context.l10n.createHint,
             errorText: _titleError,
           ),
           const SizedBox(height: 14),
-          _label('Type'),
+          _label(context.l10n.commonType),
           const SizedBox(height: 6),
           _box(
             DropdownButtonHideUnderline(
@@ -212,14 +215,15 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                 style: _inputStyle,
                 items: [
                   for (final c in taskCategories)
-                    DropdownMenuItem(value: c, child: Text(c)),
+                    DropdownMenuItem(
+                        value: c, child: Text(context.l10n.category(c))),
                 ],
                 onChanged: (c) => setState(() => _category = c!),
               ),
             ),
           ),
           const SizedBox(height: 14),
-          _label('Date'),
+          _label(context.l10n.commonDate),
           const SizedBox(height: 6),
           GestureDetector(
             key: const ValueKey('task-date'),
@@ -237,7 +241,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _label('Assignee'),
+          _label(context.l10n.commonAssignee),
           const SizedBox(height: 6),
           _box(
             DropdownButtonHideUnderline(
@@ -260,7 +264,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
           ),
           const SizedBox(height: 14),
           _formField(
-            'Notes · optional',
+            context.l10n.createNotes,
             _notesController,
             fieldKey: 'task-notes',
             maxLines: true,
@@ -362,8 +366,8 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Household task, not a provider payment',
+                Text(
+                  context.l10n.createInfoTitle,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -372,8 +376,8 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Save the task to your household plan. Nothing moves money.',
+                Text(
+                  context.l10n.createInfoBody,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
@@ -407,8 +411,8 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'Create Task',
+              child: Text(
+                context.l10n.createButton,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,

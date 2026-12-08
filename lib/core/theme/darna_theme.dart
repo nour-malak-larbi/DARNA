@@ -3,7 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'darna_colors.dart';
 
 /// Application theme and typography configured with Manrope and Darna tokens.
+///
+/// Manrope has no Arabic letters, so the bundled Tajawal font is the
+/// fallback: Arabic text (and Arabic names inside French or English text)
+/// is drawn with Tajawal, everything else with Manrope.
 abstract final class DarnaTheme {
+  static const arabicFont = 'Tajawal';
+
   static ThemeData get light {
     final manrope = GoogleFonts.manrope();
 
@@ -11,6 +17,7 @@ abstract final class DarnaTheme {
       useMaterial3: true,
       scaffoldBackgroundColor: DarnaColors.background,
       fontFamily: manrope.fontFamily,
+      fontFamilyFallback: const [arabicFont],
       colorScheme: const ColorScheme.light(
         primary: DarnaColors.primary,
         onPrimary: Colors.white,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:darna_app/core/router/app_routes.dart';
 import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
@@ -35,7 +36,7 @@ class _AppShellState extends State<AppShell> {
   /// edit actions explain that instead of opening another copy of itself.
   void _openSalary() {
     final navigator = Navigator.of(context);
-    void comingSoon() => _showMessage('Salary planning is coming after the MVP.');
+    void comingSoon() => _showMessage(context.l10n.messageSalaryComingSoon);
     _push(
       SalaryDistributionScreen(
         onBack: navigator.pop,
@@ -144,7 +145,7 @@ class _AppShellState extends State<AppShell> {
             onBack: navigator.pop,
             onSaveChanges: () {
               navigator.pop();
-              _showMessage('Bill updated');
+              _showMessage(context.l10n.messageBillUpdated);
             },
           ),
         );
@@ -161,7 +162,7 @@ class _AppShellState extends State<AppShell> {
             onBack: navigator.pop,
             onConfirmPayment: () {
               navigator.pop();
-              _showMessage('Payment recorded');
+              _showMessage(context.l10n.paymentRecorded);
             },
           ),
         ),
@@ -237,7 +238,7 @@ class _AppShellState extends State<AppShell> {
         onBack: navigator.pop,
         onConfirmAssignment: () {
           navigator.pop();
-          _showMessage('Responsibility assigned');
+          _showMessage(context.l10n.messageResponsibilityAssigned);
         },
       ),
     );
@@ -306,7 +307,7 @@ class _AppShellState extends State<AppShell> {
       DarnaNavTab.profile => ProfileScreen(
           onTabSelected: _select,
           onOpenFamilySpace: () => _select(DarnaNavTab.family),
-          onHelp: () => _showMessage('Help & support is coming after the MVP.'),
+          onHelp: () => _showMessage(context.l10n.messageHelpComingSoon),
           onSettings: () => _push(
             SettingsScreen(
               onBack: () => Navigator.of(context).pop(),
@@ -319,17 +320,17 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _confirmLogOut() async {
     final navigator = Navigator.of(context);
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24),
         child: DarnaConfirmationDialog(
-          title: 'Log out of Darna?',
-          description:
-              'Your household records are saved. You can log back in any time.',
-          primaryLabel: 'Log Out',
-          secondaryLabel: 'Stay in Darna',
+          title: l10n.logOutTitle,
+          description: l10n.logOutBody,
+          primaryLabel: l10n.settingsLogOut,
+          secondaryLabel: l10n.logOutStay,
           onPrimaryPressed: () => Navigator.of(dialogContext).pop(true),
           onSecondaryPressed: () => Navigator.of(dialogContext).pop(false),
         ),

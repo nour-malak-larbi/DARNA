@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
@@ -32,17 +33,15 @@ class AddBillScreen extends StatefulWidget {
 }
 
 class _AddBillScreenState extends State<AddBillScreen> {
-  static const _amountError = 'Enter an amount greater than 0 DZD.';
-
-  late final _billNameController =
-      TextEditingController(text: serviceLabel(widget.service));
+  // Filled in didChangeDependencies, with defaults in the app language.
+  late final TextEditingController _billNameController;
+  late final TextEditingController _recurrenceController;
+  late final TextEditingController _reminderController;
+  bool _controllersReady = false;
   final _providerController = TextEditingController();
   final _accountController = TextEditingController();
   final _expectedController = TextEditingController();
   final _amountController = TextEditingController();
-  final _recurrenceController = TextEditingController(text: 'Monthly');
-  final _reminderController =
-      TextEditingController(text: '2 days before · 9:00 AM');
   final _notesController = TextEditingController();
 
   DateTime? _dueDate;
@@ -65,6 +64,16 @@ class _AddBillScreenState extends State<AddBillScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_controllersReady) {
+      _controllersReady = true;
+      final l10n = context.l10n;
+      _billNameController =
+          TextEditingController(text: l10n.service(widget.service));
+      _recurrenceController =
+          TextEditingController(text: l10n.recurrenceMonthly);
+      _reminderController =
+          TextEditingController(text: l10n.addBillDefaultReminder);
+    }
     final billsState = context.read<BillsCubit>().state;
     final familyState = context.read<FamilyCubit>().state;
     _dueDate ??= billsState.today.add(const Duration(days: 7));
@@ -109,9 +118,10 @@ class _AddBillScreenState extends State<AddBillScreen> {
   Future<void> _save() async {
     final title = _billNameController.text.trim();
     final amount = _enteredAmount;
+    final l10n = context.l10n;
     setState(() {
-      _nameError = title.isEmpty ? 'Enter a bill name.' : null;
-      _amountErrorText = amount == null ? _amountError : null;
+      _nameError = title.isEmpty ? l10n.validationBillName : null;
+      _amountErrorText = amount == null ? l10n.validationAmount : null;
     });
     if (title.isEmpty || amount == null) return;
 
@@ -124,7 +134,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
       provider: _providerController.text,
       reference: _accountController.text,
       notes: _notesController.text,
-      recurrence: _recurrenceController.text,
+      recurrence: l10n.recurrenceToSave(_recurrenceController.text),
     );
     if (!mounted) return;
     widget.onSaveBill?.call(bill.id);
@@ -185,7 +195,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
               width: 30,
               height: 40,
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: _BackArrow(),
               ),
             ),
@@ -195,9 +205,9 @@ class _AddBillScreenState extends State<AddBillScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'CONFIGURE SERVICE · 2 OF 2',
-                  style: TextStyle(
+                Text(
+                  context.l10n.addBillEyebrow,
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     color: DarnaColors.textSecondary,
@@ -206,7 +216,8 @@ class _AddBillScreenState extends State<AddBillScreen> {
                   ),
                 ),
                 Text(
-                  'Add ${serviceLabel(widget.service).toLowerCase()} bill',
+                  context.l10n.addBillTitle(
+                      context.l10n.service(widget.service).toLowerCase()),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -263,7 +274,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  serviceLabel(widget.service),
+                  context.l10n.service(widget.service),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -292,8 +303,8 @@ class _AddBillScreenState extends State<AddBillScreen> {
                       Flexible(
                         child: Text(
                           _isVariable
-                              ? 'Variable amount · unpaid'
-                              : 'Fixed amount · unpaid',
+                              ? context.l10n.addBillVariableUnpaid
+                              : context.l10n.addBillFixedUnpaid,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -308,8 +319,10 @@ class _AddBillScreenState extends State<AddBillScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Due ${formatShortDate(_dueDate!)} · '
-                  '${responsible.firstName} is responsible',
+                  context.l10n.addBillDueResponsible(
+                    formatShortDate(_dueDate!),
+                    responsible.firstName,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -327,7 +340,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                amount == null ? '—' : formatDzd(amount).replaceAll(' DZD', ''),
+                amount == null ? '—' : formatNumber(amount),
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -335,9 +348,9 @@ class _AddBillScreenState extends State<AddBillScreen> {
                   height: 1.0,
                 ),
               ),
-              const Text(
-                'DZD · this bill',
-                style: TextStyle(
+              Text(
+                context.l10n.addBillThisBillCaption,
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
                   color: Color(0xFFA8C4BB),
@@ -352,6 +365,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
   }
 
   Widget _buildBillForm(BillsState billsState, FamilyState familyState) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -365,20 +379,20 @@ class _AddBillScreenState extends State<AddBillScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _formField(
-            'Bill name',
+            l10n.addBillName,
             _billNameController,
             fieldKey: 'add-bill-name',
             errorText: _nameError,
           ),
           const SizedBox(height: 14),
           _formField(
-            'Provider · optional',
+            l10n.addBillProvider,
             _providerController,
             fieldKey: 'add-bill-provider',
           ),
           const SizedBox(height: 14),
           _formField(
-            'Account / reference · optional',
+            l10n.addBillReference,
             _accountController,
           ),
           const SizedBox(height: 14),
@@ -388,7 +402,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
               children: [
                 Expanded(
                   child: _formField(
-                    'Expected · DZD',
+                    l10n.addBillExpected,
                     _expectedController,
                     fieldKey: 'add-bill-expected',
                     keyboardType: TextInputType.number,
@@ -397,7 +411,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _formField(
-                    'This bill · DZD',
+                    l10n.addBillThisBill,
                     _amountController,
                     fieldKey: 'add-bill-amount',
                     keyboardType: TextInputType.number,
@@ -408,16 +422,16 @@ class _AddBillScreenState extends State<AddBillScreen> {
             )
           else
             _formField(
-              'Amount · DZD',
+              l10n.addBillAmount,
               _amountController,
               fieldKey: 'add-bill-amount',
               keyboardType: TextInputType.number,
               errorText: _amountErrorText,
             ),
           const SizedBox(height: 14),
-          _formField('Recurrence', _recurrenceController),
+          _formField(l10n.addBillRecurrence, _recurrenceController),
           const SizedBox(height: 14),
-          _label('Due date'),
+          _label(l10n.addBillDueDate),
           const SizedBox(height: 7),
           GestureDetector(
             key: const ValueKey('add-bill-due-date'),
@@ -435,9 +449,9 @@ class _AddBillScreenState extends State<AddBillScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _formField('Reminder', _reminderController),
+          _formField(l10n.addBillReminder, _reminderController),
           const SizedBox(height: 14),
-          _label('Responsible member'),
+          _label(l10n.addBillResponsible),
           const SizedBox(height: 7),
           _box(
             DropdownButtonHideUnderline(
@@ -460,15 +474,15 @@ class _AddBillScreenState extends State<AddBillScreen> {
           ),
           const SizedBox(height: 14),
           _formField(
-            'Notes · optional',
+            l10n.addBillNotes,
             _notesController,
             keyboardType: TextInputType.multiline,
           ),
           const SizedBox(height: 14),
           Text(
             _isVariable
-                ? 'Utilities can change each month. Expected is a planning estimate; the actual amount is used for this bill. Enter the next bill\'s amount when it arrives.'
-                : 'Fixed obligations repeat with the same amount. You can edit it later if it changes.',
+                ? l10n.addBillVariableHelp
+                : l10n.addBillFixedHelp,
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
@@ -572,28 +586,28 @@ class _AddBillScreenState extends State<AddBillScreen> {
         color: DarnaColors.infoBackground,
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 20, color: Color(0xFF345A71)),
-          SizedBox(width: 10),
+          const Icon(Icons.info_outline, size: 20, color: Color(0xFF345A71)),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Your record, not a provider payment',
-                  style: TextStyle(
+                  context.l10n.addBillRecordTitle,
+                  style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF345A71),
                     height: 1.5,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'Save this bill to your household. You can record an external payment later. No money moves through Darna.',
-                  style: TextStyle(
+                  context.l10n.addBillRecordBody,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     color: DarnaColors.textPrimary,
@@ -636,9 +650,9 @@ class _AddBillScreenState extends State<AddBillScreen> {
                 ],
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'Save Bill',
-                style: TextStyle(
+              child: Text(
+                context.l10n.addBillSave,
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: DarnaColors.ivory,
@@ -667,10 +681,10 @@ class _BackArrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SvgPicture.asset(
+    return MirrorInRtl(child: SvgPicture.asset(
       'assets/icons/arrow_left_dark.svg',
       width: 22,
       height: 22,
-    );
+    ));
   }
 }

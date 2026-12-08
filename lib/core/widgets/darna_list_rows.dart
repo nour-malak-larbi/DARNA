@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/mirror_in_rtl.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'darna_status_badge.dart';
 
@@ -322,11 +323,11 @@ class DarnaReminderRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          SvgPicture.asset(
+          MirrorInRtl(child: SvgPicture.asset(
             'assets/icons/chevron_right.svg',
             width: 16,
             height: 16,
-          ),
+          )),
         ],
       ),
     );

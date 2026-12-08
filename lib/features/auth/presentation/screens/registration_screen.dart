@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
 /// Registration screen (`03 — Authentication / 03 Registration`).
@@ -46,15 +47,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final confirm = _confirmController.text;
+    final l10n = context.l10n;
 
     setState(() {
-      _nameError = name.isEmpty ? 'Please enter your full name.' : null;
-      _emailError = email.isEmpty ? 'Please enter your email or phone.' : null;
+      _nameError = name.isEmpty ? l10n.validationFullName : null;
+      _emailError = email.isEmpty ? l10n.validationEmailOrPhone : null;
       _passwordError = password.length < 8
-          ? 'Use at least 8 characters, with a letter and number.'
+          ? l10n.validationPasswordRule
           : null;
       _confirmError =
-          confirm != password ? 'Passwords do not match.' : null;
+          confirm != password ? l10n.validationPasswordsMismatch : null;
     });
 
     if (_nameError == null &&
@@ -67,6 +69,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: DarnaColors.ivory,
       body: Column(
@@ -79,8 +82,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             child: Stack(
               clipBehavior: Clip.hardEdge,
               children: [
-                Positioned(
-                  right: -20,
+                PositionedDirectional(
+                  end: -20,
                   top: 60,
                   width: 240,
                   height: 220,
@@ -96,8 +99,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                   ),
                 ),
-                Positioned(
-                  right: 12,
+                PositionedDirectional(
+                  end: 12,
                   top: 44,
                   width: 210,
                   height: 210,
@@ -119,16 +122,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             GestureDetector(
                               onTap: widget.onBack,
                               child: Padding(
-                                padding: const EdgeInsets.only(right: 12),
-                                child: SvgPicture.asset(
+                                padding: const EdgeInsetsDirectional.only(end: 12),
+                                child: MirrorInRtl(child: SvgPicture.asset(
                                   'assets/icons/arrow_left_dark.svg',
                                   width: 22,
                                   height: 22,
-                                ),
+                                )),
                               ),
                             ),
                             Text(
-                              'CREATE YOUR ACCOUNT',
+                              l10n.registerEyebrow,
                               style: Theme.of(context)
                                   .textTheme
                                   .labelSmall
@@ -142,7 +145,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Make room\nfor calm',
+                          l10n.registerTitle,
                           style: Theme.of(context)
                               .textTheme
                               .headlineMedium
@@ -169,7 +172,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Start with you. Bring your household along when you're ready.",
+                    l10n.registerSubtitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontSize: 14,
                           color: const Color(0xFF5A6B61),
@@ -178,14 +181,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ),
                   const SizedBox(height: 16),
                   DarnaTextField(
-                    label: 'Full name',
+                    label: l10n.registerFullName,
                     hintText: 'Maya Hassan',
                     controller: _nameController,
                     errorText: _nameError,
                   ),
                   const SizedBox(height: 14),
                   DarnaTextField(
-                    label: 'Email or phone',
+                    label: l10n.authEmailOrPhone,
                     hintText: 'maya.hassan@example.com',
                     controller: _emailController,
                     errorText: _emailError,
@@ -194,7 +197,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ),
                   const SizedBox(height: 14),
                   DarnaTextField(
-                    label: 'Password',
+                    label: l10n.authPassword,
                     hintText: '••••••••••••',
                     controller: _passwordController,
                     errorText: _passwordError,
@@ -203,7 +206,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   if (_passwordError == null) ...[
                     const SizedBox(height: 6),
                     Text(
-                      'Use at least 8 characters, with a letter and number.',
+                      l10n.validationPasswordRule,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontSize: 12,
                             color: DarnaColors.textPrimary,
@@ -212,7 +215,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ],
                   const SizedBox(height: 14),
                   DarnaTextField(
-                    label: 'Confirm password',
+                    label: l10n.registerConfirmPassword,
                     hintText: '••••••••••••',
                     controller: _confirmController,
                     errorText: _confirmError,
@@ -220,7 +223,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'By creating an account, you agree to the Terms of Use and Privacy Policy. Find both in Settings → Privacy & account.',
+                    l10n.registerTerms,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontSize: 12,
                           color: DarnaColors.textPrimary,
@@ -232,7 +235,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     child: GestureDetector(
                       onTap: widget.onLoginTap,
                       child: Text(
-                        'Already part of Darna? Log In',
+                        l10n.registerLoginLink,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -243,7 +246,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ),
                   const SizedBox(height: 18),
                   DarnaPrimaryButton(
-                    label: 'Create account',
+                    label: l10n.registerCreateAccount,
                     onPressed: _submit,
                   ),
                 ],

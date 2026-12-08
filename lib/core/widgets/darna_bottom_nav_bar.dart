@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 
 enum DarnaNavTab {
   home,
@@ -26,16 +27,17 @@ class DarnaBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final l10n = context.l10n;
 
     return Container(
       decoration: const BoxDecoration(
         color: DarnaColors.surface,
         border: Border(top: BorderSide(color: DarnaColors.border)),
       ),
-      padding: EdgeInsets.only(
+      padding: EdgeInsetsDirectional.only(
         top: 10,
-        left: 12,
-        right: 12,
+        start: 12,
+        end: 12,
         bottom: bottomInset > 0 ? bottomInset : 10,
       ),
       child: Column(
@@ -45,6 +47,13 @@ class DarnaBottomNavBar extends StatelessWidget {
             children: DarnaNavTab.values.map((tab) {
               final isSelected = tab == selectedTab;
               final meta = _metaFor(tab);
+              final label = switch (tab) {
+                DarnaNavTab.home => l10n.navHome,
+                DarnaNavTab.dashboard => l10n.navDashboard,
+                DarnaNavTab.family => l10n.navFamily,
+                DarnaNavTab.planner => l10n.navPlanner,
+                DarnaNavTab.profile => l10n.navProfile,
+              };
 
               return Expanded(
                 child: GestureDetector(
@@ -72,7 +81,7 @@ class DarnaBottomNavBar extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        meta.label,
+                        label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -111,31 +120,26 @@ class DarnaBottomNavBar extends StatelessWidget {
     switch (tab) {
       case DarnaNavTab.home:
         return const _NavTabMeta(
-          label: 'Home',
           activeIcon: 'assets/icons/house_active.svg',
           inactiveIcon: 'assets/icons/house.svg',
         );
       case DarnaNavTab.dashboard:
         return const _NavTabMeta(
-          label: 'Dashboard',
           activeIcon: 'assets/icons/chart_active.svg',
           inactiveIcon: 'assets/icons/chart.svg',
         );
       case DarnaNavTab.family:
         return const _NavTabMeta(
-          label: 'Family',
           activeIcon: 'assets/icons/users_active.svg',
           inactiveIcon: 'assets/icons/users.svg',
         );
       case DarnaNavTab.planner:
         return const _NavTabMeta(
-          label: 'Planner',
           activeIcon: 'assets/icons/calendar_active.svg',
           inactiveIcon: 'assets/icons/calendar.svg',
         );
       case DarnaNavTab.profile:
         return const _NavTabMeta(
-          label: 'Profile',
           activeIcon: 'assets/icons/user_active.svg',
           inactiveIcon: 'assets/icons/user.svg',
         );
@@ -145,12 +149,10 @@ class DarnaBottomNavBar extends StatelessWidget {
 
 class _NavTabMeta {
   const _NavTabMeta({
-    required this.label,
     required this.activeIcon,
     required this.inactiveIcon,
   });
 
-  final String label;
   final String activeIcon;
   final String inactiveIcon;
 }

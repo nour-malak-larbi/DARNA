@@ -2,6 +2,7 @@ import 'package:darna_app/core/config/app_dependencies.dart';
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:darna_app/core/theme/darna_theme.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/features/auth/logic/auth_cubit.dart';
 import 'package:darna_app/features/auth/logic/auth_state.dart';
 import 'package:darna_app/features/auth/presentation/screens/auth_screens.dart';
@@ -11,6 +12,7 @@ import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
 import 'package:darna_app/features/profile/logic/settings_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 /// Creates the Cubits from the repositories and starts the app.
 class DarnaApp extends StatelessWidget {
@@ -55,6 +57,9 @@ class _DarnaAppViewState extends State<DarnaAppView> {
 
   @override
   Widget build(BuildContext context) {
+    // The saved language; null follows the phone (English if unsupported).
+    final languageCode =
+        context.select((SettingsCubit c) => c.state.languageCode);
     return BlocListener<AuthCubit, AuthState>(
       listenWhen: (before, after) =>
           before.isSignedIn != after.isSignedIn ||
@@ -65,6 +70,15 @@ class _DarnaAppViewState extends State<DarnaAppView> {
         title: 'Darna',
         debugShowCheckedModeBanner: false,
         theme: DarnaTheme.light,
+        locale: languageCode == null ? null : Locale(languageCode),
+        supportedLocales: supportedAppLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        // Dates and amounts (core/utils/formatters.dart) follow the language
+        // chosen here. Arabic also switches the layout to right-to-left.
+        builder: (context, child) {
+          Intl.defaultLocale = Localizations.localeOf(context).languageCode;
+          return child!;
+        },
         home: BlocBuilder<AuthCubit, AuthState>(
           builder: (context, auth) => switch (auth.status) {
             AuthStatus.unknown => const _Splash(),

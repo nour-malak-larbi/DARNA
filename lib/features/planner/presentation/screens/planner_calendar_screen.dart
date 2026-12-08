@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -67,19 +68,19 @@ IconData _serviceIcon(DarnaServiceType s) => switch (s) {
     };
 
 /// Every bill due date, earlier payment and task, in date order.
-List<_AgendaItem> _agenda(BillsState billsState, TasksState tasksState, FamilyState familyState) {
+List<_AgendaItem> _agenda(AppLocalizations l10n, BillsState billsState, TasksState tasksState, FamilyState familyState) {
   final items = <_AgendaItem>[];
   for (final bill in billsState.bills) {
     final status = billsState.statusOf(bill);
     final who = familyState.memberById(bill.responsibleId).firstName;
     items.add(_AgendaItem(
       date: bill.dueDate,
-      badge: 'BILL',
-      title: '${bill.title} due',
+      badge: l10n.calBillBadge,
+      title: l10n.calBillDue(bill.title),
       subtitle: '${formatDzd(bill.amount)} · $who · ${switch (status) {
-        BillStatus.paid => 'Paid',
-        BillStatus.overdue => 'Overdue',
-        BillStatus.upcoming => 'Unpaid',
+        BillStatus.paid => l10n.commonPaid,
+        BillStatus.overdue => l10n.statusOverdue,
+        BillStatus.upcoming => l10n.commonUnpaid,
       }}',
       icon: _serviceIcon(bill.service),
       isOpen: status != BillStatus.paid,
@@ -90,8 +91,8 @@ List<_AgendaItem> _agenda(BillsState billsState, TasksState tasksState, FamilySt
       if (p.forDueDate == bill.dueDate && p.paidOn == bill.dueDate) continue;
       items.add(_AgendaItem(
         date: p.paidOn,
-        badge: 'PAID',
-        title: '${bill.title} paid',
+        badge: l10n.calPaidBadge,
+        title: l10n.calBillPaid(bill.title),
         subtitle:
             '${formatDzd(p.amount)} · ${familyState.memberById(p.paidById).firstName}',
         icon: _serviceIcon(bill.service),
@@ -103,10 +104,10 @@ List<_AgendaItem> _agenda(BillsState billsState, TasksState tasksState, FamilySt
   for (final task in tasksState.tasks) {
     items.add(_AgendaItem(
       date: task.dueDate,
-      badge: task.category.toUpperCase(),
+      badge: l10n.category(task.category).toUpperCase(),
       title: task.title,
       subtitle:
-          '${familyState.memberById(task.assigneeId).firstName} · ${task.isDone ? 'Done' : 'Open'}',
+          '${familyState.memberById(task.assigneeId).firstName} · ${task.isDone ? l10n.commonDone : l10n.commonOpen}',
       icon: Icons.checklist,
       isOpen: !task.isDone,
     ));
@@ -144,7 +145,8 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
     final billsState = context.watch<BillsCubit>().state;
     final tasksState = context.watch<TasksCubit>().state;
     final familyState = context.watch<FamilyCubit>().state;
-    final agenda = _agenda(billsState, tasksState, familyState);
+    final agenda =
+        _agenda(context.l10n, billsState, tasksState, familyState);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -203,21 +205,21 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
                 width: 30,
                 height: 40,
                 child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: SvgPicture.asset(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: MirrorInRtl(child: SvgPicture.asset(
                     'assets/icons/arrow_left_dark.svg',
                     width: 22,
                     height: 22,
-                  ),
+                  )),
                 ),
               ),
             ),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'HOUSEHOLD PLANNER',
+                  context.l10n.calEyebrow,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -227,7 +229,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
                   ),
                 ),
                 Text(
-                  'Room for everything',
+                  context.l10n.calTitle,
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w600,
@@ -290,7 +292,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
   }
 
   Widget _calendarCard(BillsState billsState, List<_AgendaItem> agenda) {
-    const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final weekdays = context.l10n.calWeekdays.split(',');
     final month = _month!;
     final activeDays = agenda.map((i) => i.date).toSet();
 
@@ -378,10 +380,10 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
             runSpacing: 6,
             children: [
               _LegendItem(
-                label: 'Outlined: today, ${formatShortDate(billsState.today)}',
+                label: context.l10n.calLegendToday(formatShortDate(billsState.today)),
                 outlined: true,
               ),
-              const _LegendItem(label: 'Dot: activity', outlined: false),
+              _LegendItem(label: context.l10n.calLegendDot, outlined: false),
             ],
           ),
         ],
@@ -406,7 +408,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
     final day = _selected!;
     final items = agenda.where((i) => i.date == day).toList();
     final heading =
-        '${formatMonthDay(day)}${day == billsState.today ? ' · Today' : ''}';
+        '${formatMonthDay(day)}${day == billsState.today ? context.l10n.calTodaySuffix : ''}';
     return Container(
       key: const ValueKey('selected-day-card'),
       width: double.infinity,
@@ -430,7 +432,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
               child: Text(
-                'Nothing planned for ${formatMonthDay(day)}.',
+                context.l10n.calNothingPlanned(formatMonthDay(day)),
                 style: const TextStyle(
                   fontSize: 13,
                   color: DarnaColors.textSecondary,
@@ -458,14 +460,14 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
             Container(
               width: 3,
               height: 18,
-              margin: const EdgeInsets.only(right: 8),
+              margin: const EdgeInsetsDirectional.only(end: 8),
               decoration: const BoxDecoration(
                 color: DarnaColors.navActive,
                 borderRadius: BorderRadius.all(Radius.circular(2)),
               ),
             ),
-            const Text(
-              'Coming up',
+            Text(
+              context.l10n.calComingUp,
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -484,12 +486,12 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
           child: Column(
             children: [
               if (next.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(14),
                   child: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      'Nothing else coming up. Enjoy the calm.',
+                      context.l10n.calNothingElse,
                       style: TextStyle(
                         fontSize: 13,
                         color: DarnaColors.textSecondary,
@@ -530,7 +532,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: item.badge == 'BILL' || item.badge == 'PAID'
+                color: item.billId != null
                     ? const Color(0xFFDCE7D8)
                     : const Color(0xFFEBF2EB),
                 borderRadius: BorderRadius.circular(8),
@@ -614,9 +616,9 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  'Add Event',
+                  context.l10n.calAddEvent,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -64,12 +65,13 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHero(
+              _buildHero(context, 
                 familyState,
                 member,
-                summary:
-                    '${bills.length} ${bills.length == 1 ? 'bill' : 'bills'} · '
-                    '${pending.length} pending ${pending.length == 1 ? 'task' : 'tasks'}',
+                summary: context.l10n.memberSummary(
+                  context.l10n.commonBillCount(bills.length),
+                  context.l10n.memberPendingTasks(pending.length),
+                ),
                 next: upcomingDates.isEmpty ? null : upcomingDates.first,
               ),
               Expanded(
@@ -78,27 +80,27 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _assignedBills(billsState, member, bills, unpaidBills),
+                      _assignedBills(context, billsState, member, bills, unpaidBills),
                       const SizedBox(height: 12),
                       _tasksSection(
                         context,
                         familyState,
-                        'Pending',
+                        context.l10n.memberPending,
                         pending,
-                        empty: 'Nothing pending for ${member.firstName}.',
+                        empty: context.l10n.memberNothingPending(member.firstName),
                       ),
                       const SizedBox(height: 12),
                       _tasksSection(
                         context,
                         familyState,
-                        'Completed',
+                        context.l10n.commonCompleted,
                         completed,
-                        empty: 'No completed tasks yet.',
+                        empty: context.l10n.memberNoCompleted,
                       ),
                       const SizedBox(height: 12),
-                      _linkedPurchasesCard(member, purchases),
+                      _linkedPurchasesCard(context, member, purchases),
                       const SizedBox(height: 16),
-                      _assignAnotherButton(),
+                      _assignAnotherButton(context),
                     ],
                   ),
                 ),
@@ -110,7 +112,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHero(
+  Widget _buildHero(BuildContext context, 
     FamilyState familyState,
     Member member, {
     required String summary,
@@ -134,12 +136,12 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                     width: 30,
                     height: 40,
                     child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: SvgPicture.asset(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: MirrorInRtl(child: SvgPicture.asset(
                         'assets/icons/arrow_left_white.svg',
                         width: 22,
                         height: 22,
-                      ),
+                      )),
                     ),
                   ),
                 ),
@@ -148,7 +150,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${familyState.householdName} · ${member.roleLabel}',
+                        '${familyState.householdName} · ${context.l10n.role(member.role)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -199,8 +201,8 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                     children: [
                       Text(
                         isMe
-                            ? 'Your share of the household.'
-                            : 'Thanks for your help, ${member.firstName}.',
+                            ? context.l10n.memberYourShare
+                            : context.l10n.memberThanks(member.firstName),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -232,7 +234,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Next: ${formatShortDate(next)}',
+                              context.l10n.memberNext(formatShortDate(next)),
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -276,7 +278,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
     boxShadow: DarnaColors.cardShadow,
   );
 
-  Widget _assignedBills(
+  Widget _assignedBills(BuildContext context, 
     BillsState billsState,
     Member member,
     List<Bill> bills,
@@ -286,7 +288,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Assigned bills', style: _heading),
+        Text(context.l10n.memberAssignedBills, style: _heading),
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
@@ -296,14 +298,14 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
               ? Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'No bills assigned to ${member.firstName} yet.',
+                    context.l10n.memberNoBills(member.firstName),
                     style: _muted,
                   ),
                 )
               : Column(
                   children: [
                     for (var i = 0; i < bills.length; i++)
-                      _billRow(billsState, bills[i], divider: i > 0),
+                      _billRow(context, billsState, bills[i], divider: i > 0),
                     Container(
                       color: const Color(0xFFF7F3E8),
                       padding: const EdgeInsets.symmetric(
@@ -314,7 +316,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              '${unpaid.length} still to record',
+                              context.l10n.memberStillToRecord(unpaid.length),
                               style: _muted,
                             ),
                           ),
@@ -336,7 +338,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _billRow(BillsState billsState, Bill bill, {required bool divider}) {
+  Widget _billRow(BuildContext context, BillsState billsState, Bill bill, {required bool divider}) {
     return InkWell(
       onTap: onBillTap == null ? null : () => onBillTap!(bill.id),
       child: Container(
@@ -378,7 +380,8 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                       height: 1.4,
                     ),
                   ),
-                  Text('Due ${formatShortDate(bill.dueDate)}', style: _muted),
+                  Text(context.l10n.editBillDue(formatShortDate(bill.dueDate)),
+                      style: _muted),
                   const SizedBox(height: 6),
                   DarnaStatusBadge(
                     type: statusBadge(billsState.statusOf(bill)),
@@ -428,8 +431,10 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                       DarnaTaskRow(
                         title: tasks[i].title,
                         subtitle: tasks[i].isDone
-                            ? 'Completed ${formatShortDate(tasks[i].completedOn ?? tasks[i].dueDate)}'
-                            : '${formatShortDate(tasks[i].dueDate)} · ${tasks[i].category.toLowerCase()}',
+                            ? context.l10n.memberCompletedOn(formatShortDate(
+                                tasks[i].completedOn ?? tasks[i].dueDate))
+                            : '${formatShortDate(tasks[i].dueDate)} · '
+                                '${context.l10n.category(tasks[i].category).toLowerCase()}',
                         isCompleted: tasks[i].isDone,
                         showDivider: i < tasks.length - 1,
                         assigneeAvatarAsset: familyState
@@ -445,7 +450,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _linkedPurchasesCard(Member member, List<HouseholdTask> purchases) {
+  Widget _linkedPurchasesCard(BuildContext context, Member member, List<HouseholdTask> purchases) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -453,8 +458,8 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Linked purchases',
+          Text(
+            context.l10n.memberLinkedPurchases,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -465,7 +470,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             purchases.isEmpty
-                ? 'No purchases assigned to ${member.firstName} yet. You can share a shopping responsibility from Family Space.'
+                ? context.l10n.memberNoPurchases(member.firstName)
                 : purchases.map((p) => p.title).join(' · '),
             style: _muted,
           ),
@@ -474,7 +479,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _assignAnotherButton() {
+  Widget _assignAnotherButton(BuildContext context) {
     return GestureDetector(
       onTap: onAssignResponsibility,
       child: Container(
@@ -496,8 +501,8 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
           ],
         ),
         alignment: Alignment.center,
-        child: const Text(
-          'Assign another responsibility',
+        child: Text(
+          context.l10n.memberAssignAnother,
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,

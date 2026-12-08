@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
@@ -109,7 +110,7 @@ class _ProgressBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(100),
       ),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: FractionallySizedBox(
           widthFactor: fraction.clamp(0.0, 1.0),
           child: Container(
@@ -144,7 +145,7 @@ class _PageHeading extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${formatMonthYear(today).toUpperCase()} · DZD',
+                  context.l10n.billsEyebrow(formatMonthYear(today).toUpperCase()),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -152,8 +153,8 @@ class _PageHeading extends StatelessWidget {
                     height: 1.5,
                   ),
                 ),
-                const Text(
-                  'The bigger picture',
+                Text(
+                  context.l10n.dashTitle,
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
@@ -216,7 +217,7 @@ class _HeroCard extends StatelessWidget {
       color: DarnaColors.ivory,
       height: 1.2,
     );
-    String bills(int n) => '$n ${n == 1 ? 'bill' : 'bills'}';
+    final l10n = context.l10n;
 
     return Padding(
       key: const ValueKey('dashboard-hero'),
@@ -244,7 +245,7 @@ class _HeroCard extends StatelessWidget {
                 children: [
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       formatDzd(summary.remaining),
                       style: const TextStyle(
@@ -256,8 +257,8 @@ class _HeroCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Text(
-                    'Remaining to record this month',
+                  Text(
+                    l10n.dashRemaining,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
@@ -277,7 +278,7 @@ class _HeroCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Paid · ${bills(summary.paidCount)}',
+                            Text(l10n.dashPaidBills(l10n.commonBillCount(summary.paidCount)),
                                 style: caption),
                             FittedBox(
                               fit: BoxFit.scaleDown,
@@ -294,11 +295,11 @@ class _HeroCard extends StatelessWidget {
                       ),
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.only(left: 20),
+                          padding: const EdgeInsetsDirectional.only(start: 20),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Unpaid · ${bills(summary.unpaidCount)}',
+                              Text(l10n.dashUnpaidBills(l10n.commonBillCount(summary.unpaidCount)),
                                   style: caption),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -315,7 +316,7 @@ class _HeroCard extends StatelessWidget {
                   _ProgressBar(fraction: fraction),
                   const SizedBox(height: 8),
                   Text(
-                    '${(fraction * 100).round()}% of ${formatDzd(summary.totalDue)} recorded as paid',
+                    l10n.dashPercentPaid((fraction * 100).round(), formatDzd(summary.totalDue)),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
@@ -372,8 +373,8 @@ class _MonthlyPaymentsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Monthly payments',
+          Text(
+            context.l10n.dashMonthlyPayments,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -398,7 +399,7 @@ class _MonthlyPaymentsSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Recorded so far this month', style: rowLabel),
+                Text(context.l10n.dashRecordedSoFar, style: rowLabel),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -420,7 +421,7 @@ class _MonthlyPaymentsSection extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Payments recorded · ${thisMonth.length}',
+                          context.l10n.dashPaymentsRecorded(thisMonth.length),
                           style: rowLabel,
                         ),
                       ),
@@ -432,8 +433,8 @@ class _MonthlyPaymentsSection extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
-                      const Expanded(
-                        child: Text('Still to record', style: rowLabel),
+                      Expanded(
+                        child: Text(context.l10n.dashStillToRecord, style: rowLabel),
                       ),
                       Text(formatDzd(remaining), style: rowValue),
                     ],
@@ -454,16 +455,15 @@ class _MonthlyPaymentsSection extends StatelessWidget {
                             ? const Color(0xFF0F4D46)
                             : const Color(0xFFDCE7D8),
                         bottomLabel:
-                            '${formatShortDate(months[i]).split(' ').first}'
+                            '${formatShortMonth(months[i])}'
                             '${i == months.length - 1 ? '¹' : ''}',
                       ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '¹ ${formatMonthYear(today).split(' ').first} is in progress, '
-                  'through ${formatMonthDay(today)}.  ·  Payments you recorded, '
-                  'not bank transactions.',
+                  context.l10n.dashInProgress(
+                      formatMonth(today), formatMonthDay(today)),
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w400,
@@ -544,8 +544,9 @@ class _HousingProgressSection extends StatelessWidget {
       fontWeight: FontWeight.w400,
       color: Color(0xFFA8C5BC),
     );
-    final note = '$paid of $total payments recorded · ${total - paid} to go.'
-        '${isPaid ? '' : ' Next: ${formatLongDate(bill.dueDate)}.'}';
+    final l10n = context.l10n;
+    final note = l10n.dashInstallmentNote(paid, total, total - paid) +
+        (isPaid ? '' : l10n.dashNextDate(formatLongDate(bill.dueDate)));
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
@@ -586,9 +587,9 @@ class _HousingProgressSection extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'A home, one step at a time',
+                          l10n.dashHomeStep,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -603,7 +604,7 @@ class _HousingProgressSection extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('Paid toward ${formatDzd(planTotal)}',
+                        child: Text(l10n.dashPaidToward(formatDzd(planTotal)),
                             style: caption),
                       ),
                       Text(
@@ -621,7 +622,7 @@ class _HousingProgressSection extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Expanded(child: Text('Remaining', style: caption)),
+                      Expanded(child: Text(l10n.dashRemainingShort, style: caption)),
                       Text(
                         formatDzd(planTotal - paidAmount),
                         style: const TextStyle(
@@ -690,9 +691,9 @@ class _DueDatesSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Next due dates',
+                  context.l10n.dashNextDue,
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -702,8 +703,8 @@ class _DueDatesSection extends StatelessWidget {
               ),
               GestureDetector(
                 onTap: onAllBills,
-                child: const Text(
-                  'All bills',
+                child: Text(
+                  context.l10n.homeAllBills,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
@@ -729,10 +730,10 @@ class _DueDatesSection extends StatelessWidget {
               ],
             ),
             child: due.isEmpty
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.symmetric(vertical: 14),
                     child: Text(
-                      'Every bill this month is recorded as paid.',
+                      context.l10n.dashAllPaid,
                       style: TextStyle(
                         fontSize: 13,
                         color: DarnaColors.textSecondary,
@@ -849,7 +850,9 @@ class _DueRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                overdue ? 'Overdue' : 'Upcoming',
+                overdue
+                    ? context.l10n.statusOverdue
+                    : context.l10n.statusUpcoming,
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -892,8 +895,8 @@ class _CtaButton extends StatelessWidget {
             ],
           ),
           alignment: Alignment.center,
-          child: const Text(
-            'View financial details',
+          child: Text(
+            context.l10n.dashViewDetails,
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,

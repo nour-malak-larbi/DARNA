@@ -231,7 +231,9 @@ class DarnaPreferenceSwitch extends StatelessWidget {
               color: value ? DarnaColors.navActive : DarnaColors.disabledSurface,
               borderRadius: BorderRadius.circular(100),
             ),
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+            alignment: value
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
             child: Container(
               width: 20,
               height: 20,

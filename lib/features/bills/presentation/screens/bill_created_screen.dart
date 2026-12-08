@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -27,7 +28,7 @@ class BillCreatedScreen extends StatelessWidget {
   final VoidCallback? onBackToAllBills;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(context) {
     final billsState = context.watch<BillsCubit>().state;
     final familyState = context.watch<FamilyCubit>().state;
     final bill = billsState.billById(billId);
@@ -45,23 +46,23 @@ class BillCreatedScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHeader(),
+              _buildHeader(context),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _successHero(bill),
+                      _successHero(context, bill),
                       const SizedBox(height: 20),
-                      _summaryCard(billsState, familyState, bill),
+                      _summaryCard(context, billsState, familyState, bill),
                       const SizedBox(height: 16),
-                      _savedBanner(billsState.monthSummary),
+                      _savedBanner(context, billsState.monthSummary),
                     ],
                   ),
                 ),
               ),
-              _buildBottomActions(),
+              _buildBottomActions(context),
             ],
           ),
         ),
@@ -69,7 +70,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
       width: double.infinity,
       color: const Color(0xFFC7E4DB),
@@ -87,21 +88,21 @@ class BillCreatedScreen extends StatelessWidget {
                     width: 30,
                     height: 36,
                     child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: SvgPicture.asset(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: MirrorInRtl(child: SvgPicture.asset(
                         'assets/icons/arrow_left_dark.svg',
                         width: 22,
                         height: 22,
-                      ),
+                      )),
                     ),
                   ),
                 ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
-                        'BILL SAVED',
+                        context.l10n.billCreatedEyebrow,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -111,7 +112,7 @@ class BillCreatedScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'One less thing to remember',
+                        context.l10n.billCreatedTitle,
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w600,
@@ -132,7 +133,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _successHero(Bill bill) {
+  Widget _successHero(BuildContext context, Bill bill) {
     return Column(
       children: [
         Row(
@@ -178,7 +179,7 @@ class BillCreatedScreen extends StatelessWidget {
         Column(
           children: [
             Text(
-              '${bill.title} is on the list.',
+              context.l10n.billCreatedOnList(bill.title),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 19,
@@ -188,8 +189,8 @@ class BillCreatedScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Your household can see the bill and who\'s taking care of it.',
+            Text(
+              context.l10n.billCreatedHouseholdSees,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -204,7 +205,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryCard(BillsState billsState, FamilyState familyState, Bill bill) {
+  Widget _summaryCard(BuildContext context, BillsState billsState, FamilyState familyState, Bill bill) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -218,7 +219,7 @@ class BillCreatedScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: DarnaStatusBadge(type: statusBadge(billsState.statusOf(bill))),
           ),
           Container(
@@ -226,17 +227,18 @@ class BillCreatedScreen extends StatelessWidget {
             height: 1,
             color: const Color(0xFFF0F2EE),
           ),
-          _billRow(bill.title, formatDzd(bill.amount), bold: true),
-          _billRow('Due', formatLongDate(bill.dueDate), bold: false),
-          _billRow('Responsible', familyState.memberById(bill.responsibleId).name,
+          _billRow(context, bill.title, formatDzd(bill.amount), bold: true),
+          _billRow(context, context.l10n.commonDue, formatLongDate(bill.dueDate), bold: false),
+          _billRow(context, context.l10n.commonResponsible, familyState.memberById(bill.responsibleId).name,
               bold: false),
-          _billRow('Repeats', bill.recurrence, bold: false, divider: false),
+          _billRow(context, context.l10n.commonRepeats,
+              context.l10n.recurrence(bill.recurrence), bold: false, divider: false),
         ],
       ),
     );
   }
 
-  Widget _billRow(String label, String value, {required bool bold, bool divider = true}) {
+  Widget _billRow(BuildContext context, String label, String value, {required bool bold, bool divider = true}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
@@ -276,7 +278,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _savedBanner(MonthSummary summary) {
+  Widget _savedBanner(BuildContext context, MonthSummary summary) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -294,8 +296,9 @@ class BillCreatedScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Saved to June',
+                Text(
+                  context.l10n.billCreatedSavedTo(
+                      formatMonth(context.read<BillsCubit>().state.today)),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -305,9 +308,12 @@ class BillCreatedScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${summary.billCount} bills · ${formatDzd(summary.totalDue)} total. '
-                  '${formatDzd(summary.totalPaid)} recorded as paid; '
-                  '${formatDzd(summary.remaining)} remains unpaid.',
+                  context.l10n.billCreatedSummary(
+                    context.l10n.commonBillCount(summary.billCount),
+                    formatDzd(summary.totalDue),
+                    formatDzd(summary.totalPaid),
+                    formatDzd(summary.remaining),
+                  ),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
@@ -323,7 +329,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomActions() {
+  Widget _buildBottomActions(BuildContext context) {
     return Container(
       width: double.infinity,
       color: DarnaColors.ivory,
@@ -340,8 +346,8 @@ class BillCreatedScreen extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(14)),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'View Bill Details',
+              child: Text(
+                context.l10n.billCreatedViewDetails,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -362,8 +368,8 @@ class BillCreatedScreen extends StatelessWidget {
                 border: Border.all(color: DarnaColors.border),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'Back to All Bills',
+              child: Text(
+                context.l10n.billCreatedBackToAll,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
@@ -38,13 +39,13 @@ class FinancialDetailsScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHeading(billsState.today),
-              const Padding(
+              _buildHeading(context, billsState.today),
+              Padding(
                 padding: EdgeInsets.fromLTRB(24, 12, 24, 12),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    "One clear view of what's planned, due and already recorded.",
+                    context.l10n.finIntro,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
@@ -72,7 +73,7 @@ class FinancialDetailsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              _buildPinnedAction(),
+              _buildPinnedAction(context),
               Container(
                 height: 34,
                 alignment: Alignment.center,
@@ -92,7 +93,7 @@ class FinancialDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeading(DateTime today) {
+  Widget _buildHeading(BuildContext context, DateTime today) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       child: Row(
@@ -104,12 +105,12 @@ class FinancialDetailsScreen extends StatelessWidget {
               width: 30,
               height: 40,
               child: Align(
-                alignment: Alignment.centerLeft,
-                child: SvgPicture.asset(
+                alignment: AlignmentDirectional.centerStart,
+                child: MirrorInRtl(child: SvgPicture.asset(
                   'assets/icons/arrow_left_dark.svg',
                   width: 22,
                   height: 22,
-                ),
+                )),
               ),
             ),
           ),
@@ -119,7 +120,7 @@ class FinancialDetailsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${formatMonthYear(today).toUpperCase()} · DZD',
+                  context.l10n.billsEyebrow(formatMonthYear(today).toUpperCase()),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -128,8 +129,8 @@ class FinancialDetailsScreen extends StatelessWidget {
                     letterSpacing: 0.5,
                   ),
                 ),
-                const Text(
-                  'Financial details',
+                Text(
+                  context.l10n.finTitle,
                   style: TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.w700,
@@ -146,7 +147,7 @@ class FinancialDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPinnedAction() {
+  Widget _buildPinnedAction(BuildContext context) {
     return Container(
       color: DarnaColors.ivory,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
@@ -174,9 +175,9 @@ class FinancialDetailsScreen extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: onSalaryDistribution,
-              child: const Center(
+              child: Center(
                 child: Text(
-                  'Salary Distribution',
+                  context.l10n.finSalary,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -305,19 +306,19 @@ class _PlanSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionHeading(
-          title: 'Your monthly plan',
-          trailing: 'Preview · after MVP',
+        _SectionHeading(
+          title: context.l10n.finPlan,
+          trailing: context.l10n.finPreview,
         ),
         const SizedBox(height: 16),
         const _GoldRule(),
-        const _DetailRow(label: 'Income · user-entered', value: '6500 DZD',
+        _DetailRow(label: context.l10n.finIncome, value: formatDzd(6500),
             valueColor: DarnaColors.primary, valueWeight: FontWeight.w700,
             valueSize: 17),
-        const _DetailRow(label: 'Allocated budget', value: '3500 DZD'),
-        const _DetailRow(
-          label: 'Unallocated',
-          value: '3000 DZD',
+        _DetailRow(label: context.l10n.finAllocated, value: formatDzd(3500)),
+        _DetailRow(
+          label: context.l10n.finUnallocated,
+          value: formatDzd(3000),
           showDivider: false,
         ),
         const SizedBox(height: 16),
@@ -329,7 +330,7 @@ class _PlanSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(100),
           ),
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: FractionallySizedBox(
               widthFactor: 3500 / 6500,
               child: Container(
@@ -343,9 +344,9 @@ class _PlanSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
-          '3500 DZD allocated of 6500 DZD',
-          style: TextStyle(
+        Text(
+          context.l10n.finAllocatedOf(formatDzd(3500), formatDzd(6500)),
+          style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w500,
             color: DarnaColors.textSecondary,
@@ -365,9 +366,8 @@ class _ObligationsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final summary = billsState.monthSummary;
-    final month = formatMonthYear(billsState.today).split(' ').first;
-    String plural(int n, String one, String many) =>
-        '$n ${n == 1 ? one : many}';
+    final month = formatMonth(billsState.today);
+    final l10n = context.l10n;
     int sum(Iterable<Bill> bills) =>
         bills.fold<int>(0, (total, b) => total + b.amount);
 
@@ -381,29 +381,28 @@ class _ObligationsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeading(
-          title: '$month obligations',
-          trailing: plural(summary.billCount, 'bill', 'bills'),
+          title: l10n.finObligations(month),
+          trailing: l10n.commonBillCount(summary.billCount),
         ),
         const SizedBox(height: 16),
         const _GoldRule(),
         if (utilities.isNotEmpty)
           _DetailRow(
-            label: 'Utilities · ${plural(utilities.length, 'bill', 'bills')}',
+            label: l10n.finUtilities(l10n.commonBillCount(utilities.length)),
             value: formatDzd(sum(utilities)),
           ),
         if (rent.isNotEmpty)
           _DetailRow(
-            label: 'Rent · ${plural(rent.length, 'bill', 'bills')}',
+            label: l10n.finRent(l10n.commonBillCount(rent.length)),
             value: formatDzd(sum(rent)),
           ),
         if (housing.isNotEmpty)
           _DetailRow(
-            label:
-                'Housing · ${plural(housing.length, 'installment', 'installments')}',
+            label: l10n.finHousing(housing.length),
             value: formatDzd(sum(housing)),
           ),
         _DetailRow(
-          label: 'Total · ${plural(summary.billCount, 'bill', 'bills')}',
+          label: l10n.finTotal(l10n.commonBillCount(summary.billCount)),
           value: formatDzd(summary.totalDue),
           valueColor: DarnaColors.primary,
           valueWeight: FontWeight.w700,
@@ -411,12 +410,12 @@ class _ObligationsSection extends StatelessWidget {
           height: 52,
         ),
         _DetailRow(
-          label: 'Paid · ${summary.paidCount} of ${summary.billCount}',
+          label: l10n.finPaidOf(summary.paidCount, summary.billCount),
           value: formatDzd(summary.totalPaid),
           valueColor: const Color(0xFF2E6F63),
         ),
         _DetailRow(
-          label: 'Unpaid · ${summary.unpaidCount} of ${summary.billCount}',
+          label: l10n.finUnpaidOf(summary.unpaidCount, summary.billCount),
           value: formatDzd(summary.remaining),
           valueColor: const Color(0xFFC18C66),
           showDivider: false,
@@ -432,8 +431,8 @@ class _ObligationsSection extends StatelessWidget {
               border: Border.all(color: DarnaColors.primary),
             ),
             alignment: Alignment.center,
-            child: const Text(
-              'View All Bills',
+            child: Text(
+              context.l10n.finViewAll,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -457,26 +456,27 @@ class _SpendingSection extends StatelessWidget {
     final today = billsState.today;
     final payments = billsState.paymentsIn(today.year, today.month);
     final total = payments.fold<int>(0, (sum, p) => sum + p.amount);
-    final through = 'Through ${formatShortDate(today)}';
+    final l10n = context.l10n;
+    final through = l10n.finThrough(formatShortDate(today));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionHeading(title: 'Recorded spending', trailing: through),
+        _SectionHeading(title: l10n.finSpending, trailing: through),
         const SizedBox(height: 16),
         const _GoldRule(),
         if (payments.isEmpty)
-          const _DetailRow(
-            label: 'No payments recorded yet this month',
+          _DetailRow(
+            label: l10n.finNoPayments,
             value: '—',
           ),
         for (final p in payments)
           _DetailRow(
-            label:
-                '${billsState.billById(p.billId).title} · paid ${formatShortDate(p.paidOn)}',
+            label: l10n.finPaidOn(
+                billsState.billById(p.billId).title, formatShortDate(p.paidOn)),
             value: formatDzd(p.amount),
           ),
         _DetailRow(
-          label: 'Total through ${formatShortDate(today)}',
+          label: l10n.finTotalThrough(formatShortDate(today)),
           value: formatDzd(total),
           valueColor: DarnaColors.primary,
           valueWeight: FontWeight.w700,
@@ -503,9 +503,9 @@ class _SpendingSection extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
-                      "Planned isn't the same as spent",
+                      l10n.finPlannedNotSpent,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -515,9 +515,7 @@ class _SpendingSection extends StatelessWidget {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Budgets are your own allocations. Spending includes only '
-                      'payments you record; upcoming bills are not counted as '
-                      'spent.',
+                      l10n.finPlannedBody,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,

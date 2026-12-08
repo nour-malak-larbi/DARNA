@@ -1,0 +1,1432 @@
+{
+  "@@locale": "en",
+  "navHome": "Home",
+  "navDashboard": "Dashboard",
+  "navFamily": "Family",
+  "navPlanner": "Planner",
+  "navProfile": "Profile",
+  "commonToday": "Today",
+  "commonTomorrow": "Tomorrow",
+  "commonOverdue": "Overdue",
+  "statusUpcoming": "Upcoming",
+  "statusPaidRecorded": "Paid · recorded",
+  "statusOverdue": "Overdue",
+  "statusReview": "Review",
+  "statusManual": "Manual",
+  "serviceElectricity": "Electricity",
+  "serviceWater": "Water",
+  "serviceGas": "Gas",
+  "serviceRent": "Rent",
+  "serviceHousingInstallments": "Housing installments",
+  "recurrenceMonthly": "Monthly",
+  "recurrenceQuarterly": "Quarterly",
+  "recurrenceYearly": "Yearly",
+  "validationEmailOrPhone": "Please enter your email or phone.",
+  "validationPassword": "Please enter your password.",
+  "validationFullName": "Please enter your full name.",
+  "validationPasswordRule": "Use at least 8 characters, with a letter and number.",
+  "validationPasswordsMismatch": "Passwords do not match.",
+  "validationEmail": "Enter a valid email address.",
+  "validationAmount": "Enter an amount greater than 0 DZD.",
+  "validationBillName": "Enter a bill name.",
+  "authLogIn": "Log In",
+  "authEmailOrPhone": "Email or phone",
+  "authPassword": "Password",
+  "welcomeHeadline": "A little more calm.\nA lot more home.",
+  "welcomeIntro": "Bills, family plans and everyday finances. One thoughtful place to keep your household moving together.",
+  "welcomeSharedSense": "A SHARED SENSE OF HOME",
+  "welcomeLessToKeep": "Less to keep in mind.",
+  "welcomeBetterTogether": "Better, together.",
+  "welcomeLittleThings": "The little things, handled.",
+  "welcomeClearBills": "Clear bills. Shared responsibilities.",
+  "welcomeGetStarted": "Get Started",
+  "welcomeTagline": "Your home, better managed.",
+  "loginWelcomeBack": "Welcome back",
+  "loginWelcomeBackName": "Welcome back\n{name}",
+  "@loginWelcomeBackName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loginSubtitle": "A familiar place for everything home.",
+  "loginForgotPassword": "Forgot Password?",
+  "loginCreateAccountLink": "New to Darna? Create an account",
+  "loginPrivacyTitle": "Your household, your information",
+  "loginPrivacyBody": "Track your finances without connecting a bank account. Darna never moves your money.",
+  "registerEyebrow": "CREATE YOUR ACCOUNT",
+  "registerTitle": "Make room\nfor calm",
+  "registerSubtitle": "Start with you. Bring your household along when you're ready.",
+  "registerFullName": "Full name",
+  "registerConfirmPassword": "Confirm password",
+  "registerTerms": "By creating an account, you agree to the Terms of Use and Privacy Policy. Find both in Settings → Privacy & account.",
+  "registerLoginLink": "Already part of Darna? Log In",
+  "registerCreateAccount": "Create account",
+  "forgotEyebrow": "ACCOUNT RECOVERY",
+  "forgotTitle": "Let's get you back in",
+  "forgotSubtitle": "Enter your account email. We'll send instructions to reset your password.",
+  "forgotEmailLabel": "Email address",
+  "forgotSend": "Send reset instructions",
+  "forgotCheckInbox": "Check your inbox",
+  "forgotRequestedFor": "Reset instructions have been requested for {email}. If there's an account, you'll receive an email shortly.",
+  "@forgotRequestedFor": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "forgotOpenLink": "Open the secure reset link in your email to choose a new password, then return to Log In.",
+  "forgotBackToLogin": "Back to Log In",
+  "forgotNoEmail": "No email? Check your spam folder or resend instructions after 60 seconds.",
+  "homeGoodMorning": "Good morning,",
+  "homeReminders": "Reminders",
+  "homeAllCaughtUp": "You're all caught up.",
+  "homeTaskSubtitle": "{when} · {who} · Household {category}",
+  "@homeTaskSubtitle": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBillOverdue": "{title} is overdue",
+  "@homeBillOverdue": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBillDueToday": "{title} due today",
+  "@homeBillDueToday": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBillDueTomorrow": "{title} due tomorrow",
+  "@homeBillDueTomorrow": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBillDueInDays": "{days, plural, =1{{title} due in 1 day} other{{title} due in {days} days}}",
+  "@homeBillDueInDays": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeTaskOverdue": "Overdue · {date} · {who}",
+  "@homeTaskOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTaskToday": "Today · {who}",
+  "@homeTaskToday": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNextUpToday": "NEXT UP · TODAY",
+  "homeNextUpTomorrow": "NEXT UP · TOMORROW",
+  "homeNextUpInDays": "{days, plural, =1{NEXT UP · IN 1 DAY} other{NEXT UP · IN {days} DAYS}}",
+  "@homeNextUpInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeBillDueOn": "{title} is due {date}",
+  "@homeBillDueOn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeIsOnIt": "{name} is on it",
+  "@homeIsOnIt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeReviewBill": "Review bill",
+  "homeYourServices": "Your services",
+  "homeAllBills": "All bills",
+  "homeHousingShort": "Housing\ninstallments",
+  "homeAddObligation": "Add an obligation",
+  "homeQuickAccess": "Quick access",
+  "homeFamilySpace": "Family Space",
+  "homeTodoList": "To-do List",
+  "homeSalary": "Salary\nDistribution",
+  "homeDontForget": "Don't forget",
+  "homePlannerLink": "Planner →",
+  "billsEyebrow": "{month} · DZD",
+  "@billsEyebrow": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "billsTitle": "All bills",
+  "billsFindBill": "Find a bill",
+  "billsSearchHint": "Enter service or bill name",
+  "billsFilterAll": "All",
+  "billsFilterUpcoming": "Upcoming",
+  "billsFilterPaid": "Paid",
+  "billsFilterOverdue": "Overdue",
+  "billsNoneYet": "No bills here yet.",
+  "billsNoMatch": "No bills match \"{query}\"",
+  "@billsNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "billsUtilities": "Utilities",
+  "billsHomeObligations": "Home obligations",
+  "billsStatusDisclaimer": "Payment status reflects records added by your household, not provider confirmation.",
+  "billsMonthTotal": "{count, plural, =1{{month} total · 1 bill} other{{month} total · {count} bills}}",
+  "@billsMonthTotal": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billsUnpaidCount": "Unpaid · {count}",
+  "@billsUnpaidCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billsPaidCount": "Paid · {count}",
+  "@billsPaidCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billsAddBill": "Add Bill",
+  "addBillEyebrow": "CONFIGURE SERVICE · 2 OF 2",
+  "addBillTitle": "Add {service} bill",
+  "@addBillTitle": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "addBillVariableUnpaid": "Variable amount · unpaid",
+  "addBillFixedUnpaid": "Fixed amount · unpaid",
+  "addBillDueResponsible": "Due {date} · {name} is responsible",
+  "@addBillDueResponsible": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addBillThisBillCaption": "DZD · this bill",
+  "addBillName": "Bill name",
+  "addBillProvider": "Provider · optional",
+  "addBillReference": "Account / reference · optional",
+  "addBillExpected": "Expected · DZD",
+  "addBillThisBill": "This bill · DZD",
+  "addBillAmount": "Amount · DZD",
+  "addBillRecurrence": "Recurrence",
+  "addBillDueDate": "Due date",
+  "addBillReminder": "Reminder",
+  "addBillDefaultReminder": "2 days before · 9:00 AM",
+  "addBillResponsible": "Responsible member",
+  "addBillNotes": "Notes · optional",
+  "addBillVariableHelp": "Utilities can change each month. Expected is a planning estimate; the actual amount is used for this bill. Enter the next bill's amount when it arrives.",
+  "addBillFixedHelp": "Fixed obligations repeat with the same amount. You can edit it later if it changes.",
+  "addBillRecordTitle": "Your record, not a provider payment",
+  "addBillRecordBody": "Save this bill to your household. You can record an external payment later. No money moves through Darna.",
+  "addBillSave": "Save Bill",
+  "billDetailsCurrentBill": "Current bill",
+  "billDetailsDue": "Due {date}",
+  "@billDetailsDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsRecurrenceDay": "{recurrence} · day {day}",
+  "@billDetailsRecurrenceDay": {
+    "placeholders": {
+      "recurrence": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "billDetailsReviewAlert": "Review bill alert",
+  "billDetailsUnpaidUpcoming": "Unpaid · upcoming",
+  "billDetailsUnpaidOverdue": "Unpaid · overdue",
+  "billDetailsProvider": "Provider",
+  "billDetailsReference": "Reference",
+  "billDetailsRecurrence": "Recurrence",
+  "billDetailsInstallments": "Installments",
+  "billDetailsInstallmentsRecorded": "{paid} of {total} installments recorded",
+  "@billDetailsInstallmentsRecorded": {
+    "placeholders": {
+      "paid": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "billDetailsNotes": "Notes",
+  "billDetailsHistory": "Recent bill history",
+  "billDetailsShowLess": "Show less",
+  "billDetailsViewHistory": "View history",
+  "billDetailsNoPayments": "No payments recorded yet.",
+  "billDetailsHistoryRow": "{date} · Paid · {name}",
+  "@billDetailsHistoryRow": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsAverage": "3-month average",
+  "billDetailsNextOccurrence": "Next occurrence · {date}",
+  "@billDetailsNextOccurrence": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsExpectedAround": "Expected around {amount}. Enter the actual amount when the bill arrives.",
+  "@billDetailsExpectedAround": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsSameAmount": "Same amount: {amount}.",
+  "@billDetailsSameAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsWorthALook": "Worth a look",
+  "billDetailsHigherThanUsual": "{amount} higher than your usual bill",
+  "@billDetailsHigherThanUsual": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsComparedWithAverage": "+{percent}% compared with your {average} average. A change in usage or rates may explain it.",
+  "@billDetailsComparedWithAverage": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsWhoTakesCare": "Who's taking care of it?",
+  "billDetailsAssign": "Assign",
+  "billDetailsResponsibleDue": "Responsible · due {date}",
+  "@billDetailsResponsibleDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsReminderOn": "Reminder is on",
+  "billDetailsReminderWhen": "{date} · 9:00 AM · Edit reminder",
+  "@billDetailsReminderWhen": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billDetailsRecordingNotPaying": "Recording is not paying",
+  "billDetailsRecordingBody": "Recording a payment does not pay the provider. Pay externally first, then add your payment record here.",
+  "billDetailsEditBill": "Edit Bill",
+  "billDetailsMarkAsPaid": "Mark as Paid",
+  "paymentRecorded": "Payment recorded",
+  "settingsEyebrow": "SETTINGS",
+  "settingsTitle": "Make yourself at home",
+  "settingsNudge": "A gentle nudge",
+  "settingsBillReminders": "Bill reminders",
+  "settingsBillRemindersSub": "On · 2 days before, 9:00 AM",
+  "settingsFamilyAssignments": "Family assignments",
+  "settingsFamilyAssignmentsSub": "When a responsibility is shared",
+  "settingsTasksEvents": "Tasks & events",
+  "settingsTasksEventsSub": "At the time you choose",
+  "settingsWeeklySummary": "Weekly household summary",
+  "settingsWeeklySummarySub": "A quiet Sunday overview",
+  "settingsReminderTime": "Default reminder time",
+  "settingsReminderTimeSub": "9:00 AM · Africa/Algiers",
+  "settingsPreferences": "Your preferences",
+  "settingsCurrency": "Currency & region",
+  "settingsCurrencySub": "DZD · Algeria",
+  "settingsLanguage": "Language",
+  "settingsLanguagePhone": "Phone language",
+  "settingsChooseLanguage": "Choose a language",
+  "settingsPrivacyAccount": "Privacy & account",
+  "settingsPrivacyData": "Privacy & data",
+  "settingsPrivacyDataSub": "Your records, your control",
+  "settingsSecurity": "Account security",
+  "settingsSecuritySub": "Password and sign-in help",
+  "settingsHelp": "Help & support",
+  "settingsHelpSub": "Guides, contact and feedback",
+  "settingsTerms": "Terms of Use",
+  "settingsTermsSub": "How Darna works",
+  "settingsLogOut": "Log Out",
+  "settingsFooter": "Darna v1.0 · User-entered, household-shared.",
+  "messageBillUpdated": "Bill updated",
+  "messageResponsibilityAssigned": "Responsibility assigned",
+  "messageSalaryComingSoon": "Salary planning is coming after the MVP.",
+  "messageHelpComingSoon": "Help & support is coming after the MVP.",
+  "messageProfileSaved": "Profile saved",
+  "logOutTitle": "Log out of Darna?",
+  "logOutBody": "Your household records are saved. You can log back in any time.",
+  "logOutStay": "Stay in Darna",
+  "categoryTask": "Task",
+  "categoryEvent": "Event",
+  "categoryPurchase": "Purchase",
+  "categoryBill": "Bill",
+  "roleOwner": "Household owner",
+  "roleAdmin": "Admin",
+  "roleMember": "Member",
+  "commonUpcoming": "Upcoming",
+  "commonCompleted": "Completed",
+  "commonSave": "Save",
+  "commonCancel": "Cancel",
+  "commonEmail": "Email",
+  "commonPhone": "Phone",
+  "commonYou": "You",
+  "commonPaid": "Paid",
+  "commonUnpaid": "Unpaid",
+  "commonOpen": "Open",
+  "commonDone": "Done",
+  "commonType": "Type",
+  "commonDate": "Date",
+  "commonNotes": "Notes",
+  "commonAssignee": "Assignee",
+  "commonDue": "Due",
+  "commonResponsible": "Responsible",
+  "commonRepeats": "Repeats",
+  "commonBillCount": "{count, plural, =1{1 bill} other{{count} bills}}",
+  "@commonBillCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonTaskCount": "{count, plural, =1{1 task} other{{count} tasks}}",
+  "@commonTaskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "validationTaskTitle": "Give the task a title.",
+  "validationName": "Enter their name.",
+  "validationYourName": "Enter your name.",
+  "validationAlreadyMember": "This person is already in the household.",
+  "validationEmailTaken": "This email belongs to another member.",
+  "chooseEyebrow": "ADD AN OBLIGATION · 1 OF 2",
+  "chooseTitle": "What are we adding?",
+  "chooseSubtitle": "Choose a service. We'll keep only the details that matter for it.",
+  "chooseVariable": "Variable amount · recurring or one-off",
+  "chooseFixedRecurring": "Fixed amount · recurring",
+  "chooseFixedPlan": "Fixed amount · payment plan",
+  "chooseMadeFor": "Made for your household",
+  "chooseMadeForBody": "Adding a service creates a tracking record only. No account connection or payment is required.",
+  "billCreatedEyebrow": "BILL SAVED",
+  "billCreatedTitle": "One less thing to remember",
+  "billCreatedOnList": "{title} is on the list.",
+  "@billCreatedOnList": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "billCreatedHouseholdSees": "Your household can see the bill and who's taking care of it.",
+  "billCreatedSavedTo": "Saved to {month}",
+  "@billCreatedSavedTo": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "billCreatedSummary": "{bills} · {total} total. {paid} recorded as paid; {remaining} remains unpaid.",
+  "@billCreatedSummary": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "billCreatedViewDetails": "View Bill Details",
+  "billCreatedBackToAll": "Back to All Bills",
+  "editBillEyebrow": "EDIT BILL · {month}",
+  "@editBillEyebrow": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "editBillTitle": "Edit {service} bill",
+  "@editBillTitle": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "editBillDue": "Due {date}",
+  "@editBillDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "editBillDueAverage": "Due {date} · recent average {average}",
+  "@editBillDueAverage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "editBillMonthPaid": "{month} · paid",
+  "@editBillMonthPaid": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "editBillVariableAmount": "{service} · variable amount",
+  "@editBillVariableAmount": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "editBillFixedAmount": "{service} · fixed amount",
+  "@editBillFixedAmount": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "editBillFootnote": "Changes update this household record only. Back keeps the existing bill unchanged.",
+  "editBillSave": "Save changes",
+  "payFootnote": "Confirmation returns to Bill Details with this paid record.",
+  "payTitle": "Record a payment",
+  "payTheProvider": "the provider",
+  "payAlreadyPaid": "Already paid outside Darna?",
+  "payTrackingOnly": "This only updates your household's tracking record. Darna will not send money or pay {provider}.",
+  "@payTrackingOnly": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "payAmountPaid": "Amount paid externally · DZD",
+  "payProviderReference": "Provider reference",
+  "payDate": "Payment date",
+  "payRecordedBy": "Recorded by",
+  "payNote": "Note / external receipt · optional",
+  "payNoteHint": "e.g. Paid at the post office",
+  "payAfterConfirm": "After you confirm",
+  "payBillPaidRecorded": "{title} · Paid · recorded",
+  "@payBillPaidRecorded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "payMonthPaid": "{month} paid · {count} of {total}",
+  "@payMonthPaid": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "payMonthUnpaid": "{month} unpaid · {count} of {total}",
+  "@payMonthUnpaid": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "payReminderStops": "This bill's reminder will stop. The payment is saved to its history.",
+  "payConfirm": "Confirm payment record",
+  "dashTitle": "The bigger picture",
+  "dashRemaining": "Remaining to record this month",
+  "dashPaidBills": "Paid · {bills}",
+  "@dashPaidBills": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      }
+    }
+  },
+  "dashUnpaidBills": "Unpaid · {bills}",
+  "@dashUnpaidBills": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      }
+    }
+  },
+  "dashPercentPaid": "{percent}% of {total} recorded as paid",
+  "@dashPercentPaid": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "dashMonthlyPayments": "Monthly payments",
+  "dashRecordedSoFar": "Recorded so far this month",
+  "dashPaymentsRecorded": "Payments recorded · {count}",
+  "@dashPaymentsRecorded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashStillToRecord": "Still to record",
+  "dashInProgress": "¹ {month} is in progress, through {date}.  ·  Payments you recorded, not bank transactions.",
+  "@dashInProgress": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dashInstallmentNote": "{paid} of {total} payments recorded · {left} to go.",
+  "@dashInstallmentNote": {
+    "placeholders": {
+      "paid": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "dashNextDate": " Next: {date}.",
+  "@dashNextDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dashHomeStep": "A home, one step at a time",
+  "dashPaidToward": "Paid toward {total}",
+  "@dashPaidToward": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "dashRemainingShort": "Remaining",
+  "dashNextDue": "Next due dates",
+  "dashAllPaid": "Every bill this month is recorded as paid.",
+  "dashViewDetails": "View financial details",
+  "finIntro": "One clear view of what's planned, due and already recorded.",
+  "finTitle": "Financial details",
+  "finSalary": "Salary Distribution",
+  "finPlan": "Your monthly plan",
+  "finPreview": "Preview · after MVP",
+  "finIncome": "Income · user-entered",
+  "finAllocated": "Allocated budget",
+  "finUnallocated": "Unallocated",
+  "finAllocatedOf": "{allocated} allocated of {income}",
+  "@finAllocatedOf": {
+    "placeholders": {
+      "allocated": {
+        "type": "String"
+      },
+      "income": {
+        "type": "String"
+      }
+    }
+  },
+  "finObligations": "{month} obligations",
+  "@finObligations": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "finUtilities": "Utilities · {bills}",
+  "@finUtilities": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      }
+    }
+  },
+  "finRent": "Rent · {bills}",
+  "@finRent": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      }
+    }
+  },
+  "finHousing": "{count, plural, =1{Housing · 1 installment} other{Housing · {count} installments}}",
+  "@finHousing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "finTotal": "Total · {bills}",
+  "@finTotal": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      }
+    }
+  },
+  "finPaidOf": "Paid · {count} of {total}",
+  "@finPaidOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "finUnpaidOf": "Unpaid · {count} of {total}",
+  "@finUnpaidOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "finViewAll": "View All Bills",
+  "finThrough": "Through {date}",
+  "@finThrough": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "finSpending": "Recorded spending",
+  "finNoPayments": "No payments recorded yet this month",
+  "finPaidOn": "{title} · paid {date}",
+  "@finPaidOn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "finTotalThrough": "Total through {date}",
+  "@finTotalThrough": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "finPlannedNotSpent": "Planned isn't the same as spent",
+  "finPlannedBody": "Budgets are your own allocations. Spending includes only payments you record; upcoming bills are not counted as spent.",
+  "assignWhoCanHelp": "Who can help?",
+  "assignWhatNeedsHand": "What needs a hand?",
+  "assignWorkload": "{bills} upcoming · {tasks}",
+  "@assignWorkload": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      },
+      "tasks": {
+        "type": "String"
+      }
+    }
+  },
+  "assignYouWorkload": "You · {load}",
+  "@assignYouWorkload": {
+    "placeholders": {
+      "load": {
+        "type": "String"
+      }
+    }
+  },
+  "assignAllPaid": "Every bill is already recorded as paid.",
+  "assignChooseBill": "Choose bill",
+  "assignWillSee": "{name} will see the assignment",
+  "@assignWillSee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assignAlreadyResponsible": "{name} is already responsible for {bill}.",
+  "@assignAlreadyResponsible": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "bill": {
+        "type": "String"
+      }
+    }
+  },
+  "assignMoves": "{bill} moves from {from} to {to}. The bill amount and due date stay the same. This does not make a payment.",
+  "@assignMoves": {
+    "placeholders": {
+      "bill": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "assignWhatToBuy": "What to buy",
+  "assignHintPurchase": "e.g. Bread and milk",
+  "assignHintTask": "e.g. Call the plumber",
+  "assignDeadline": "Deadline",
+  "assignNote": "Note · optional",
+  "assignPurchaseAppears": "The purchase appears in their to-do list. Nothing moves money.",
+  "assignTaskAppears": "The task appears in their to-do list. Nothing moves money.",
+  "assignTitle": "Share a responsibility",
+  "assignSubtitle": "A small handoff can make everyone's day lighter.",
+  "assignAssigningTo": "Assigning to {name}",
+  "@assignAssigningTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assignConfirm": "Confirm assignment",
+  "memberSummary": "{bills} · {pending}",
+  "@memberSummary": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      },
+      "pending": {
+        "type": "String"
+      }
+    }
+  },
+  "memberPendingTasks": "{count, plural, =1{1 pending task} other{{count} pending tasks}}",
+  "@memberPendingTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memberPending": "Pending",
+  "memberNothingPending": "Nothing pending for {name}.",
+  "@memberNothingPending": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberNoCompleted": "No completed tasks yet.",
+  "memberYourShare": "Your share of the household.",
+  "memberThanks": "Thanks for your help, {name}.",
+  "@memberThanks": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberNext": "Next: {date}",
+  "@memberNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memberAssignedBills": "Assigned bills",
+  "memberNoBills": "No bills assigned to {name} yet.",
+  "@memberNoBills": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberStillToRecord": "{count} still to record",
+  "@memberStillToRecord": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memberCompletedOn": "Completed {date}",
+  "@memberCompletedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memberLinkedPurchases": "Linked purchases",
+  "memberNoPurchases": "No purchases assigned to {name} yet. You can share a shopping responsibility from Family Space.",
+  "@memberNoPurchases": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberAssignAnother": "Assign another responsibility",
+  "familyMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "@familyMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyPendingCount": " · {count} pending",
+  "@familyPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyEyebrow": "FAMILY SPACE",
+  "familyTagline": "A shared home. A little teamwork.",
+  "familyInviteButton": "+ Invite",
+  "familyAllRecorded": "Every bill this month is recorded. Nice teamwork.",
+  "familyCouldSomeoneHelp": "{title} is due {date}. Could someone help {name} with it this week?",
+  "@familyCouldSomeoneHelp": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familyThisWeek": "This week, together",
+  "familyBillsToRecord": "Bills to record",
+  "familyOpenTasks": "Open tasks",
+  "familyThisWeekFooter": "this week",
+  "familyAssign": "Assign responsibility",
+  "familyMembers": "Members",
+  "familyInvite": "Invite",
+  "familyInvitationPending": "Invitation pending · {code}",
+  "@familyInvitationPending": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "familyWhoTakesCare": "Who's taking care of what?",
+  "familyAllPaid": "Every bill is recorded as paid.",
+  "familyPaidLine": "{title} · {amount} · {name} · paid record added {date}",
+  "@familyPaidLine": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "familyLittleThings": "Little things, shared",
+  "familyNothingOpen": "Nothing open. Enjoy the calm.",
+  "familyWhenToday": "Today · {date}",
+  "@familyWhenToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "familyWhenTomorrow": "Tomorrow · {date}",
+  "@familyWhenTomorrow": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "familyWhenOverdue": "Overdue · {date}",
+  "@familyWhenOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteIntro": "Invite someone you trust to see shared bills, plans and household responsibilities.",
+  "inviteName": "Member's name",
+  "inviteSend": "Send Invitation",
+  "inviteBackToFamily": "Back to Family Space",
+  "inviteTo": "Invite to {household}",
+  "@inviteTo": {
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteTitle": "Home is better shared",
+  "inviteRole": "Role",
+  "inviteRoleMember": "Household member",
+  "inviteRoleAdmin": "Admin · can manage members",
+  "inviteWhatTheySee": "What they can see",
+  "inviteWhatTheySeeBody": "Members can view shared household records, add tasks and record external payments. No banking information is connected.",
+  "inviteSent": "Invitation sent",
+  "invitePendingAcceptance": "Pending acceptance",
+  "inviteShareCode": "Share this code: {code}",
+  "@inviteShareCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "invitePlaceAtHome": "A place at home for {name}.",
+  "@invitePlaceAtHome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteSentBody": "Invitation sent to {email}. They join with the code above and appear in Family Space once they accept. The code works once.",
+  "@inviteSentBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteStatus": "Invitation status",
+  "calBillBadge": "BILL",
+  "calPaidBadge": "PAID",
+  "calBillDue": "{title} due",
+  "@calBillDue": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "calBillPaid": "{title} paid",
+  "@calBillPaid": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "calEyebrow": "HOUSEHOLD PLANNER",
+  "calTitle": "Room for everything",
+  "calWeekdays": "M,T,W,T,F,S,S",
+  "calLegendToday": "Outlined: today, {date}",
+  "@calLegendToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calLegendDot": "Dot: activity",
+  "calTodaySuffix": " · Today",
+  "calNothingPlanned": "Nothing planned for {date}.",
+  "@calNothingPlanned": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calComingUp": "Coming up",
+  "calNothingElse": "Nothing else coming up. Enjoy the calm.",
+  "calAddEvent": "Add Event",
+  "createEyebrow": "{household} · PLANNER",
+  "@createEyebrow": {
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "createTitle": "Create task",
+  "createFieldTitle": "Task · event title",
+  "createHint": "e.g. Check meter reading",
+  "createNotes": "Notes · optional",
+  "createInfoTitle": "Household task, not a provider payment",
+  "createInfoBody": "Save the task to your household plan. Nothing moves money.",
+  "createButton": "Create Task",
+  "taskCreatedEyebrow": "TASK SAVED",
+  "taskCreatedTitle": "Your household planner is one step closer",
+  "taskCreatedOnList": "Household {category}, on the list.",
+  "@taskCreatedOnList": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "taskCreatedHouseholdSees": "The household can see what's coming up next.",
+  "taskCreatedKind": "Household {category}",
+  "@taskCreatedKind": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "taskCreatedSavedTo": "Saved to {month}",
+  "@taskCreatedSavedTo": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "taskCreatedPlanKnows": "Your household plan now knows about this task.",
+  "taskCreatedViewPlanner": "View in Planner",
+  "taskCreatedBack": "Back to To-do List",
+  "todoEveryone": "Everyone",
+  "todoMine": "Mine",
+  "todoCount": "{count, plural, =0{All done. Enjoy the calm.} =1{1 thing to do. Many hands to help.} other{{count} things to do. Many hands to help.}}",
+  "@todoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todoCompletedLine": "Completed {date} · {name}",
+  "@todoCompletedLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todoTodayLine": "Today · {kind} · {name}",
+  "@todoTodayLine": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todoOverdueLine": "Overdue · {date} · {kind} · {name}",
+  "@todoOverdueLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todoTodayTitle": "Today · {date}",
+  "@todoTodayTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "todoEyebrow": "HOUSEHOLD TO-DO LIST",
+  "todoTitle": "The little things",
+  "todoWins": "Small wins count.",
+  "todoNoneCompleted": "No tasks completed yet this month. The first one feels great.",
+  "todoCompletedThisMonth": "{count, plural, =1{1 household task completed this month. Thanks for keeping things moving.} other{{count} household tasks completed this month. Thanks for keeping things moving.}}",
+  "@todoCompletedThisMonth": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todoAddTask": "Add Task",
+  "profileTagline": "Darna · Your home, better managed.",
+  "profileEyebrow": "PROFILE",
+  "profileTitle": "Your corner of home",
+  "profileNotAdded": "Not added",
+  "profileEditButton": "Edit Profile",
+  "profileEditTitle": "Edit profile",
+  "profilePhoneOptional": "Phone · optional",
+  "profileAnd": "{first} and {last}",
+  "@profileAnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePeople": "{count, plural, =1{{who} · 1 person sharing the everyday.} other{{who} · {count} people sharing the everyday.}}",
+  "@profilePeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "profileOpenFamily": "Open Family Space",
+  "profileMakeYours": "Make Darna yours",
+  "profileSettings": "Settings",
+  "profileSettingsSub": "Reminders, currency, language and account",
+  "profileHelpSub": "A little guidance when you need it",
+  "anomalyKicker": "POTENTIAL CHANGE · ELECTRICITY",
+  "anomalyTitle": "A bill worth a look",
+  "anomalyInvestigateTitle": "Investigating the spike",
+  "anomalyDueLine": "{month} bill · due {date}",
+  "@anomalyDueLine": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "anomalyHigherTitle": "Higher than your recent average",
+  "anomalyHigherBody": "This is a gentle heads-up, not a confirmed error. There may be a perfectly ordinary reason.",
+  "anomalyHomeElectricity": "Home electricity",
+  "anomalyUsualAvg": "Usual avg",
+  "anomalyRecentAverage": "Recent average · {range}",
+  "@anomalyRecentAverage": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "anomalyBasedOn": "Based on 3 manually entered bills: {bills}.",
+  "@anomalyBasedOn": {
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      }
+    }
+  },
+  "anomalyExplainTitle": "What might explain it?",
+  "anomalyExplainBody": "More cooling, a longer billing period or a rate change can increase a bill. Check your entry and provider statement before deciding.",
+  "anomalyReviewBill": "Review Bill",
+  "anomalyBackToAlert": "Back to Alert",
+  "anomalyMarkExpected": "Mark as Expected",
+  "anomalyInvestigate": "Investigate",
+  "anomalyMarkExpectedNote": "Mark as Expected dismisses this {month} alert only. It doesn't change the amount or record a payment.",
+  "@anomalyMarkExpectedNote": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "anomalyInvestigateNote": "More context helps. The household can discuss usage, cooling habits or billing period changes.",
+  "salaryTitle": "Give your income a plan",
+  "salaryIncomeLabel": "Monthly household income",
+  "salaryIncomeSource": "Entered by you · Edit income",
+  "salaryRemaining": "Remaining unallocated",
+  "salaryAllocatedPercent": "{percent}% allocated",
+  "@salaryAllocatedPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "salaryFlexibleNote": "Keep this flexible — every dinar doesn't need a job yet.",
+  "salaryAllocatedTotal": "{amount} allocated",
+  "@salaryAllocatedTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "salaryIncomeTotal": "{amount} income",
+  "@salaryIncomeTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "salaryUtilities": "Utilities",
+  "salaryUtilitiesSub": "Electricity, water & gas",
+  "salaryRentSub": "Monthly rental home",
+  "salaryHousingSub": "Family home payment plan",
+  "salaryGroceries": "Groceries",
+  "salaryGroceriesSub": "Household shopping budget",
+  "salaryOther": "Other",
+  "salaryOtherSub": "Everyday flexibility",
+  "salaryYourAllocations": "Your allocations",
+  "salaryEditAll": "Edit all",
+  "salaryRulesTitle": "Your money, your rules",
+  "salaryRulesBody": "Amounts are user-controlled, not fixed percentages. This plan does not move money, connect a bank or automatically pay bills.",
+  "salaryEditAllocation": "Edit allocation"
+}

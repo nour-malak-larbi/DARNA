@@ -4,6 +4,7 @@ import 'package:darna_app/core/config/clock.dart';
 import 'package:darna_app/core/constants/service_type.dart';
 import 'package:darna_app/core/database/seed_data.dart';
 import 'package:darna_app/core/theme/darna_theme.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/features/auth/logic/auth_cubit.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/bills/data/models/payment.dart';
@@ -16,6 +17,7 @@ import 'package:darna_app/features/profile/logic/settings_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 /// In-memory repositories plus their Cubits, for tests.
 ///
@@ -159,12 +161,29 @@ class TestHousehold {
   }
 }
 
+/// A MaterialApp with the app theme and translations, in [locale]
+/// (English by default).
+Widget testApp(Widget home, {Locale locale = const Locale('en')}) =>
+    MaterialApp(
+      theme: DarnaTheme.light,
+      locale: locale,
+      supportedLocales: supportedAppLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      // As in DarnaAppView: dates and amounts follow the language.
+      builder: (context, child) {
+        Intl.defaultLocale = Localizations.localeOf(context).languageCode;
+        return child!;
+      },
+      home: home,
+    );
+
 /// Pumps [home] with the household's Cubits above it, on a phone-sized
 /// screen, and returns the household.
 Future<TestHousehold> pumpWithStore(
   WidgetTester tester,
   Widget home, {
   TestHousehold? store,
+  Locale locale = const Locale('en'),
 }) async {
   final s = store ?? TestHousehold.seeded();
   await s.ready;
@@ -172,7 +191,7 @@ Future<TestHousehold> pumpWithStore(
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    s.wrap(MaterialApp(theme: DarnaTheme.light, home: home)),
+    s.wrap(testApp(home, locale: locale)),
   );
   await tester.pumpAndSettle();
   return s;

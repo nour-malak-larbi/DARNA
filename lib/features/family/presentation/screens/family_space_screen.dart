@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -125,8 +126,9 @@ class _HouseholdHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = familyState.activeMembers;
     final pending = familyState.pendingInviteCount;
-    final countLine = '${active.length} ${active.length == 1 ? 'member' : 'members'}'
-        '${pending > 0 ? ' · $pending pending' : ''}';
+    final l10n = context.l10n;
+    final countLine = l10n.familyMemberCount(active.length) +
+        (pending > 0 ? l10n.familyPendingCount(pending) : '');
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
@@ -163,8 +165,8 @@ class _HouseholdHeader extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'FAMILY SPACE',
+                          Text(
+                            l10n.familyEyebrow,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -215,8 +217,8 @@ class _HouseholdHeader extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'A shared home. A little teamwork.',
+                Text(
+                  l10n.familyTagline,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
@@ -248,8 +250,8 @@ class _HouseholdHeader extends StatelessWidget {
                               color: Colors.white.withValues(alpha: 0.2),
                             ),
                           ),
-                          child: const Text(
-                            '+ Invite',
+                          child: Text(
+                            l10n.familyInviteButton,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -273,9 +275,9 @@ class _HouseholdHeader extends StatelessWidget {
               ],
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
+          PositionedDirectional(
+            start: 0,
+            end: 0,
             bottom: 3,
             child: Container(
               height: 3,
@@ -334,14 +336,18 @@ class _WeeklyOverviewCard extends StatelessWidget {
         .where((t) => !t.isDone && !t.dueDate.isAfter(weekEnd))
         .length;
     final next = billsState.nextUpcomingBill;
-    final weekLabel = weekEnd.month == today.month
+    final l10n = context.l10n;
+    final english = Localizations.localeOf(context).languageCode == 'en';
+    final weekLabel = weekEnd.month == today.month && english
         ? '${formatShortDate(today).replaceAll(' 0', ' ')}–${weekEnd.day}'
         : '${formatShortDate(today)} – ${formatShortDate(weekEnd)}';
     final message = next == null
-        ? 'Every bill this month is recorded. Nice teamwork.'
-        : '${next.title} is due ${formatMonthDay(next.dueDate)}. '
-            'Could someone help ${familyState.memberById(next.responsibleId).firstName} '
-            'with it this week?';
+        ? l10n.familyAllRecorded
+        : l10n.familyCouldSomeoneHelp(
+            next.title,
+            formatMonthDay(next.dueDate),
+            familyState.memberById(next.responsibleId).firstName,
+          );
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -361,9 +367,9 @@ class _WeeklyOverviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'This week, together',
+                  l10n.familyThisWeek,
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -396,7 +402,7 @@ class _WeeklyOverviewCard extends StatelessWidget {
               Expanded(
                 child: _StatTile(
                   value: '${summary.unpaidCount}',
-                  label: 'Bills to record',
+                  label: l10n.familyBillsToRecord,
                   footer: formatDzd(summary.remaining),
                   emphasizeFooter: true,
                 ),
@@ -405,8 +411,8 @@ class _WeeklyOverviewCard extends StatelessWidget {
               Expanded(
                 child: _StatTile(
                   value: '$openThisWeek',
-                  label: 'Open tasks',
-                  footer: 'this week',
+                  label: l10n.familyOpenTasks,
+                  footer: l10n.familyThisWeekFooter,
                 ),
               ),
             ],
@@ -450,13 +456,17 @@ class _WeeklyOverviewCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Assign responsibility',
+                  Flexible(
+                    child: Text(
+                    context.l10n.familyAssign,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: DarnaColors.ivory,
                     ),
+                  ),
                   ),
                 ],
               ),
@@ -605,7 +615,8 @@ class _MembersSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionTitle('Members', action: 'Invite', onAction: onInvite),
+        _SectionTitle(context.l10n.familyMembers,
+            action: context.l10n.familyInvite, onAction: onInvite),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -645,8 +656,8 @@ class _MemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitle = member.isPending
-        ? 'Invitation pending · ${member.inviteCode}'
-        : member.roleLabel;
+        ? context.l10n.familyInvitationPending(member.inviteCode ?? '')
+        : context.l10n.role(member.role);
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -703,10 +714,10 @@ class _MemberRow extends StatelessWidget {
               ),
             ),
             if (isMe)
-              const Padding(
-                padding: EdgeInsets.only(left: 8),
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: 8),
                 child: Text(
-                  'You',
+                  context.l10n.commonYou,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -749,8 +760,8 @@ class _SharedBillsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionTitle(
-          "Who's taking care of what?",
-          action: 'All bills',
+          context.l10n.familyWhoTakesCare,
+          action: context.l10n.homeAllBills,
           onAction: onAllBills,
         ),
         const SizedBox(height: 8),
@@ -761,10 +772,10 @@ class _SharedBillsSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (unpaid.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    'Every bill is recorded as paid.',
+                    context.l10n.familyAllPaid,
                     style: TextStyle(
                       fontSize: 13,
                       color: DarnaColors.textSecondary,
@@ -784,7 +795,7 @@ class _SharedBillsSection extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    _paidLine(bill),
+                    _paidLine(context, bill),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
@@ -800,13 +811,16 @@ class _SharedBillsSection extends StatelessWidget {
     );
   }
 
-  String _paidLine(Bill bill) {
+  String _paidLine(BuildContext context, Bill bill) {
     final payment = billsState
         .paymentsFor(bill.id)
         .firstWhere((p) => p.forDueDate == bill.dueDate);
-    return '${bill.title} · ${formatDzd(payment.amount)} · '
-        '${familyState.memberById(payment.paidById).firstName} · '
-        'paid record added ${formatShortDate(payment.paidOn)}';
+    return context.l10n.familyPaidLine(
+      bill.title,
+      formatDzd(payment.amount),
+      familyState.memberById(payment.paidById).firstName,
+      formatShortDate(payment.paidOn),
+    );
   }
 }
 
@@ -898,7 +912,9 @@ class _BillRow extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          overdue ? 'Overdue' : 'Upcoming',
+                          overdue
+                              ? context.l10n.statusOverdue
+                              : context.l10n.statusUpcoming,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -938,13 +954,13 @@ class _SharedTasksSection extends StatelessWidget {
   final FamilyState familyState;
   final VoidCallback? onTodoList;
 
-  String _when(HouseholdTask task) {
+  String _when(BuildContext context, HouseholdTask task) {
     final days = task.dueDate.difference(billsState.today).inDays;
     final date = formatShortDate(task.dueDate);
     return switch (days) {
-      0 => 'Today · $date',
-      1 => 'Tomorrow · $date',
-      < 0 => 'Overdue · $date',
+      0 => context.l10n.familyWhenToday(date),
+      1 => context.l10n.familyWhenTomorrow(date),
+      < 0 => context.l10n.familyWhenOverdue(date),
       _ => date,
     };
   }
@@ -956,21 +972,21 @@ class _SharedTasksSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionTitle(
-          'Little things, shared',
-          action: 'To-do List',
+          context.l10n.familyLittleThings,
+          action: context.l10n.homeTodoList,
           onAction: onTodoList,
         ),
         const SizedBox(height: 8),
         if (open.isEmpty)
-          const Text(
-            'Nothing open. Enjoy the calm.',
+          Text(
+            context.l10n.familyNothingOpen,
             style: TextStyle(fontSize: 13, color: DarnaColors.textSecondary),
           ),
         for (final task in open)
           DarnaTaskRow(
             title: task.title,
             subtitle:
-                '${_when(task)} · ${familyState.memberById(task.assigneeId).firstName}',
+                '${_when(context, task)} · ${familyState.memberById(task.assigneeId).firstName}',
             isCompleted: task.isDone,
             assigneeAvatarAsset: familyState.memberById(task.assigneeId).avatarAsset,
             assigneeName: familyState.memberById(task.assigneeId).firstName,

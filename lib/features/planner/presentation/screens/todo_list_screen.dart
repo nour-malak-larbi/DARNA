@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -27,29 +28,25 @@ class TodoListScreen extends StatefulWidget {
 }
 
 class _TodoListScreenState extends State<TodoListScreen> {
-  static const List<String> _filters = ['Everyone', 'Mine'];
   int _selectedFilter = 0;
 
   DarnaNavTab _tab = DarnaNavTab.planner;
 
-  String _countLine(int open) => switch (open) {
-        0 => 'All done. Enjoy the calm.',
-        1 => '1 thing to do. Many hands to help.',
-        _ => '$open things to do. Many hands to help.',
-      };
+  String _countLine(int open) => context.l10n.todoCount(open);
 
   _TaskData _rowFor(BillsState billsState, FamilyState familyState, HouseholdTask task) {
     final assignee = familyState.memberById(task.assigneeId);
-    final kind = task.category.toLowerCase();
+    final l10n = context.l10n;
+    final kind = l10n.category(task.category).toLowerCase();
     final String subtitle;
     if (task.isDone) {
-      subtitle =
-          'Completed ${formatShortDate(task.completedOn ?? task.dueDate)} · ${assignee.firstName}';
+      subtitle = l10n.todoCompletedLine(
+          formatShortDate(task.completedOn ?? task.dueDate), assignee.firstName);
     } else if (task.dueDate == billsState.today) {
-      subtitle = 'Today · $kind · ${assignee.firstName}';
+      subtitle = l10n.todoTodayLine(kind, assignee.firstName);
     } else if (task.dueDate.isBefore(billsState.today)) {
-      subtitle =
-          'Overdue · ${formatShortDate(task.dueDate)} · $kind · ${assignee.firstName}';
+      subtitle = l10n.todoOverdueLine(
+          formatShortDate(task.dueDate), kind, assignee.firstName);
     } else {
       subtitle =
           '${formatShortDate(task.dueDate)} · $kind · ${assignee.firstName}';
@@ -122,14 +119,15 @@ class _TodoListScreenState extends State<TodoListScreen> {
                       const SizedBox(height: 4),
                       if (today.isNotEmpty)
                         _buildSection(
-                          title: 'Today · ${formatMonthDay(billsState.today)}',
+                          title: context.l10n.todoTodayTitle(formatMonthDay(billsState.today)),
                           tasks: today,
                         ),
                       if (upcoming.isNotEmpty)
-                        _buildSection(title: 'Upcoming', tasks: upcoming),
+                        _buildSection(
+                            title: context.l10n.commonUpcoming, tasks: upcoming),
                       if (completed.isNotEmpty)
                         _buildSection(
-                          title: 'Completed',
+                          title: context.l10n.commonCompleted,
                           tasks: completed,
                         ),
                       const SizedBox(height: 4),
@@ -164,9 +162,9 @@ class _TodoListScreenState extends State<TodoListScreen> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
-                    'HOUSEHOLD TO-DO LIST',
+                    context.l10n.todoEyebrow,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
@@ -177,7 +175,7 @@ class _TodoListScreenState extends State<TodoListScreen> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'The little things',
+                    context.l10n.todoTitle,
                     style: TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.w700,
@@ -196,8 +194,8 @@ class _TodoListScreenState extends State<TodoListScreen> {
             ),
           ],
         ),
-        Positioned(
-          right: 0,
+        PositionedDirectional(
+          end: 0,
           top: 8,
           child: Image.asset(
             'assets/images/todo_list/artwork_gentle_reminder.png',
@@ -211,15 +209,17 @@ class _TodoListScreenState extends State<TodoListScreen> {
   }
 
   Widget _buildFilterTabs() {
+    final filters = [context.l10n.todoEveryone, context.l10n.todoMine];
     return Row(
-      children: List.generate(_filters.length, (index) {
+      children: List.generate(filters.length, (index) {
         final selected = index == _selectedFilter;
         return Expanded(
           child: GestureDetector(
             onTap: () => setState(() => _selectedFilter = index),
             child: Container(
               height: 38,
-              margin: EdgeInsets.only(right: index == _filters.length - 1 ? 0 : 8),
+              margin: EdgeInsetsDirectional.only(
+                  end: index == filters.length - 1 ? 0 : 8),
               decoration: BoxDecoration(
                 color: selected ? const Color(0xFF0F4D46) : Colors.white,
                 borderRadius: BorderRadius.circular(10),
@@ -239,7 +239,7 @@ class _TodoListScreenState extends State<TodoListScreen> {
               ),
               alignment: Alignment.center,
               child: Text(
-                _filters[index],
+                filters[index],
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
@@ -318,9 +318,9 @@ class _TodoListScreenState extends State<TodoListScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Small wins count.',
+                  context.l10n.todoWins,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -334,10 +334,8 @@ class _TodoListScreenState extends State<TodoListScreen> {
           const SizedBox(height: 4),
           Text(
             completedThisMonth == 0
-                ? 'No tasks completed yet this month. The first one feels great.'
-                : '$completedThisMonth household '
-                    '${completedThisMonth == 1 ? 'task' : 'tasks'} completed this month. '
-                    'Thanks for keeping things moving.',
+                ? context.l10n.todoNoneCompleted
+                : context.l10n.todoCompletedThisMonth(completedThisMonth),
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
@@ -382,8 +380,8 @@ class _TodoListScreenState extends State<TodoListScreen> {
               colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
             ),
             const SizedBox(width: 8),
-            const Text(
-              'Add Task',
+            Text(
+              context.l10n.todoAddTask,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,

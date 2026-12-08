@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
 /// Account recovery screen (`03 — Authentication / Forgot Password`).
@@ -35,7 +36,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void _submit() {
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      setState(() => _emailError = 'Enter a valid email address.');
+      setState(() => _emailError = context.l10n.validationEmail);
       return;
     }
     setState(() {
@@ -48,6 +49,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: DarnaColors.ivory,
       body: Column(
@@ -61,8 +63,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               clipBehavior: Clip.hardEdge,
               children: [
                 // Emerald recovery halo
-                Positioned(
-                  right: -42,
+                PositionedDirectional(
+                  end: -42,
                   top: 42,
                   width: 254,
                   height: 236,
@@ -72,8 +74,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                 ),
                 // Lavender corner bubble
-                Positioned(
-                  left: 219,
+                PositionedDirectional(
+                  start: 219,
                   top: 134,
                   width: 80,
                   height: 80,
@@ -83,8 +85,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                 ),
                 // 3D artwork
-                Positioned(
-                  right: -10,
+                PositionedDirectional(
+                  end: -10,
                   top: 0,
                   width: 260,
                   height: 260,
@@ -106,16 +108,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             GestureDetector(
                               onTap: widget.onBack,
                               child: Padding(
-                                padding: const EdgeInsets.only(right: 10),
-                                child: SvgPicture.asset(
+                                padding: const EdgeInsetsDirectional.only(end: 10),
+                                child: MirrorInRtl(child: SvgPicture.asset(
                                   'assets/icons/arrow_left_dark.svg',
                                   width: 22,
                                   height: 22,
-                                ),
+                                )),
                               ),
                             ),
                             Text(
-                              'ACCOUNT RECOVERY',
+                              l10n.forgotEyebrow,
                               style: Theme.of(context)
                                   .textTheme
                                   .labelSmall
@@ -131,7 +133,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         SizedBox(
                           width: 190,
                           child: Text(
-                            "Let's get you back in",
+                            l10n.forgotTitle,
                             style: Theme.of(context)
                                 .textTheme
                                 .headlineMedium
@@ -159,7 +161,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Enter your account email. We'll send instructions to reset your password.",
+                    l10n.forgotSubtitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontSize: 15,
                           color: const Color(0xFF4A5E52),
@@ -168,7 +170,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(height: 18),
                   DarnaTextField(
-                    label: 'Email address',
+                    label: l10n.forgotEmailLabel,
                     hintText: 'maya.hassan@example.com',
                     controller: _emailController,
                     errorText: _emailError,
@@ -176,7 +178,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(height: 18),
                   DarnaPrimaryButton(
-                    label: 'Send reset instructions',
+                    label: l10n.forgotSend,
                     onPressed: _submit,
                   ),
                   if (_sent) ...[
@@ -215,7 +217,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            'Check your inbox',
+                            l10n.forgotCheckInbox,
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
@@ -227,7 +229,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            "Reset instructions have been requested for $_submittedEmail. If there's an account, you'll receive an email shortly.",
+                            l10n.forgotRequestedFor(_submittedEmail),
                             style: Theme.of(context)
                                 .textTheme
                                 .bodyMedium
@@ -239,7 +241,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Open the secure reset link in your email to choose a new password, then return to Log In.',
+                            l10n.forgotOpenLink,
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
@@ -265,7 +267,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                           const SizedBox(height: 14),
                           DarnaPrimaryButton(
-                            label: 'Back to Log In',
+                            label: l10n.forgotBackToLogin,
                             onPressed: widget.onBackToLogin,
                           ),
                         ],
@@ -273,7 +275,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      'No email? Check your spam folder or resend instructions after 60 seconds.',
+                      l10n.forgotNoEmail,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontSize: 13,

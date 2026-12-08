@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
+import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
+
+// Demo figures for the June 2026 plan (static mock screen).
+final _planMonth = DateTime(2026, 6);
+const _income = 6500;
+const _allocated = 3500;
 
 /// Salary Distribution screen (`08 — Salary & Insights / 16 Salary Distribution`).
 class SalaryDistributionScreen extends StatelessWidget {
@@ -45,19 +52,19 @@ class SalaryDistributionScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildMonthlyIncomeCard(),
+                      _buildMonthlyIncomeCard(context),
                       const SizedBox(height: 12),
-                      _buildAllocationSummaryCard(),
+                      _buildAllocationSummaryCard(context),
                       const SizedBox(height: 12),
-                      _buildCategoriesSection(),
+                      _buildCategoriesSection(context),
                       const SizedBox(height: 12),
-                      _buildAlertCard(),
+                      _buildAlertCard(context),
                       const SizedBox(height: 80),
                     ],
                   ),
                 ),
               ),
-              _buildBottomCta(),
+              _buildBottomCta(context),
               DarnaBottomNavBar(
                 selectedTab: DarnaNavTab.home,
                 onTabSelected: (tab) => onTabSelected?.call(tab),
@@ -73,7 +80,7 @@ class SalaryDistributionScreen extends StatelessWidget {
   Widget _buildHeading(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(minHeight: 96),
-      padding: const EdgeInsets.only(left: 24, right: 16, top: 8, bottom: 4),
+      padding: const EdgeInsetsDirectional.only(start: 24, end: 16, top: 8, bottom: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -88,15 +95,15 @@ class SalaryDistributionScreen extends StatelessWidget {
                       key: const ValueKey('salary-back'),
                       onTap: onBack,
                       behavior: HitTestBehavior.opaque,
-                      child: SvgPicture.asset(
+                      child: MirrorInRtl(child: SvgPicture.asset(
                         'assets/icons/arrow_left_dark.svg',
                         width: 22,
                         height: 22,
-                      ),
+                      )),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'JUNE 2026 ·',
+                    Text(
+                      '${formatMonthYear(_planMonth).toUpperCase()} ·',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -108,8 +115,8 @@ class SalaryDistributionScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Give your income a plan',
+                Text(
+                  context.l10n.salaryTitle,
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
@@ -134,7 +141,7 @@ class SalaryDistributionScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMonthlyIncomeCard() {
+  Widget _buildMonthlyIncomeCard(BuildContext context) {
     return GestureDetector(
       onTap: onEditIncome,
       child: Container(
@@ -159,9 +166,9 @@ class SalaryDistributionScreen extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
-                    'Monthly household income',
+                    context.l10n.salaryIncomeLabel,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -171,7 +178,7 @@ class SalaryDistributionScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Entered by you · Edit income',
+                    context.l10n.salaryIncomeSource,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w400,
@@ -182,8 +189,8 @@ class SalaryDistributionScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const Text(
-              '6,500 DZD',
+            Text(
+              formatDzd(_income),
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
@@ -198,7 +205,7 @@ class SalaryDistributionScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAllocationSummaryCard() {
+  Widget _buildAllocationSummaryCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -222,8 +229,8 @@ class SalaryDistributionScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Remaining unallocated',
+          Text(
+            context.l10n.salaryRemaining,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
@@ -232,8 +239,8 @@ class SalaryDistributionScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
-            '3,000 DZD',
+          Text(
+            formatDzd(_income - _allocated),
             style: TextStyle(
               fontSize: 36,
               fontWeight: FontWeight.w700,
@@ -243,7 +250,7 @@ class SalaryDistributionScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          _buildProgressArea(),
+          _buildProgressArea(context),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -253,8 +260,8 @@ class SalaryDistributionScreen extends StatelessWidget {
                   color: Color(0xFF2E6F63),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  '54% allocated',
+                child: Text(
+                  context.l10n.salaryAllocatedPercent((_allocated * 100 / _income).round()),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -264,9 +271,9 @@ class SalaryDistributionScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Keep this flexible — every dollar doesn\'t need a job yet.',
+                  context.l10n.salaryFlexibleNote,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
@@ -282,7 +289,7 @@ class SalaryDistributionScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProgressArea() {
+  Widget _buildProgressArea(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -293,7 +300,7 @@ class SalaryDistributionScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(100),
           ),
           child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             widthFactor: 0.538,
             child: Container(
               decoration: const BoxDecoration(
@@ -306,13 +313,13 @@ class SalaryDistributionScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Wrap(
+        Wrap(
           alignment: WrapAlignment.spaceBetween,
           spacing: 12,
           runSpacing: 4,
           children: [
             Text(
-              '3,500 DZD allocated',
+              context.l10n.salaryAllocatedTotal(formatDzd(_allocated)),
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
@@ -321,7 +328,7 @@ class SalaryDistributionScreen extends StatelessWidget {
               ),
             ),
             Text(
-              '6,500 DZD income',
+              context.l10n.salaryIncomeTotal(formatDzd(_income)),
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
@@ -335,37 +342,37 @@ class SalaryDistributionScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoriesSection() {
-    const rows = [
+  Widget _buildCategoriesSection(BuildContext context) {
+    final rows = [
       _AllocationData(
         icon: 'assets/icons/zap.svg',
-        title: 'Utilities',
-        subtitle: 'Electricity, water & gas',
-        amount: '310 DZD',
+        title: context.l10n.salaryUtilities,
+        subtitle: context.l10n.salaryUtilitiesSub,
+        amount: formatDzd(310),
       ),
       _AllocationData(
         icon: 'assets/icons/key_round.svg',
-        title: 'Rent',
-        subtitle: 'Monthly rental home',
-        amount: '1,450 DZD',
+        title: context.l10n.serviceRent,
+        subtitle: context.l10n.salaryRentSub,
+        amount: formatDzd(1450),
       ),
       _AllocationData(
         icon: 'assets/icons/house.svg',
-        title: 'Housing installments',
-        subtitle: 'Family home payment plan',
-        amount: '850 DZD',
+        title: context.l10n.serviceHousingInstallments,
+        subtitle: context.l10n.salaryHousingSub,
+        amount: formatDzd(850),
       ),
       _AllocationData(
         icon: 'assets/icons/shopping_basket.svg',
-        title: 'Groceries',
-        subtitle: 'Household shopping budget',
-        amount: '650 DZD',
+        title: context.l10n.salaryGroceries,
+        subtitle: context.l10n.salaryGroceriesSub,
+        amount: formatDzd(650),
       ),
       _AllocationData(
         icon: 'assets/icons/ellipsis.svg',
-        title: 'Other',
-        subtitle: 'Everyday flexibility',
-        amount: '240 DZD',
+        title: context.l10n.salaryOther,
+        subtitle: context.l10n.salaryOtherSub,
+        amount: formatDzd(240),
       ),
     ];
 
@@ -374,9 +381,9 @@ class SalaryDistributionScreen extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Your allocations',
+                context.l10n.salaryYourAllocations,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -387,8 +394,8 @@ class SalaryDistributionScreen extends StatelessWidget {
             ),
             GestureDetector(
               onTap: onEditAll,
-              child: const Text(
-                'Edit all',
+              child: Text(
+                context.l10n.salaryEditAll,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
@@ -422,7 +429,7 @@ class SalaryDistributionScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAlertCard() {
+  Widget _buildAlertCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -443,9 +450,9 @@ class SalaryDistributionScreen extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
-                  'Your money, your rules',
+                  context.l10n.salaryRulesTitle,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -455,7 +462,7 @@ class SalaryDistributionScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'Amounts are user-controlled, not fixed percentages. This plan does not move money, connect a bank or automatically pay bills.',
+                  context.l10n.salaryRulesBody,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
@@ -471,7 +478,7 @@ class SalaryDistributionScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomCta() {
+  Widget _buildBottomCta(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
       child: GestureDetector(
@@ -508,8 +515,8 @@ class SalaryDistributionScreen extends StatelessWidget {
                 colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Edit allocation',
+              Text(
+                context.l10n.salaryEditAllocation,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,

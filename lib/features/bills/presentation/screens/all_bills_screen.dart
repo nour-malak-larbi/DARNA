@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
@@ -39,7 +40,6 @@ class AllBillsScreen extends StatefulWidget {
 }
 
 class _AllBillsScreenState extends State<AllBillsScreen> {
-  static const List<String> _filters = ['All', 'Upcoming', 'Paid', 'Overdue'];
   static const List<BillStatus?> _filterStatuses = [
     null,
     BillStatus.upcoming,
@@ -65,11 +65,13 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
   List<Bill> _visibleBills(BillsState billsState) {
     final status = _filterStatuses[_selectedFilter];
     final query = _searchController.text.trim().toLowerCase();
+    final l10n = context.l10n;
     return billsState.bills.where((bill) {
       if (status != null && billsState.statusOf(bill) != status) return false;
       if (query.isEmpty) return true;
       return bill.title.toLowerCase().contains(query) ||
-          serviceLabel(bill.service).toLowerCase().contains(query);
+          serviceLabel(bill.service).toLowerCase().contains(query) ||
+          l10n.service(bill.service).toLowerCase().contains(query);
     }).toList();
   }
 
@@ -94,7 +96,9 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Center(
             child: Text(
-              query.isEmpty ? 'No bills here yet.' : 'No bills match "$query"',
+              query.isEmpty
+                  ? context.l10n.billsNoneYet
+                  : context.l10n.billsNoMatch(query),
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -116,11 +120,14 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
         .toList();
     return [
       if (utilities.isNotEmpty) ...[
-        _buildSection(title: 'Utilities', rows: utilities),
+        _buildSection(title: context.l10n.billsUtilities, rows: utilities),
         const SizedBox(height: 20),
       ],
       if (obligations.isNotEmpty) ...[
-        _buildSection(title: 'Home obligations', rows: obligations),
+        _buildSection(
+          title: context.l10n.billsHomeObligations,
+          rows: obligations,
+        ),
         const SizedBox(height: 20),
       ],
     ];
@@ -145,7 +152,7 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
-                child: _buildHeading(context),
+                child: _buildHeading(context, billsState.today),
               ),
               Expanded(
                 child: SingleChildScrollView(
@@ -157,12 +164,15 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
                       const SizedBox(height: 20),
                       _buildFilterTabs(),
                       const SizedBox(height: 20),
-                      _buildSummaryCard(billsState.monthSummary),
+                      _buildSummaryCard(
+                        billsState.monthSummary,
+                        billsState.today,
+                      ),
                       const SizedBox(height: 20),
                       ..._buildBillSections(billsState, familyState),
-                      const Text(
-                        'Payment status reflects records added by your household, not provider confirmation.',
-                        style: TextStyle(
+                      Text(
+                        context.l10n.billsStatusDisclaimer,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w400,
                           color: Color(0xFFA0A8A2),
@@ -181,7 +191,7 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
     );
   }
 
-  Widget _buildHeading(BuildContext context) {
+  Widget _buildHeading(BuildContext context, DateTime today) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -191,12 +201,12 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
           child: GestureDetector(
             onTap: widget.onBack,
             child: Align(
-              alignment: Alignment.centerLeft,
-              child: SvgPicture.asset(
+              alignment: AlignmentDirectional.centerStart,
+              child: MirrorInRtl(child: SvgPicture.asset(
                 'assets/icons/arrow_left_all_bills.svg',
                 width: 22,
                 height: 22,
-              ),
+              )),
             ),
           ),
         ),
@@ -204,10 +214,10 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               Text(
-                'JUNE 2026 · DZD',
-                style: TextStyle(
+                context.l10n.billsEyebrow(formatMonthYear(today).toUpperCase()),
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   color: Color(0xFF626B64),
@@ -216,8 +226,8 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
                 ),
               ),
               Text(
-                'All bills',
-                style: TextStyle(
+                context.l10n.billsTitle,
+                style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF262E29),
@@ -254,9 +264,9 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Find a bill',
-          style: TextStyle(
+        Text(
+          context.l10n.billsFindBill,
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: Color(0xFF262E29),
@@ -289,11 +299,11 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
                     color: Color(0xFF262E29),
                     height: 1.5,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
-                    hintText: 'Enter service or bill name',
-                    hintStyle: TextStyle(
+                    hintText: context.l10n.billsSearchHint,
+                    hintStyle: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
                       color: Color(0xFFA0A8A2),
@@ -317,15 +327,23 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
   }
 
   Widget _buildFilterTabs() {
+    final l10n = context.l10n;
+    final filters = [
+      l10n.billsFilterAll,
+      l10n.billsFilterUpcoming,
+      l10n.billsFilterPaid,
+      l10n.billsFilterOverdue,
+    ];
     return Row(
-      children: List.generate(_filters.length, (index) {
+      children: List.generate(filters.length, (index) {
         final selected = index == _selectedFilter;
         return Expanded(
           child: GestureDetector(
             onTap: () => setState(() => _selectedFilter = index),
             child: Container(
               height: 34,
-              margin: EdgeInsets.only(right: index == _filters.length - 1 ? 0 : 6),
+              margin: EdgeInsetsDirectional.only(
+                  end: index == filters.length - 1 ? 0 : 6),
               decoration: BoxDecoration(
                 color: selected ? DarnaColors.primary : Colors.white,
                 borderRadius: BorderRadius.circular(8),
@@ -335,7 +353,7 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
               ),
               alignment: Alignment.center,
               child: Text(
-                _filters[index],
+                filters[index],
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -350,7 +368,8 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
     );
   }
 
-  Widget _buildSummaryCard(MonthSummary summary) {
+  Widget _buildSummaryCard(MonthSummary summary, DateTime today) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -378,8 +397,10 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'June total · ${summary.billCount} '
-                  '${summary.billCount == 1 ? 'bill' : 'bills'}',
+                  l10n.billsMonthTotal(
+                    formatMonth(today),
+                    summary.billCount,
+                  ),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
@@ -408,13 +429,13 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
           const SizedBox(height: 10),
           _summaryDetailRow(
             dotColor: const Color(0xFFC18C66),
-            label: 'Unpaid · ${summary.unpaidCount}',
+            label: l10n.billsUnpaidCount(summary.unpaidCount),
             amount: formatDzd(summary.remaining),
           ),
           const SizedBox(height: 8),
           _summaryDetailRow(
             dotColor: DarnaColors.primary,
-            label: 'Paid · ${summary.paidCount}',
+            label: l10n.billsPaidCount(summary.paidCount),
             amount: formatDzd(summary.totalPaid),
           ),
         ],
@@ -517,9 +538,9 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
                 colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Add Bill',
-                style: TextStyle(
+              Text(
+                context.l10n.billsAddBill,
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,

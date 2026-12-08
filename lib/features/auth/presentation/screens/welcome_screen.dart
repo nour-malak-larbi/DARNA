@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({
@@ -61,8 +63,8 @@ class _Hero extends StatelessWidget {
         clipBehavior: Clip.hardEdge,
         children: [
           Container(color: DarnaColors.sageTint),
-          Positioned(
-            left: 185,
+          PositionedDirectional(
+            start: 185,
             top: 99,
             child: SizedBox(
               width: 300,
@@ -73,8 +75,8 @@ class _Hero extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 223,
+          PositionedDirectional(
+            start: 223,
             top: 74,
             child: Image.asset(
               'assets/images/welcome/welcome_3d.png',
@@ -83,8 +85,8 @@ class _Hero extends StatelessWidget {
               fit: BoxFit.contain,
             ),
           ),
-          Positioned(
-            left: 289,
+          PositionedDirectional(
+            start: 289,
             top: 158,
             child: SizedBox(
               width: 78,
@@ -95,8 +97,8 @@ class _Hero extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 301,
+          PositionedDirectional(
+            start: 301,
             top: 219,
             child: SizedBox(
               width: 34,
@@ -107,11 +109,11 @@ class _Hero extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 15,
+          PositionedDirectional(
+            start: 15,
             top: 57,
             child: Text(
-              'A little more calm.\nA lot more home.',
+              context.l10n.welcomeHeadline,
               style: GoogleFonts.manrope(
                 fontSize: 32,
                 fontWeight: FontWeight.w700,
@@ -143,7 +145,7 @@ class _WelcomeMessage extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Bills, family plans and everyday finances. One thoughtful place to keep your household moving together.',
+          context.l10n.welcomeIntro,
           style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w400,
@@ -178,12 +180,12 @@ class _ProductIntroduction extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'A SHARED SENSE OF HOME',
+                    context.l10n.welcomeSharedSense,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -191,9 +193,9 @@ class _ProductIntroduction extends StatelessWidget {
                       letterSpacing: 1,
                     ),
                   ),
-                  SizedBox(height: 3),
+                  const SizedBox(height: 3),
                   Text(
-                    'Less to keep in mind.',
+                    context.l10n.welcomeLessToKeep,
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
@@ -220,14 +222,14 @@ class _ProductIntroduction extends StatelessWidget {
                 'assets/images/welcome/avatar_lina.png',
               ])
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsetsDirectional.only(end: 8),
                   child: ClipOval(
                     child: Image.asset(asset, width: 32, height: 32, fit: BoxFit.cover),
                   ),
                 ),
-              const Flexible(
+              Flexible(
                 child: Text(
-                  'Better, together.',
+                  context.l10n.welcomeBetterTogether,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -258,18 +260,18 @@ class _ProductIntroduction extends StatelessWidget {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
-                        'The little things, handled.',
+                        context.l10n.welcomeLittleThings,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: DarnaColors.textPrimary,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'Clear bills. Shared responsibilities.',
+                        context.l10n.welcomeClearBills,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
@@ -320,15 +322,15 @@ class _WelcomeActions extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SvgPicture.asset(
+                  MirrorInRtl(child: SvgPicture.asset(
                     'assets/icons/arrow_right_welcome.svg',
                     width: 18,
                     height: 18,
                     colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                  ),
+                  )),
                   const SizedBox(width: 10),
-                  const Text(
-                    'Get Started',
+                  Text(
+                    context.l10n.welcomeGetStarted,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -361,9 +363,9 @@ class _WelcomeActions extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
               onTap: onLogin,
-              child: const Center(
+              child: Center(
                 child: Text(
-                  'Log In',
+                  context.l10n.authLogIn,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -375,10 +377,10 @@ class _WelcomeActions extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        const SizedBox(
+        SizedBox(
           width: double.infinity,
           child: Text(
-            'Your home, better managed.',
+            context.l10n.welcomeTagline,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11,

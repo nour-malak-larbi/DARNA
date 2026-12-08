@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -87,7 +89,8 @@ class _AssignResponsibilityScreenState
     } else {
       final title = _titleController.text.trim();
       setState(
-          () => _titleError = title.isEmpty ? 'Give the task a title.' : null);
+          () => _titleError =
+              title.isEmpty ? context.l10n.validationTaskTitle : null);
       if (title.isEmpty) return;
       await context.read<TasksCubit>().addTask(
         title: title,
@@ -130,7 +133,7 @@ class _AssignResponsibilityScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Who can help?', style: _sectionStyle),
+                      Text(context.l10n.assignWhoCanHelp, style: _sectionStyle),
                       const SizedBox(height: 7),
                       for (final m in familyState.activeMembers) ...[
                         _MemberRow(
@@ -142,7 +145,7 @@ class _AssignResponsibilityScreenState
                         const SizedBox(height: 6),
                       ],
                       const SizedBox(height: 10),
-                      const Text('What needs a hand?', style: _sectionStyle),
+                      Text(context.l10n.assignWhatNeedsHand, style: _sectionStyle),
                       const SizedBox(height: 7),
                       Row(
                         children: [
@@ -150,9 +153,9 @@ class _AssignResponsibilityScreenState
                             if (kind != _Kind.bill) const SizedBox(width: 6),
                             _FilterTab(
                               label: switch (kind) {
-                                _Kind.bill => 'Bill',
-                                _Kind.purchase => 'Purchase',
-                                _Kind.task => 'Task',
+                                _Kind.bill => context.l10n.categoryBill,
+                                _Kind.purchase => context.l10n.categoryPurchase,
+                                _Kind.task => context.l10n.categoryTask,
                               },
                               selected: _kind == kind,
                               onTap: () => setState(() {
@@ -186,18 +189,19 @@ class _AssignResponsibilityScreenState
         .where((b) => billsState.statusOf(b) != BillStatus.paid)
         .length;
     final tasks = tasksState.tasksFor(m.id).where((t) => !t.isDone).length;
-    final load = '$bills upcoming ${bills == 1 ? 'bill' : 'bills'} · '
-        '$tasks ${tasks == 1 ? 'task' : 'tasks'}';
-    return m.id == familyState.me.id ? 'You · $load' : load;
+    final l10n = context.l10n;
+    final load = l10n.assignWorkload(
+        l10n.commonBillCount(bills), l10n.commonTaskCount(tasks));
+    return m.id == familyState.me.id ? l10n.assignYouWorkload(load) : load;
   }
 
   List<Widget> _billFields(BillsState billsState, TasksState tasksState, FamilyState familyState, Member assignee) {
     final unpaid = _unpaidBills(billsState, tasksState, familyState);
     if (unpaid.isEmpty) {
       return [
-        const Text(
-          'Every bill is already recorded as paid.',
-          style: TextStyle(fontSize: 13, color: DarnaColors.textSecondary),
+        Text(
+          context.l10n.assignAllPaid,
+          style: const TextStyle(fontSize: 13, color: DarnaColors.textSecondary),
         ),
       ];
     }
@@ -205,7 +209,7 @@ class _AssignResponsibilityScreenState
     final current = familyState.memberById(bill.responsibleId);
     final sameMember = current.id == assignee.id;
     return [
-      _label('Choose bill'),
+      _label(context.l10n.assignChooseBill),
       const SizedBox(height: 6),
       _box(
         DropdownButtonHideUnderline(
@@ -231,19 +235,22 @@ class _AssignResponsibilityScreenState
       ),
       const SizedBox(height: 14),
       _AssignmentAlert(
-        title: '${assignee.firstName} will see the assignment',
+        title: context.l10n.assignWillSee(assignee.firstName),
         body: sameMember
-            ? '${assignee.firstName} is already responsible for ${bill.title}.'
-            : '${bill.title} moves from ${current.firstName} to ${assignee.firstName}. '
-                'The bill amount and due date stay the same. This does not make a payment.',
+            ? context.l10n
+                .assignAlreadyResponsible(assignee.firstName, bill.title)
+            : context.l10n.assignMoves(
+                bill.title, current.firstName, assignee.firstName),
       ),
     ];
   }
 
   List<Widget> _taskFields(BillsState billsState, FamilyState familyState) {
-    final noun = _kind == _Kind.purchase ? 'purchase' : 'task';
+    final l10n = context.l10n;
     return [
-      _label(_kind == _Kind.purchase ? 'What to buy' : 'Task'),
+      _label(_kind == _Kind.purchase
+          ? l10n.assignWhatToBuy
+          : l10n.categoryTask),
       const SizedBox(height: 6),
       Container(
         decoration: BoxDecoration(
@@ -263,8 +270,8 @@ class _AssignResponsibilityScreenState
             border: InputBorder.none,
             isDense: true,
             hintText: _kind == _Kind.purchase
-                ? 'e.g. Bread and milk'
-                : 'e.g. Call the plumber',
+                ? l10n.assignHintPurchase
+                : l10n.assignHintTask,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           ),
@@ -282,7 +289,7 @@ class _AssignResponsibilityScreenState
         ),
       ],
       const SizedBox(height: 14),
-      _label('Deadline'),
+      _label(l10n.assignDeadline),
       const SizedBox(height: 6),
       GestureDetector(
         key: const ValueKey('assign-deadline'),
@@ -300,7 +307,7 @@ class _AssignResponsibilityScreenState
         ),
       ),
       const SizedBox(height: 14),
-      _label('Note · optional'),
+      _label(l10n.assignNote),
       const SizedBox(height: 6),
       Container(
         decoration: BoxDecoration(
@@ -321,9 +328,11 @@ class _AssignResponsibilityScreenState
       ),
       const SizedBox(height: 14),
       _AssignmentAlert(
-        title:
-            '${familyState.memberById(_assigneeId!).firstName} will see the assignment',
-        body: 'The $noun appears in their to-do list. Nothing moves money.',
+        title: l10n
+            .assignWillSee(familyState.memberById(_assigneeId!).firstName),
+        body: _kind == _Kind.purchase
+            ? l10n.assignPurchaseAppears
+            : l10n.assignTaskAppears,
       ),
     ];
   }
@@ -378,12 +387,12 @@ class _AssignResponsibilityScreenState
               width: 30,
               height: 40,
               child: Align(
-                alignment: Alignment.centerLeft,
-                child: SvgPicture.asset(
+                alignment: AlignmentDirectional.centerStart,
+                child: MirrorInRtl(child: SvgPicture.asset(
                   'assets/icons/arrow_left_dark.svg',
                   width: 22,
                   height: 22,
-                ),
+                )),
               ),
             ),
           ),
@@ -401,8 +410,8 @@ class _AssignResponsibilityScreenState
                     letterSpacing: 0.5,
                   ),
                 ),
-                const Text(
-                  'Share a responsibility',
+                Text(
+                  context.l10n.assignTitle,
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
@@ -428,8 +437,8 @@ class _AssignResponsibilityScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "A small handoff can make everyone's day lighter.",
+                Text(
+                  context.l10n.assignSubtitle,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
@@ -453,7 +462,7 @@ class _AssignResponsibilityScreenState
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          'Assigning to ${assignee.firstName}',
+                          context.l10n.assignAssigningTo(assignee.firstName),
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11,
@@ -507,8 +516,8 @@ class _AssignResponsibilityScreenState
                 ],
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'Confirm assignment',
+              child: Text(
+                context.l10n.assignConfirm,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,

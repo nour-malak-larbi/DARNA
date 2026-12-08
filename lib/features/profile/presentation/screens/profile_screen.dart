@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/family/logic/family_cubit.dart';
 import 'package:darna_app/features/family/logic/family_state.dart';
@@ -42,7 +43,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Profile saved')));
+        ..showSnackBar(
+            SnackBar(content: Text(context.l10n.messageProfileSaved)));
     }
   }
 
@@ -86,8 +88,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onHelp: widget.onHelp,
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Darna · Your home, better managed.',
+                      Text(
+                        context.l10n.profileTagline,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,
@@ -148,12 +150,12 @@ class _HeroHeader extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'PROFILE',
+                        context.l10n.profileEyebrow,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -164,7 +166,7 @@ class _HeroHeader extends StatelessWidget {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Your corner of home',
+                        context.l10n.profileTitle,
                         style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w600,
@@ -254,7 +256,7 @@ class _HeroHeader extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              member.roleLabel,
+                              context.l10n.role(member.role),
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -311,11 +313,13 @@ class _ProfileIdentityCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          _DetailRow(label: 'Email', value: member.email),
+          _DetailRow(label: context.l10n.commonEmail, value: member.email),
           const _Divider(),
           _DetailRow(
-            label: 'Phone',
-            value: member.phone.isEmpty ? 'Not added' : member.phone,
+            label: context.l10n.commonPhone,
+            value: member.phone.isEmpty
+                ? context.l10n.profileNotAdded
+                : member.phone,
           ),
           const SizedBox(height: 12),
           GestureDetector(
@@ -348,8 +352,8 @@ class _ProfileIdentityCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Edit Profile',
+                  Text(
+                    context.l10n.profileEditButton,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -396,13 +400,14 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final familyState = widget.familyState;
     final name = _name.text.trim();
     final email = _email.text.trim().toLowerCase();
+    final l10n = context.l10n;
     setState(() {
-      _nameError = name.isEmpty ? 'Enter your name.' : null;
+      _nameError = name.isEmpty ? l10n.validationYourName : null;
       _emailError = !_emailPattern.hasMatch(email)
-          ? 'Enter a valid email address.'
+          ? l10n.validationEmail
           : email != familyState.me.email.toLowerCase() &&
                   familyState.hasMemberWithEmail(email)
-              ? 'This email belongs to another member.'
+              ? l10n.validationEmailTaken
               : null;
     });
     if (_nameError != null || _emailError != null) return;
@@ -427,8 +432,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Edit profile',
+            Text(
+              context.l10n.profileEditTitle,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -438,14 +443,14 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             const SizedBox(height: 16),
             DarnaTextField(
               key: const ValueKey('profile-name'),
-              label: 'Full name',
+              label: context.l10n.registerFullName,
               controller: _name,
               errorText: _nameError,
             ),
             const SizedBox(height: 12),
             DarnaTextField(
               key: const ValueKey('profile-email'),
-              label: 'Email',
+              label: context.l10n.commonEmail,
               controller: _email,
               errorText: _emailError,
               keyboardType: TextInputType.emailAddress,
@@ -453,16 +458,16 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             const SizedBox(height: 12),
             DarnaTextField(
               key: const ValueKey('profile-phone'),
-              label: 'Phone · optional',
+              label: context.l10n.profilePhoneOptional,
               hintText: '+213 …',
               controller: _phone,
               keyboardType: TextInputType.phone,
             ),
             const SizedBox(height: 20),
-            DarnaPrimaryButton(label: 'Save', onPressed: _save),
+            DarnaPrimaryButton(label: context.l10n.commonSave, onPressed: _save),
             const SizedBox(height: 10),
             DarnaSecondaryButton(
-              label: 'Cancel',
+              label: context.l10n.commonCancel,
               onPressed: () => Navigator.of(context).pop(false),
             ),
           ],
@@ -495,7 +500,7 @@ class _DetailRow extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            textAlign: TextAlign.right,
+            textAlign: TextAlign.end,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -530,15 +535,15 @@ class _HouseholdCard extends StatelessWidget {
   final FamilyState familyState;
   final VoidCallback? onOpenFamilySpace;
 
-  String get _peopleLine {
+  String _peopleLine(AppLocalizations l10n) {
     final names = familyState.activeMembers.map((m) => m.firstName).toList();
     final count = names.length;
     final who = switch (count) {
       1 => names.first,
-      2 => '${names[0]} and ${names[1]}',
-      _ => '${names.sublist(0, count - 1).join(', ')} and ${names.last}',
+      _ => l10n.profileAnd(
+          names.sublist(0, count - 1).join(', '), names.last),
     };
-    return '$who · $count ${count == 1 ? 'person' : 'people'} sharing the everyday.';
+    return l10n.profilePeople(count, who);
   }
 
   @override
@@ -588,7 +593,7 @@ class _HouseholdCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            _peopleLine,
+            _peopleLine(context.l10n),
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,
@@ -620,13 +625,17 @@ class _HouseholdCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Open Family Space',
+                  Flexible(
+                    child: Text(
+                    context.l10n.profileOpenFamily,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: DarnaColors.primary,
                     ),
+                  ),
                   ),
                 ],
               ),
@@ -649,8 +658,8 @@ class _ProfileRoutes extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Make Darna yours',
+        Text(
+          context.l10n.profileMakeYours,
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -662,16 +671,16 @@ class _ProfileRoutes extends StatelessWidget {
         _RouteRow(
           icon: 'assets/icons/settings_icon.svg',
           iconBg: DarnaColors.sageTint,
-          title: 'Settings',
-          subtitle: 'Reminders, currency, language and account',
+          title: context.l10n.profileSettings,
+          subtitle: context.l10n.profileSettingsSub,
           onTap: onSettings,
           showDivider: true,
         ),
         _RouteRow(
           icon: 'assets/icons/help_circle.svg',
           iconBg: DarnaColors.sageTint,
-          title: 'Help & support',
-          subtitle: 'A little guidance when you need it',
+          title: context.l10n.settingsHelp,
+          subtitle: context.l10n.profileHelpSub,
           onTap: onHelp,
           showDivider: false,
         ),
@@ -748,11 +757,11 @@ class _RouteRow extends StatelessWidget {
                   ],
                 ),
               ),
-              SvgPicture.asset(
+              MirrorInRtl(child: SvgPicture.asset(
                 'assets/icons/chevron_right.svg',
                 width: 16,
                 height: 16,
-              ),
+              )),
             ],
           ),
         ),

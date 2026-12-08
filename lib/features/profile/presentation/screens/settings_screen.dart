@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/features/profile/data/models/app_settings.dart';
 import 'package:darna_app/features/profile/logic/settings_cubit.dart';
@@ -26,9 +27,63 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   DarnaNavTab _tab = DarnaNavTab.profile;
 
+  /// Sheet result for "follow the phone's language".
+  static const _phoneLanguage = 'phone';
+
+  Future<void> _pickLanguage(String? current) async {
+    final l10n = context.l10n;
+    final settings = context.read<SettingsCubit>();
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: DarnaColors.ivory,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  l10n.settingsChooseLanguage,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: DarnaColors.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (final code in [null, ...appLanguageNames.keys])
+                ListTile(
+                  key: ValueKey('language-${code ?? _phoneLanguage}'),
+                  title: Text(code == null
+                      ? l10n.settingsLanguagePhone
+                      : appLanguageNames[code]!),
+                  trailing: code == current
+                      ? const Icon(Icons.check, color: DarnaColors.primary)
+                      : null,
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(code ?? _phoneLanguage),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choice == null) return;
+    await settings.setLocale(choice == _phoneLanguage ? null : choice);
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsCubit>().state;
+    final l10n = context.l10n;
+    final language = settings.languageCode;
     Widget toggle(SettingsToggle t) => _Toggle(
           value: settings.isOn(t),
           onChanged: (v) => context.read<SettingsCubit>().setToggle(t, v),
@@ -50,12 +105,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: GestureDetector(
                       onTap: widget.onBack,
                       child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: SvgPicture.asset(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: MirrorInRtl(child: SvgPicture.asset(
                           'assets/icons/arrow_left_dark.svg',
                           width: 22,
                           height: 22,
-                        ),
+                        )),
                       ),
                     ),
                   ),
@@ -63,10 +118,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
+                      children: [
                         Text(
-                          'SETTINGS',
-                          style: TextStyle(
+                          l10n.settingsEyebrow,
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFF2E6F63),
@@ -74,10 +129,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             letterSpacing: 1.2,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Make yourself at home',
-                          style: TextStyle(
+                          l10n.settingsTitle,
+                          style: const TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.w600,
                             color: DarnaColors.primary,
@@ -106,112 +161,116 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _Section(
-                        title: 'A gentle nudge',
+                        title: l10n.settingsNudge,
                         children: [
                           _PreferenceRow(
-                            title: 'Bill reminders',
-                            subtitle: 'On · 2 days before, 9:00 AM',
+                            title: l10n.settingsBillReminders,
+                            subtitle: l10n.settingsBillRemindersSub,
                             trailing: toggle(SettingsToggle.billReminders),
                             showDivider: true,
                           ),
                           _PreferenceRow(
-                            title: 'Family assignments',
-                            subtitle: 'When a responsibility is shared',
+                            title: l10n.settingsFamilyAssignments,
+                            subtitle: l10n.settingsFamilyAssignmentsSub,
                             trailing: toggle(SettingsToggle.familyAssignments),
                             showDivider: true,
                           ),
                           _PreferenceRow(
-                            title: 'Tasks & events',
-                            subtitle: 'At the time you choose',
+                            title: l10n.settingsTasksEvents,
+                            subtitle: l10n.settingsTasksEventsSub,
                             trailing: toggle(SettingsToggle.tasksEvents),
                             showDivider: true,
                           ),
                           _PreferenceRow(
-                            title: 'Weekly household summary',
-                            subtitle: 'A quiet Sunday overview',
+                            title: l10n.settingsWeeklySummary,
+                            subtitle: l10n.settingsWeeklySummarySub,
                             trailing: toggle(SettingsToggle.weeklySummary),
                             showDivider: true,
                           ),
                           _PreferenceRow(
-                            title: 'Default reminder time',
-                            subtitle: '9:00 AM · Africa/Algiers',
-                            trailing: SvgPicture.asset(
+                            title: l10n.settingsReminderTime,
+                            subtitle: l10n.settingsReminderTimeSub,
+                            trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
                               width: 18,
                               height: 18,
-                            ),
+                            )),
                             showDivider: false,
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       _Section(
-                        title: 'Your preferences',
+                        title: l10n.settingsPreferences,
                         children: [
                           _PreferenceRow(
-                            title: 'Currency & region',
-                            subtitle: 'DZD · Algeria',
-                            trailing: SvgPicture.asset(
+                            title: l10n.settingsCurrency,
+                            subtitle: l10n.settingsCurrencySub,
+                            trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
                               width: 18,
                               height: 18,
-                            ),
+                            )),
                             showDivider: true,
                           ),
                           _PreferenceRow(
-                            title: 'Language',
-                            subtitle: 'English',
-                            trailing: SvgPicture.asset(
+                            key: const ValueKey('settings-language'),
+                            title: l10n.settingsLanguage,
+                            subtitle: language == null
+                                ? l10n.settingsLanguagePhone
+                                : appLanguageNames[language] ?? language,
+                            onTap: () => _pickLanguage(language),
+                            trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
                               width: 18,
                               height: 18,
-                            ),
+                            )),
                             showDivider: false,
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       _Section(
-                        title: 'Privacy & account',
+                        title: l10n.settingsPrivacyAccount,
                         children: [
                           _PreferenceRow(
-                            title: 'Privacy & data',
-                            subtitle: 'Your records, your control',
-                            trailing: SvgPicture.asset(
+                            title: l10n.settingsPrivacyData,
+                            subtitle: l10n.settingsPrivacyDataSub,
+                            trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
                               width: 18,
                               height: 18,
-                            ),
+                            )),
                             showDivider: true,
                           ),
                           _PreferenceRow(
-                            title: 'Account security',
-                            subtitle: 'Password and sign-in help',
-                            trailing: SvgPicture.asset(
+                            title: l10n.settingsSecurity,
+                            subtitle: l10n.settingsSecuritySub,
+                            trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
                               width: 18,
                               height: 18,
-                            ),
+                            )),
                             showDivider: true,
                           ),
                           _PreferenceRow(
-                            title: 'Help & support',
-                            subtitle: 'Guides, contact and feedback',
-                            trailing: SvgPicture.asset(
+                            title: l10n.settingsHelp,
+                            subtitle: l10n.settingsHelpSub,
+                            trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
                               width: 18,
                               height: 18,
-                            ),
+                            )),
                             showDivider: true,
                           ),
                           _PreferenceRow(
-                            title: 'Terms of Use',
-                            subtitle: 'How Darna works',
-                            trailing: SvgPicture.asset(
+                            title: l10n.settingsTerms,
+                            subtitle: l10n.settingsTermsSub,
+                            trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
                               width: 18,
                               height: 18,
-                            ),
+                            )),
                             showDivider: false,
                           ),
                         ],
@@ -307,20 +366,23 @@ class _Section extends StatelessWidget {
 
 class _PreferenceRow extends StatelessWidget {
   const _PreferenceRow({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.trailing,
     this.showDivider = true,
+    this.onTap,
   });
 
   final String title;
   final String subtitle;
   final Widget trailing;
   final bool showDivider;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final row = Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         border: showDivider
@@ -360,6 +422,13 @@ class _PreferenceRow extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null
+        ? row
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: row,
+          );
   }
 }
 
@@ -381,7 +450,9 @@ class _Toggle extends StatelessWidget {
           color: value ? DarnaColors.primary : DarnaColors.disabledSurface,
           borderRadius: BorderRadius.circular(100),
         ),
-        alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: value
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
         child: Container(
           width: 20,
           height: 20,
@@ -426,9 +497,9 @@ class _SettingsFooter extends StatelessWidget {
               ],
             ),
             alignment: Alignment.center,
-            child: const Text(
-              'Log Out',
-              style: TextStyle(
+            child: Text(
+              context.l10n.settingsLogOut,
+              style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -437,10 +508,10 @@ class _SettingsFooter extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Darna v1.0 · User-entered, household-shared.',
+        Text(
+          context.l10n.settingsFooter,
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,
             color: DarnaColors.textSecondary,

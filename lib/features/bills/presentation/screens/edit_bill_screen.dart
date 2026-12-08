@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -88,8 +90,9 @@ class _EditBillScreenState extends State<EditBillScreen> {
     final title = _billNameController.text.trim();
     final amount = parseAmount(_amountController.text);
     setState(() {
-      _nameError = title.isEmpty ? 'Enter a bill name.' : null;
-      _amountError = amount == null ? 'Enter an amount greater than 0 DZD.' : null;
+      _nameError = title.isEmpty ? context.l10n.validationBillName : null;
+      _amountError =
+          amount == null ? context.l10n.validationAmount : null;
     });
     if (title.isEmpty || amount == null) return;
 
@@ -165,12 +168,12 @@ class _EditBillScreenState extends State<EditBillScreen> {
               width: 30,
               height: 40,
               child: Align(
-                alignment: Alignment.centerLeft,
-                child: SvgPicture.asset(
+                alignment: AlignmentDirectional.centerStart,
+                child: MirrorInRtl(child: SvgPicture.asset(
                   'assets/icons/arrow_left_dark.svg',
                   width: 22,
                   height: 22,
-                ),
+                )),
               ),
             ),
           ),
@@ -179,7 +182,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'EDIT BILL · ${formatMonthYear(bill.dueDate).toUpperCase()}',
+                  context.l10n.editBillEyebrow(formatMonthYear(bill.dueDate).toUpperCase()),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -189,7 +192,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
                   ),
                 ),
                 Text(
-                  'Edit ${serviceLabel(bill.service).toLowerCase()} bill',
+                  context.l10n.editBillTitle(context.l10n.service(bill.service).toLowerCase()),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -234,8 +237,8 @@ class _EditBillScreenState extends State<EditBillScreen> {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: 0,
+          PositionedDirectional(
+            end: 0,
             top: 0,
             child: SizedBox(
               width: 100,
@@ -247,7 +250,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 110, 14),
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 110, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -258,7 +261,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
                     borderRadius: BorderRadius.all(Radius.circular(20)),
                   ),
                   child: Text(
-                    '${serviceLabel(bill.service)} · ${formatMonthYear(bill.dueDate)}'
+                    '${context.l10n.service(bill.service)} · ${formatMonthYear(bill.dueDate)}'
                         .toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -277,11 +280,11 @@ class _EditBillScreenState extends State<EditBillScreen> {
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Text(
                           amount == null
                               ? '—'
-                              : formatDzd(amount).replaceAll(' DZD', ''),
+                              : formatNumber(amount),
                           style: const TextStyle(
                             fontSize: 30,
                             fontWeight: FontWeight.w700,
@@ -293,9 +296,9 @@ class _EditBillScreenState extends State<EditBillScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'DZD',
-                      style: TextStyle(
+                    Text(
+                      currencyLabel,
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: Color(0xFFA8C5BE),
@@ -307,9 +310,9 @@ class _EditBillScreenState extends State<EditBillScreen> {
                 const SizedBox(height: 8),
                 Text(
                   average == null
-                      ? 'Due ${formatShortDate(_dueDate!)}'
-                      : 'Due ${formatShortDate(_dueDate!)} · '
-                          'recent average ${formatDzd(average)}',
+                      ? context.l10n.editBillDue(formatShortDate(_dueDate!))
+                      : context.l10n.editBillDueAverage(
+                          formatShortDate(_dueDate!), formatDzd(average)),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
@@ -321,7 +324,8 @@ class _EditBillScreenState extends State<EditBillScreen> {
                   Text(
                     recent
                         .map((p) =>
-                            '${formatShortDate(p.forDueDate).split(' ').first} · paid')
+                            context.l10n.editBillMonthPaid(
+                                formatShortMonth(p.forDueDate)))
                         .join('   '),
                     style: const TextStyle(
                       fontSize: 11,
@@ -347,8 +351,11 @@ class _EditBillScreenState extends State<EditBillScreen> {
           const Icon(Icons.schedule, size: 12, color: DarnaColors.primary),
           const SizedBox(width: 4),
           Text(
-            '${serviceLabel(bill.service)} · '
-            '${isVariableService(bill.service) ? 'variable' : 'fixed'} amount',
+            isVariableService(bill.service)
+                ? context.l10n
+                    .editBillVariableAmount(context.l10n.service(bill.service))
+                : context.l10n
+                    .editBillFixedAmount(context.l10n.service(bill.service)),
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -373,26 +380,28 @@ class _EditBillScreenState extends State<EditBillScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _formField('Bill name', _billNameController,
+          _formField(context.l10n.addBillName, _billNameController,
               fieldKey: 'edit-bill-name', errorText: _nameError),
           const SizedBox(height: 14),
-          _formField('Provider · optional', _providerController,
+          _formField(context.l10n.addBillProvider, _providerController,
               fieldKey: 'edit-bill-provider'),
           const SizedBox(height: 14),
-          _formField('Account / reference · optional', _referenceController,
+          _formField(context.l10n.addBillReference, _referenceController,
               fieldKey: 'edit-bill-reference'),
           const SizedBox(height: 14),
           _formField(
-            isVariableService(bill.service) ? 'This bill · DZD' : 'Amount · DZD',
+            isVariableService(bill.service)
+                ? context.l10n.addBillThisBill
+                : context.l10n.addBillAmount,
             _amountController,
             fieldKey: 'edit-bill-amount',
             errorText: _amountError,
             keyboardType: TextInputType.number,
           ),
           const SizedBox(height: 14),
-          _formField('Recurrence', _recurrenceController),
+          _formField(context.l10n.addBillRecurrence, _recurrenceController),
           const SizedBox(height: 14),
-          _label('Due date'),
+          _label(context.l10n.addBillDueDate),
           const SizedBox(height: 6),
           GestureDetector(
             key: const ValueKey('edit-bill-due-date'),
@@ -410,7 +419,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _label('Responsible member'),
+          _label(context.l10n.addBillResponsible),
           const SizedBox(height: 6),
           _box(
             DropdownButtonHideUnderline(
@@ -432,10 +441,10 @@ class _EditBillScreenState extends State<EditBillScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _formField('Notes · optional', _notesController),
+          _formField(context.l10n.addBillNotes, _notesController),
           const SizedBox(height: 14),
-          const Text(
-            'Changes update this household record only. Back keeps the existing bill unchanged.',
+          Text(
+            context.l10n.editBillFootnote,
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w400,
@@ -545,8 +554,8 @@ class _EditBillScreenState extends State<EditBillScreen> {
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'Save changes',
+              child: Text(
+                context.l10n.editBillSave,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/core/utils/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
@@ -68,7 +70,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
   Future<void> _confirm() async {
     final amount = parseAmount(_amountController.text);
     setState(() => _amountError =
-        amount == null ? 'Enter an amount greater than 0 DZD.' : null);
+        amount == null ? context.l10n.validationAmount : null);
     if (amount == null) return;
     await context.read<BillsCubit>().recordPayment(
       billId: widget.billId,
@@ -119,8 +121,8 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
                       const SizedBox(height: 16),
                       _confirmationPreview(billsState, bill),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Confirmation returns to Bill Details with this paid record.',
+                      Text(
+                        context.l10n.payFootnote,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
@@ -152,12 +154,12 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
               width: 30,
               height: 40,
               child: Align(
-                alignment: Alignment.centerLeft,
-                child: SvgPicture.asset(
+                alignment: AlignmentDirectional.centerStart,
+                child: MirrorInRtl(child: SvgPicture.asset(
                   'assets/icons/arrow_left_dark.svg',
                   width: 22,
                   height: 22,
-                ),
+                )),
               ),
             ),
           ),
@@ -166,7 +168,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${serviceLabel(bill.service)} · ${formatMonthYear(bill.dueDate)}'
+                  '${context.l10n.service(bill.service)} · ${formatMonthYear(bill.dueDate)}'
                       .toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -178,8 +180,8 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
                     letterSpacing: 0.5,
                   ),
                 ),
-                const Text(
-                  'Record a payment',
+                Text(
+                  context.l10n.payTitle,
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
@@ -192,7 +194,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
             ),
           ),
           Container(
-            margin: const EdgeInsets.only(left: 12),
+            margin: const EdgeInsetsDirectional.only(start: 12),
             width: 52,
             height: 52,
             decoration: BoxDecoration(
@@ -213,7 +215,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
   }
 
   Widget _alreadyPaidAlert(Bill bill) {
-    final provider = bill.provider.isEmpty ? 'the provider' : bill.provider;
+    final provider = bill.provider.isEmpty ? context.l10n.payTheProvider : bill.provider;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -231,8 +233,8 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Already paid outside Darna?',
+                Text(
+                  context.l10n.payAlreadyPaid,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -242,7 +244,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  "This only updates your household's tracking record. Darna will not send money or pay $provider.",
+                  context.l10n.payTrackingOnly(provider),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
@@ -283,8 +285,8 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Amount paid externally · DZD',
+          Text(
+            context.l10n.payAmountPaid,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
@@ -325,9 +327,9 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Provider reference',
+                    context.l10n.payProviderReference,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
@@ -381,7 +383,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _fieldLabel('Payment date'),
+        _fieldLabel(context.l10n.payDate),
         const SizedBox(height: 7),
         GestureDetector(
           key: const ValueKey('payment-date'),
@@ -409,7 +411,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _fieldLabel('Recorded by'),
+        _fieldLabel(context.l10n.payRecordedBy),
         const SizedBox(height: 7),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -454,7 +456,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _fieldLabel('Note / external receipt · optional'),
+        _fieldLabel(context.l10n.payNote),
         const SizedBox(height: 7),
         Container(
           decoration: _fieldBox,
@@ -462,10 +464,10 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
             key: const ValueKey('payment-note'),
             controller: _noteController,
             style: _valueStyle,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
               border: InputBorder.none,
-              hintText: 'e.g. Paid at the post office',
+              hintText: context.l10n.payNoteHint,
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             ),
@@ -480,7 +482,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
     final summary = billsState.monthSummary;
     final paidCount = summary.paidCount + 1;
     final unpaidCount = summary.billCount - paidCount;
-    final month = formatMonthYear(bill.dueDate).split(' ').first;
+    final month = formatMonth(bill.dueDate);
     const labelStyle = TextStyle(
       fontSize: 13,
       fontWeight: FontWeight.w400,
@@ -503,8 +505,8 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'After you confirm',
+          Text(
+            context.l10n.payAfterConfirm,
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -526,7 +528,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    '${bill.title} · Paid · recorded',
+                    context.l10n.payBillPaidRecorded(bill.title),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -544,7 +546,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
             children: [
               Expanded(
                 child: Text(
-                  '$month paid · $paidCount of ${summary.billCount}',
+                  context.l10n.payMonthPaid(month, paidCount, summary.billCount),
                   style: labelStyle,
                 ),
               ),
@@ -557,7 +559,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
             children: [
               Expanded(
                 child: Text(
-                  '$month unpaid · $unpaidCount of ${summary.billCount}',
+                  context.l10n.payMonthUnpaid(month, unpaidCount, summary.billCount),
                   style: labelStyle,
                 ),
               ),
@@ -569,7 +571,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
           const Divider(color: Color(0xFF0F4D46), height: 1),
           const SizedBox(height: 12),
           Text(
-            "This bill's reminder will stop. The payment is saved to its history.",
+            context.l10n.payReminderStops,
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w400,
@@ -600,8 +602,8 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
                 borderRadius: BorderRadius.all(Radius.circular(14)),
               ),
               alignment: Alignment.center,
-              child: const Text(
-                'Confirm payment record',
+              child: Text(
+                context.l10n.payConfirm,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
