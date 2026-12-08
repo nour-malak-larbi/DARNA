@@ -33,6 +33,7 @@ class TestHousehold {
     List<Bill>? bills,
     List<Payment>? payments,
     List<HouseholdTask> tasks = const [],
+    Backend? backend,
   }) : deps = AppDependencies.inMemory(
           clock: today == null ? null : FixedClock(today),
           householdName: householdName,
@@ -40,6 +41,7 @@ class TestHousehold {
           bills: bills,
           payments: payments,
           tasks: tasks,
+          backend: backend,
         ) {
     auth = AuthCubit(deps.auth);
     billsCubit = BillsCubit(deps.bills, deps.clock);
@@ -55,8 +57,13 @@ class TestHousehold {
     ]);
   }
 
-  /// The demo household on 16 June 2026.
-  factory TestHousehold.seeded() => TestHousehold(tasks: SeedData.tasks());
+  /// The demo household on 16 June 2026. With a [backend] (real accounts,
+  /// see `test/helpers/fake_backend.dart`) the phone starts empty instead,
+  /// as in the app.
+  factory TestHousehold.seeded({Backend? backend}) => TestHousehold(
+        tasks: backend == null ? SeedData.tasks() : const [],
+        backend: backend,
+      );
 
   final AppDependencies deps;
   late final AuthCubit auth;

@@ -6,10 +6,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// like the app's `darna.db`, with 16 June 2026 as the install day.
 ///
 /// Close it in `tearDown`: closing an in-memory database deletes it.
-Future<Database> openTestDatabase({DateTime? installDay}) {
+/// With [demo] false it is created like the real-accounts file instead
+/// (empty, unnamed household).
+Future<Database> openTestDatabase({DateTime? installDay, bool demo = true}) {
   sqfliteFfiInit();
   return AppDatabase.open(
     installDay: installDay ?? SeedData.today,
+    demo: demo,
     factory: databaseFactoryFfi,
     path: inMemoryDatabasePath,
   );

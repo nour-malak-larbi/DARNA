@@ -1839,4 +1839,71 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get salaryEditAllocation => 'تعديل التوزيع';
+
+  @override
+  String get errorNoConnection =>
+      'لا يوجد اتصال. تحقّق من الإنترنت وحاول مجددًا.';
+
+  @override
+  String get errorWrongPassword =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get errorEmailTaken =>
+      'هذا البريد الإلكتروني مستخدم في حساب آخر. سجّل الدخول بدلًا من ذلك.';
+
+  @override
+  String get errorWeakPassword =>
+      'كلمة المرور ضعيفة جدًا. اختر كلمة أطول تحتوي على حروف وأرقام.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'أكّد بريدك الإلكتروني أولًا: افتح الرابط الذي أرسلناه ثم سجّل الدخول.';
+
+  @override
+  String get errorUseEmail =>
+      'استخدم بريدك الإلكتروني. تسجيل الدخول برقم الهاتف غير متاح بعد.';
+
+  @override
+  String get errorInvalidCode =>
+      'هذا الرمز غير صحيح أو منتهي الصلاحية أو مستخدم من قبل.';
+
+  @override
+  String get errorNotAllowed =>
+      'ليست لديك صلاحية القيام بذلك. اطلب ذلك من صاحب المنزل.';
+
+  @override
+  String get errorTooManyRequests =>
+      'محاولات كثيرة جدًا. انتظر دقيقة ثم حاول مجددًا.';
+
+  @override
+  String get errorNeedsAccount =>
+      'يتطلب هذا حسابًا على الإنترنت. التطبيق يعمل في وضع العرض التجريبي.';
+
+  @override
+  String get errorUnknown => 'حدث خطأ ما. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get familyJoinLink => 'لديك رمز دعوة؟ انضم إلى منزل';
+
+  @override
+  String get joinTitle => 'الانضمام إلى منزل';
+
+  @override
+  String get joinIntro =>
+      'أدخل رمز الدعوة الذي وصلك. ستنضم إلى ذلك المنزل وترى أفراده.';
+
+  @override
+  String get joinCodeLabel => 'رمز الدعوة';
+
+  @override
+  String get joinButton => 'الانضمام إلى المنزل';
+
+  @override
+  String get joinValidation => 'أدخل رمز الدعوة.';
+
+  @override
+  String messageJoined(String household) {
+    return 'انضممت إلى $household.';
+  }
 }

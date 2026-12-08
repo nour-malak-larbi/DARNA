@@ -218,6 +218,20 @@ class _AppShellState extends State<AppShell> {
     _push(InviteMemberScreen(onBack: navigator.pop, onDone: navigator.pop));
   }
 
+  /// Join a household with a code, then back to Family Space.
+  void _openJoin() {
+    final navigator = Navigator.of(context);
+    _push(
+      JoinHouseholdScreen(
+        onBack: navigator.pop,
+        onJoined: (household) {
+          navigator.pop();
+          _showMessage(context.l10n.messageJoined(household));
+        },
+      ),
+    );
+  }
+
   void _openMember(String memberId) {
     final navigator = Navigator.of(context);
     _push(
@@ -296,6 +310,7 @@ class _AppShellState extends State<AppShell> {
           onAllBills: _openAllBills,
           onTodoList: () => _select(DarnaNavTab.planner),
           onInvite: _openInvite,
+          onJoin: _openJoin,
           onAssignResponsibility: () => _openAssign(null),
           onMemberTap: _openMember,
           onBillTap: _openBillDetails,

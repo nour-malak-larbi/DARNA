@@ -1,5 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:darna_app/core/database/seed_data.dart';
+import 'package:darna_app/core/utils/app_exception.dart';
+import 'package:darna_app/features/auth/data/auth_repository.dart';
 import 'package:darna_app/features/auth/data/in_memory_auth_repository.dart';
 import 'package:darna_app/features/auth/logic/auth_cubit.dart';
 import 'package:darna_app/features/auth/logic/auth_state.dart';
@@ -75,6 +77,65 @@ void main() {
     'sendPasswordReset reports that the email was sent',
     build: build,
     act: (c) => c.sendPasswordReset('maya.larbi@example.com'),
-    expect: () => [const AuthState(status: AuthStatus.resetSent)],
+    expect: () => [
+      const AuthState(status: AuthStatus.loading),
+      const AuthState(status: AuthStatus.resetSent),
+    ],
   );
+
+  blocTest<AuthCubit, AuthState>(
+    'a failure becomes an error code, not an exception',
+    build: () => AuthCubit(_FailingAuth(const AppException(AppError.wrongPassword))),
+    act: (c) => c.signIn(login: 'a@b.dz', password: 'x'),
+    expect: () => [
+      const AuthState(status: AuthStatus.loading),
+      const AuthState(status: AuthStatus.failure, error: AppError.wrongPassword),
+    ],
+  );
+
+  blocTest<AuthCubit, AuthState>(
+    'an unexpected error is reported as unknown',
+    build: () => AuthCubit(_FailingAuth(StateError('boom'))),
+    act: (c) => c.register(name: 'A', email: 'a@b.dz', password: 'x'),
+    expect: () => [
+      const AuthState(status: AuthStatus.loading),
+      const AuthState(status: AuthStatus.failure, error: AppError.unknown),
+    ],
+  );
+
+  blocTest<AuthCubit, AuthState>(
+    'clearError goes back to signed out',
+    build: build,
+    seed: () => const AuthState(
+        status: AuthStatus.failure, error: AppError.noConnection),
+    act: (c) => c.clearError(),
+    expect: () => [const AuthState(status: AuthStatus.signedOut)],
+  );
+}
+
+class _FailingAuth implements AuthRepository {
+  _FailingAuth(this.error);
+
+  final Object error;
+
+  @override
+  Future<String?> currentMemberId() async => null;
+
+  @override
+  Future<String> signIn({required String login, required String password}) =>
+      Future.error(error);
+
+  @override
+  Future<String> register({
+    required String name,
+    required String email,
+    required String password,
+  }) =>
+      Future.error(error);
+
+  @override
+  Future<void> signOut() async {}
+
+  @override
+  Future<void> sendPasswordReset(String email) => Future.error(error);
 }

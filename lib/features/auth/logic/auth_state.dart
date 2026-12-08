@@ -1,3 +1,4 @@
+import 'package:darna_app/core/utils/app_exception.dart';
 import 'package:equatable/equatable.dart';
 
 enum AuthStatus {
@@ -23,9 +24,12 @@ class AuthState extends Equatable {
 
   /// The member linked to the signed-in account.
   final String? memberId;
-  final String? error;
+
+  /// Why the last action failed (shown translated on the login screens).
+  final AppError? error;
 
   bool get isSignedIn => status == AuthStatus.signedIn;
+  bool get isLoading => status == AuthStatus.loading;
 
   @override
   List<Object?> get props => [status, memberId, error];

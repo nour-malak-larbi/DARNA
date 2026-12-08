@@ -20,6 +20,7 @@ class FamilySpaceScreen extends StatefulWidget {
   const FamilySpaceScreen({
     super.key,
     this.onInvite,
+    this.onJoin,
     this.onAssignResponsibility,
     this.onAllBills,
     this.onTodoList,
@@ -29,6 +30,9 @@ class FamilySpaceScreen extends StatefulWidget {
   });
 
   final VoidCallback? onInvite;
+
+  /// "Have an invite code? Join a household" (hidden when null).
+  final VoidCallback? onJoin;
   final VoidCallback? onAssignResponsibility;
   final VoidCallback? onAllBills;
   final VoidCallback? onTodoList;
@@ -83,6 +87,25 @@ class _FamilySpaceScreenState extends State<FamilySpaceScreen> {
                         onMemberTap: widget.onMemberTap,
                         onInvite: widget.onInvite,
                       ),
+                      if (widget.onJoin != null)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton(
+                            key: const ValueKey('family-join'),
+                            onPressed: widget.onJoin,
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              foregroundColor: DarnaColors.primary,
+                            ),
+                            child: Text(
+                              context.l10n.familyJoinLink,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 16),
                       _SharedBillsSection(
                         billsState: billsState, tasksState: tasksState, familyState: familyState,

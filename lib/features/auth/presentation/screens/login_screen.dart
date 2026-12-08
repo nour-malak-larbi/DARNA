@@ -13,6 +13,8 @@ class LoginScreen extends StatefulWidget {
     required this.onCreateAccount,
     required this.onLoginSubmit,
     this.userName = '',
+    this.isLoading = false,
+    this.errorMessage,
   });
 
   final VoidCallback onBack;
@@ -20,6 +22,12 @@ class LoginScreen extends StatefulWidget {
   final VoidCallback onCreateAccount;
   final void Function(String email, String password) onLoginSubmit;
   final String userName;
+
+  /// While signing in: the button shows a spinner and ignores taps.
+  final bool isLoading;
+
+  /// Why signing in failed (already translated), shown above the button.
+  final String? errorMessage;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -184,9 +192,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
+                  if (widget.errorMessage != null) ...[
+                    DarnaAlertBanner(
+                      key: const ValueKey('auth-error'),
+                      type: DarnaAlertType.error,
+                      title: widget.errorMessage!,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   DarnaPrimaryButton(
                     label: l10n.authLogIn,
-                    onPressed: _submit,
+                    isLoading: widget.isLoading,
+                    onPressed: widget.isLoading ? null : _submit,
                   ),
                   const SizedBox(height: 20),
                   Center(

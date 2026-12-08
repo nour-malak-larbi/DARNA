@@ -8,15 +8,16 @@ enum DarnaAlertType {
   success,
   warning,
   info,
+  error,
 }
 
-/// Inline contextual alert banner (Success, Warning, Info).
+/// Inline contextual alert banner (Success, Warning, Info, Error).
 class DarnaAlertBanner extends StatelessWidget {
   const DarnaAlertBanner({
     super.key,
     required this.type,
     required this.title,
-    required this.description,
+    this.description = '',
   });
 
   final DarnaAlertType type;
@@ -55,14 +56,16 @@ class DarnaAlertBanner extends StatelessWidget {
                         color: style.titleColor,
                       ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                        color: DarnaColors.textPrimary,
-                      ),
-                ),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    description,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                          color: DarnaColors.textPrimary,
+                        ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -90,6 +93,12 @@ class DarnaAlertBanner extends StatelessWidget {
           backgroundColor: DarnaColors.infoBackground,
           titleColor: DarnaColors.infoForeground,
           iconPath: 'assets/icons/info.svg',
+        );
+      case DarnaAlertType.error:
+        return const _AlertStyle(
+          backgroundColor: DarnaColors.errorBackground,
+          titleColor: DarnaColors.errorForeground,
+          iconPath: 'assets/icons/circle_alert_error.svg',
         );
     }
   }

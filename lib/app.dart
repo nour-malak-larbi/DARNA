@@ -53,7 +53,11 @@ class DarnaAppView extends StatefulWidget {
 class _DarnaAppViewState extends State<DarnaAppView> {
   _AuthRoute _route = _AuthRoute.welcome;
 
-  void _go(_AuthRoute route) => setState(() => _route = route);
+  void _go(_AuthRoute route) {
+    // An error or "email sent" belongs to the screen that showed it.
+    context.read<AuthCubit>().clearError();
+    setState(() => _route = route);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,15 +93,16 @@ class _DarnaAppViewState extends State<DarnaAppView> {
                   context.read<AuthCubit>().signOut();
                 },
               ),
-            _ => _signedOutScreen(context),
+            _ => _signedOutScreen(context, auth),
           },
         ),
       ),
     );
   }
 
-  Widget _signedOutScreen(BuildContext context) {
+  Widget _signedOutScreen(BuildContext context, AuthState state) {
     final auth = context.read<AuthCubit>();
+    final error = state.error == null ? null : context.l10n.error(state.error!);
     return switch (_route) {
       _AuthRoute.welcome => WelcomeScreen(
           onGetStarted: () => _go(_AuthRoute.register),
@@ -109,17 +114,24 @@ class _DarnaAppViewState extends State<DarnaAppView> {
           onCreateAccount: () => _go(_AuthRoute.register),
           onLoginSubmit: (email, password) =>
               auth.signIn(login: email, password: password),
+          isLoading: state.isLoading,
+          errorMessage: error,
         ),
       _AuthRoute.register => RegistrationScreen(
           onBack: () => _go(_AuthRoute.welcome),
           onLoginTap: () => _go(_AuthRoute.login),
           onCreateAccount: (name, email, password) =>
               auth.register(name: name, email: email, password: password),
+          isLoading: state.isLoading,
+          errorMessage: error,
         ),
       _AuthRoute.forgotPassword => ForgotPasswordScreen(
           onBack: () => _go(_AuthRoute.login),
           onBackToLogin: () => _go(_AuthRoute.login),
           onSendReset: auth.sendPasswordReset,
+          sent: state.status == AuthStatus.resetSent,
+          isLoading: state.isLoading,
+          errorMessage: error,
         ),
     };
   }

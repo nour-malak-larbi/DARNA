@@ -10,21 +10,30 @@ import 'package:sqflite/sqflite.dart';
 abstract final class AppDatabase {
   static const fileName = 'darna.db';
 
+  /// The file used with real accounts: it starts empty, separate from the
+  /// demo household in [fileName].
+  static const accountFileName = 'darna_account.db';
+
   /// Bump this and add a step to [_migrations] when the tables change.
   static const version = 1;
 
   /// Opens (or creates) the database.
   ///
   /// [installDay] is the day that plays the role of 16 June 2026 in the
-  /// demo data (used only when the file is created). Tests pass [factory]
-  /// and [path] (e.g. `inMemoryDatabasePath`) to use a database on the PC.
+  /// demo data (used only when the file is created). With [demo] false
+  /// (real accounts), the file is [accountFileName] and starts with an
+  /// empty, unnamed household. Tests pass [factory] and [path] (e.g.
+  /// `inMemoryDatabasePath`) to use a database on the PC.
   static Future<Database> open({
     required DateTime installDay,
+    bool demo = true,
     DatabaseFactory? factory,
     String? path,
   }) async {
     final dbFactory = factory ?? databaseFactory;
-    final dbPath = path ?? p.join(await dbFactory.getDatabasesPath(), fileName);
+    final dbPath = path ??
+        p.join(await dbFactory.getDatabasesPath(),
+            demo ? fileName : accountFileName);
     return dbFactory.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
@@ -32,7 +41,12 @@ abstract final class AppDatabase {
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, _) async {
           await _createTables(db);
-          await _insertSeed(db, installDay);
+          if (demo) {
+            await _insertSeed(db, installDay);
+          } else {
+            await db.insert(
+                'household', {'id': SeedData.householdId, 'name': ''});
+          }
         },
         onUpgrade: (db, from, to) async {
           for (var v = from + 1; v <= to; v++) {

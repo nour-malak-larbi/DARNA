@@ -387,6 +387,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   late final _phone = TextEditingController(text: widget.familyState.me.phone);
   String? _nameError;
   String? _emailError;
+  bool _saving = false;
+
+  /// Why saving failed (e.g. no connection with an online account).
+  String? _saveError;
 
   @override
   void dispose() {
@@ -410,10 +414,24 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               ? l10n.validationEmailTaken
               : null;
     });
-    if (_nameError != null || _emailError != null) return;
-    await context
-        .read<FamilyCubit>()
-        .updateProfile(name: name, email: email, phone: _phone.text);
+    if (_nameError != null || _emailError != null || _saving) return;
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    try {
+      await context
+          .read<FamilyCubit>()
+          .updateProfile(name: name, email: email, phone: _phone.text);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _saveError = l10n.errorOf(e);
+        });
+      }
+      return;
+    }
     if (!mounted) return;
     Navigator.of(context).pop(true);
   }
@@ -464,7 +482,19 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               keyboardType: TextInputType.phone,
             ),
             const SizedBox(height: 20),
-            DarnaPrimaryButton(label: context.l10n.commonSave, onPressed: _save),
+            if (_saveError != null) ...[
+              DarnaAlertBanner(
+                key: const ValueKey('profile-error'),
+                type: DarnaAlertType.error,
+                title: _saveError!,
+              ),
+              const SizedBox(height: 12),
+            ],
+            DarnaPrimaryButton(
+              label: context.l10n.commonSave,
+              isLoading: _saving,
+              onPressed: _saving ? null : _save,
+            ),
             const SizedBox(height: 10),
             DarnaSecondaryButton(
               label: context.l10n.commonCancel,

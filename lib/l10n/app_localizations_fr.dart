@@ -1836,4 +1836,71 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get salaryEditAllocation => 'Modifier la répartition';
+
+  @override
+  String get errorNoConnection =>
+      'Pas de connexion. Vérifiez votre internet et réessayez.';
+
+  @override
+  String get errorWrongPassword => 'E-mail ou mot de passe incorrect.';
+
+  @override
+  String get errorEmailTaken =>
+      'Un compte utilise déjà cet e-mail. Connectez-vous plutôt.';
+
+  @override
+  String get errorWeakPassword =>
+      'Ce mot de passe est trop faible. Choisissez-en un plus long, avec des lettres et des chiffres.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'Confirmez d’abord votre e-mail : ouvrez le lien envoyé, puis connectez-vous.';
+
+  @override
+  String get errorUseEmail =>
+      'Utilisez votre adresse e-mail. La connexion par numéro de téléphone n’est pas encore disponible.';
+
+  @override
+  String get errorInvalidCode =>
+      'Ce code est incorrect, expiré ou déjà utilisé.';
+
+  @override
+  String get errorNotAllowed =>
+      'Vous n’avez pas l’autorisation de faire cela. Demandez au propriétaire du foyer.';
+
+  @override
+  String get errorTooManyRequests =>
+      'Trop de tentatives. Patientez une minute et réessayez.';
+
+  @override
+  String get errorNeedsAccount =>
+      'Cela nécessite un compte en ligne. L’application est en mode démo.';
+
+  @override
+  String get errorUnknown => 'Une erreur est survenue. Veuillez réessayer.';
+
+  @override
+  String get familyJoinLink =>
+      'Vous avez un code d’invitation ? Rejoindre un foyer';
+
+  @override
+  String get joinTitle => 'Rejoindre un foyer';
+
+  @override
+  String get joinIntro =>
+      'Saisissez le code d’invitation reçu. Vous rejoindrez ce foyer et verrez ses membres.';
+
+  @override
+  String get joinCodeLabel => 'Code d’invitation';
+
+  @override
+  String get joinButton => 'Rejoindre le foyer';
+
+  @override
+  String get joinValidation => 'Saisissez le code d’invitation.';
+
+  @override
+  String messageJoined(String household) {
+    return 'Vous avez rejoint $household.';
+  }
 }

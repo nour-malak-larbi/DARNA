@@ -11,12 +11,20 @@ class RegistrationScreen extends StatefulWidget {
     required this.onBack,
     required this.onLoginTap,
     required this.onCreateAccount,
+    this.isLoading = false,
+    this.errorMessage,
   });
 
   final VoidCallback onBack;
   final VoidCallback onLoginTap;
   final void Function(String fullName, String email, String password)
       onCreateAccount;
+
+  /// While the account is created: spinner on the button, taps ignored.
+  final bool isLoading;
+
+  /// Why creating the account failed (already translated).
+  final String? errorMessage;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -245,9 +253,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
+                  if (widget.errorMessage != null) ...[
+                    DarnaAlertBanner(
+                      key: const ValueKey('auth-error'),
+                      type: DarnaAlertType.error,
+                      title: widget.errorMessage!,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   DarnaPrimaryButton(
                     label: l10n.registerCreateAccount,
-                    onPressed: _submit,
+                    isLoading: widget.isLoading,
+                    onPressed: widget.isLoading ? null : _submit,
                   ),
                 ],
               ),

@@ -1,10 +1,11 @@
 import 'dart:math';
 
+import 'package:darna_app/core/utils/app_exception.dart';
 import 'package:darna_app/features/family/data/family_repository.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 
 /// Keeps the household in memory. Nothing survives an app restart.
-class InMemoryFamilyRepository implements FamilyRepository {
+class InMemoryFamilyRepository implements LocalFamilyRepository {
   InMemoryFamilyRepository({
     required this.householdName,
     required List<Member> members,
@@ -12,13 +13,17 @@ class InMemoryFamilyRepository implements FamilyRepository {
   })  : _members = List.of(members),
         _random = random ?? Random();
 
-  final String householdName;
+  String householdName;
   final List<Member> _members;
   final Random _random;
   int _nextId = 0;
+  String? remoteHouseholdId;
 
   /// Current members (synchronous, for tests).
   List<Member> get members => List.unmodifiable(_members);
+
+  @override
+  Future<void> sync() async {}
 
   @override
   Future<String> fetchHouseholdName() async => householdName;
@@ -31,27 +36,44 @@ class InMemoryFamilyRepository implements FamilyRepository {
     required String name,
     required String email,
     required MemberRole role,
+    String? code,
   }) async {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    String code;
-    do {
-      code = 'DARNA-${List.generate(4, (_) => alphabet[_random.nextInt(alphabet.length)]).join()}';
-    } while (_members.any((m) => m.inviteCode == code));
-
-    final used = _members.map((m) => m.id).toSet();
-    String id;
-    do {
-      id = 'member-${++_nextId}';
-    } while (used.contains(id));
-
+    var inviteCode = code;
+    while (inviteCode == null ||
+        _members.any((m) => m.inviteCode == inviteCode)) {
+      inviteCode =
+          'DARNA-${List.generate(4, (_) => alphabet[_random.nextInt(alphabet.length)]).join()}';
+    }
     final member = Member(
-      id: id,
+      id: _newId(),
       name: name,
       email: email,
       role: role,
       avatarAsset: 'assets/images/home/member_avatar.png',
       isPending: true,
-      inviteCode: code,
+      inviteCode: inviteCode,
+    );
+    _members.add(member);
+    return member;
+  }
+
+  @override
+  Future<Member> addMember({
+    required String name,
+    required String email,
+    required MemberRole role,
+    String phone = '',
+    String? remoteUserId,
+  }) async {
+    final member = Member(
+      id: _newId(),
+      name: name,
+      email: email,
+      phone: phone,
+      role: role,
+      avatarAsset: 'assets/images/home/member_avatar.png',
+      remoteUserId: remoteUserId,
     );
     _members.add(member);
     return member;
@@ -65,5 +87,30 @@ class InMemoryFamilyRepository implements FamilyRepository {
     final index = _members.indexWhere((m) => m.id == member.id);
     if (index == -1) throw StateError('No member with id ${member.id}');
     _members[index] = member;
+  }
+
+  @override
+  Future<void> joinHousehold(String code) async =>
+      throw const AppException(AppError.needsAccount);
+
+  @override
+  Future<String?> fetchRemoteHouseholdId() async => remoteHouseholdId;
+
+  @override
+  Future<void> saveRemoteHousehold({
+    required String id,
+    required String name,
+  }) async {
+    remoteHouseholdId = id;
+    householdName = name;
+  }
+
+  String _newId() {
+    final used = _members.map((m) => m.id).toSet();
+    String id;
+    do {
+      id = 'member-${++_nextId}';
+    } while (used.contains(id));
+    return id;
   }
 }

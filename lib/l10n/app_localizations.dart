@@ -3056,6 +3056,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit allocation'**
   String get salaryEditAllocation;
+
+  /// No description provided for @errorNoConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get errorNoConnection;
+
+  /// No description provided for @errorWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get errorWrongPassword;
+
+  /// No description provided for @errorEmailTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'An account already uses this email. Log in instead.'**
+  String get errorEmailTaken;
+
+  /// No description provided for @errorWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'This password is too weak. Choose a longer one with letters and numbers.'**
+  String get errorWeakPassword;
+
+  /// No description provided for @errorEmailNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email first: open the link we sent you, then log in.'**
+  String get errorEmailNotConfirmed;
+
+  /// No description provided for @errorUseEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your email address. Logging in with a phone number is not available yet.'**
+  String get errorUseEmail;
+
+  /// No description provided for @errorInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is wrong, expired or already used.'**
+  String get errorInvalidCode;
+
+  /// No description provided for @errorNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not allowed to do this. Ask the household owner.'**
+  String get errorNotAllowed;
+
+  /// No description provided for @errorTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a minute and try again.'**
+  String get errorTooManyRequests;
+
+  /// No description provided for @errorNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs an online account. The app is running in demo mode.'**
+  String get errorNeedsAccount;
+
+  /// No description provided for @errorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorUnknown;
+
+  /// No description provided for @familyJoinLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an invite code? Join a household'**
+  String get familyJoinLink;
+
+  /// No description provided for @joinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a household'**
+  String get joinTitle;
+
+  /// No description provided for @joinIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the invite code you received. You will join that household and see its members.'**
+  String get joinIntro;
+
+  /// No description provided for @joinCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get joinCodeLabel;
+
+  /// No description provided for @joinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Join household'**
+  String get joinButton;
+
+  /// No description provided for @joinValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the invite code.'**
+  String get joinValidation;
+
+  /// No description provided for @messageJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined {household}.'**
+  String messageJoined(String household);
 }
 
 class _AppLocalizationsDelegate

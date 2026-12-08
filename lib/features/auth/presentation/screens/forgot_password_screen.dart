@@ -11,11 +11,21 @@ class ForgotPasswordScreen extends StatefulWidget {
     required this.onBack,
     required this.onBackToLogin,
     required this.onSendReset,
+    this.sent = false,
+    this.isLoading = false,
+    this.errorMessage,
   });
 
   final VoidCallback onBack;
   final VoidCallback onBackToLogin;
   final ValueChanged<String> onSendReset;
+
+  /// The reset email was sent: shows the "Check your inbox" card.
+  final bool sent;
+  final bool isLoading;
+
+  /// Why sending failed (already translated).
+  final String? errorMessage;
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -24,7 +34,6 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
   String? _emailError;
-  bool _sent = false;
   String _submittedEmail = 'maya.hassan@example.com';
 
   @override
@@ -41,7 +50,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
     setState(() {
       _emailError = null;
-      _sent = true;
       _submittedEmail = email;
     });
     widget.onSendReset(email);
@@ -177,11 +185,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     keyboardType: TextInputType.emailAddress,
                   ),
                   const SizedBox(height: 18),
+                  if (widget.errorMessage != null) ...[
+                    DarnaAlertBanner(
+                      key: const ValueKey('auth-error'),
+                      type: DarnaAlertType.error,
+                      title: widget.errorMessage!,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   DarnaPrimaryButton(
                     label: l10n.forgotSend,
-                    onPressed: _submit,
+                    isLoading: widget.isLoading,
+                    onPressed: widget.isLoading ? null : _submit,
                   ),
-                  if (_sent) ...[
+                  if (widget.sent) ...[
                     const SizedBox(height: 18),
                     Container(
                       width: double.infinity,

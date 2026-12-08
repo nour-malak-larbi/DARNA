@@ -1,9 +1,13 @@
+import 'package:darna_app/core/utils/app_exception.dart';
 import 'package:darna_app/features/auth/data/auth_repository.dart';
 import 'package:darna_app/features/auth/logic/auth_state.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Signs the user in and out. The app shows the login screens or the main
-/// shell depending on this Cubit's state.
+/// shell depending on this Cubit's state. Failures become
+/// [AuthStatus.failure] with an [AppError] the screens translate; nothing
+/// is thrown to the screens.
 class AuthCubit extends Cubit<AuthState> {
   AuthCubit(this._repository) : super(const AuthState());
 
@@ -11,7 +15,12 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// Restores a saved session, if any.
   Future<void> checkSession() async {
-    final memberId = await _repository.currentMemberId();
+    String? memberId;
+    try {
+      memberId = await _repository.currentMemberId();
+    } catch (_) {
+      memberId = null;
+    }
     emit(memberId == null
         ? const AuthState(status: AuthStatus.signedOut)
         : AuthState(status: AuthStatus.signedIn, memberId: memberId));
@@ -32,16 +41,30 @@ class AuthCubit extends Cubit<AuthState> {
           ));
 
   Future<void> signOut() async {
-    await _repository.signOut();
+    try {
+      await _repository.signOut();
+    } catch (_) {
+      // Signed out on this phone anyway.
+    }
     emit(const AuthState(status: AuthStatus.signedOut));
   }
 
   Future<void> sendPasswordReset(String email) async {
+    emit(const AuthState(status: AuthStatus.loading));
     try {
       await _repository.sendPasswordReset(email.trim());
       emit(const AuthState(status: AuthStatus.resetSent));
     } catch (e) {
-      emit(AuthState(status: AuthStatus.failure, error: '$e'));
+      _fail(e);
+    }
+  }
+
+  /// Back to signed out without an error (e.g. leaving a screen that
+  /// showed one).
+  void clearError() {
+    if (state.status == AuthStatus.failure ||
+        state.status == AuthStatus.resetSent) {
+      emit(const AuthState(status: AuthStatus.signedOut));
     }
   }
 
@@ -51,7 +74,14 @@ class AuthCubit extends Cubit<AuthState> {
       final memberId = await action();
       emit(AuthState(status: AuthStatus.signedIn, memberId: memberId));
     } catch (e) {
-      emit(AuthState(status: AuthStatus.failure, error: '$e'));
+      _fail(e);
     }
+  }
+
+  void _fail(Object e) {
+    final error = AppException.from(e);
+    // The real cause, for the developer (the screen shows a short message).
+    debugPrint('AuthCubit: $error');
+    emit(AuthState(status: AuthStatus.failure, error: error.code));
   }
 }

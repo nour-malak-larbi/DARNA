@@ -1826,4 +1826,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get salaryEditAllocation => 'Edit allocation';
+
+  @override
+  String get errorNoConnection =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get errorWrongPassword => 'Wrong email or password.';
+
+  @override
+  String get errorEmailTaken =>
+      'An account already uses this email. Log in instead.';
+
+  @override
+  String get errorWeakPassword =>
+      'This password is too weak. Choose a longer one with letters and numbers.';
+
+  @override
+  String get errorEmailNotConfirmed =>
+      'Confirm your email first: open the link we sent you, then log in.';
+
+  @override
+  String get errorUseEmail =>
+      'Use your email address. Logging in with a phone number is not available yet.';
+
+  @override
+  String get errorInvalidCode => 'This code is wrong, expired or already used.';
+
+  @override
+  String get errorNotAllowed =>
+      'You are not allowed to do this. Ask the household owner.';
+
+  @override
+  String get errorTooManyRequests =>
+      'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get errorNeedsAccount =>
+      'This needs an online account. The app is running in demo mode.';
+
+  @override
+  String get errorUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get familyJoinLink => 'Have an invite code? Join a household';
+
+  @override
+  String get joinTitle => 'Join a household';
+
+  @override
+  String get joinIntro =>
+      'Enter the invite code you received. You will join that household and see its members.';
+
+  @override
+  String get joinCodeLabel => 'Invite code';
+
+  @override
+  String get joinButton => 'Join household';
+
+  @override
+  String get joinValidation => 'Enter the invite code.';
+
+  @override
+  String messageJoined(String household) {
+    return 'You joined $household.';
+  }
 }

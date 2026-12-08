@@ -1,145 +1,252 @@
 -- ============================================================================
--- Darna MVP — Milestone 1: Multi-User RLS & Security Verification Script
--- Run inside Supabase SQL Editor (wrapped in a transaction that rolls back)
+-- Darna — Multi-user security (RLS) verification
+-- ============================================================================
+-- How to run: paste this whole file into the Supabase SQL Editor and click
+-- Run (after migrations 1 -> 6). The result is a table with one line per
+-- check. Every line must read PASS.
+--
+-- Nothing is kept: the test users, households and rows are created inside a
+-- sub-transaction that is always undone at the end.
+--
+-- Why it is written this way: an earlier version raised its own
+-- "SECURITY FAILURE" error with the same error type it was catching, so a
+-- real failure was reported as PASS. Here a check only passes when the
+-- expected thing happens (the exact error, or 0 rows), and every result is
+-- shown in the table instead of in notices that the editor hides.
 -- ============================================================================
 
-BEGIN;
-
--- 1. Create three simulated auth users
-INSERT INTO auth.users (id, email)
-VALUES
-    ('11111111-1111-1111-1111-111111111111', 'amina@example.com'),
-    ('22222222-2222-2222-2222-222222222222', 'karim@example.com'),
-    ('33333333-3333-3333-3333-333333333333', 'yasmine@example.com');
-
--- Verify trigger created all three profiles
-SELECT count(*) AS profiles_created
-FROM public.profiles
-WHERE id IN (
-    '11111111-1111-1111-1111-111111111111',
-    '22222222-2222-2222-2222-222222222222',
-    '33333333-3333-3333-3333-333333333333'
-);
-
--- ----------------------------------------------------------------------------
--- 2. Amina creates "Maison Benali" and household records
--- ----------------------------------------------------------------------------
-SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
-
-INSERT INTO public.households (id, name, created_by)
-VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Maison Benali', '11111111-1111-1111-1111-111111111111');
-
--- Amina adds Yasmine as 'admin'
-INSERT INTO public.household_members (household_id, user_id, role)
-VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'admin');
-
--- Amina creates a bill, payment, expense, and task
-INSERT INTO public.bills (id, household_id, created_by, title, category, recurrence, default_amount)
-VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Sonelgaz Electricity', 'Electricity', 'monthly', 4500.00);
-
-INSERT INTO public.bill_payments (bill_id, household_id, amount, due_date, status)
-VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 4500.00, CURRENT_DATE + 7, 'pending');
-
-INSERT INTO public.expenses (household_id, created_by, title, category, amount)
-VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Weekly Groceries', 'Groceries', 6200.00);
-
-INSERT INTO public.tasks (household_id, created_by, assigned_to, title, status)
-VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 'Pay water bill', 'pending');
-
--- Amina creates an invite code for Maison Benali
-INSERT INTO public.household_invitations (household_id, code, role, created_by)
-VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'DARNA-TEST-2026', 'member', '11111111-1111-1111-1111-111111111111');
-
--- ----------------------------------------------------------------------------
--- 3. Karim creates his own household "Villa Karim" and must NOT see Maison Benali
--- ----------------------------------------------------------------------------
-SET LOCAL request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
-
-INSERT INTO public.households (id, name, created_by)
-VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Villa Karim', '22222222-2222-2222-2222-222222222222');
-
--- Karim should only see Villa Karim (1), and 0 rows of Maison Benali's data
-SELECT count(*) AS karim_visible_households FROM public.households;
-SELECT count(*) AS karim_visible_bills FROM public.bills;
-SELECT count(*) AS karim_visible_payments FROM public.bill_payments;
-SELECT count(*) AS karim_visible_expenses FROM public.expenses;
-SELECT count(*) AS karim_visible_tasks FROM public.tasks;
-SELECT count(*) AS karim_visible_profiles FROM public.profiles; -- Only his own (1)
-
--- Karim cannot insert an expense into Maison Benali (must fail with RLS violation)
-DO $$
+CREATE OR REPLACE FUNCTION pg_temp.darna_security_checks()
+RETURNS TABLE (n INT, check_name TEXT, result TEXT)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    amina   CONSTANT UUID := '11111111-1111-1111-1111-111111111111';
+    karim   CONSTANT UUID := '22222222-2222-2222-2222-222222222222';
+    yasmine CONSTANT UUID := '33333333-3333-3333-3333-333333333333';
+    benali  CONSTANT UUID := 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+    villa   CONSTANT UUID := 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+    names TEXT[] := '{}';
+    oks BOOLEAN[] := '{}';
+    v_ok BOOLEAN;
+    v_count BIGINT;
+    v_text TEXT;
+    v_uuid UUID;
 BEGIN
-    INSERT INTO public.expenses (household_id, created_by, title, category, amount)
-    VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222', 'Unauthorized', 'Other', 100.00);
-    RAISE EXCEPTION 'SECURITY FAILURE: Karim was able to insert into another household';
-EXCEPTION WHEN insufficient_privilege THEN
-    RAISE NOTICE 'PASS: Karim blocked from inserting into Maison Benali';
-END $$;
+    BEGIN -- everything in this block is undone at the end
+        -- ------------------------------------------------------------------
+        -- 1. Three accounts; the sign-up trigger creates their profiles
+        -- ------------------------------------------------------------------
+        INSERT INTO auth.users (id, email, raw_user_meta_data)
+        VALUES
+            (amina, 'amina@example.com',
+             '{"full_name": "Amina Benali", "phone": "0550 12 34 56"}'),
+            (karim, 'karim@example.com', '{"full_name": "Karim"}'),
+            (yasmine, 'yasmine@example.com', '{"full_name": "Yasmine"}');
 
--- ----------------------------------------------------------------------------
--- 4. Yasmine (admin) cannot promote herself to owner or remove Amina (owner)
--- ----------------------------------------------------------------------------
-SET LOCAL request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+        SELECT count(*) INTO v_count FROM public.profiles
+        WHERE id IN (amina, karim, yasmine);
+        names := array_append(names, 'Sign-up creates a profile for each account'::TEXT);
+        oks := array_append(oks, (v_count = 3));
 
-DO $$
-BEGIN
-    UPDATE public.household_members
-    SET role = 'owner'
-    WHERE household_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-      AND user_id = '33333333-3333-3333-3333-333333333333';
-    RAISE EXCEPTION 'SECURITY FAILURE: Admin promoted self to owner';
-EXCEPTION WHEN insufficient_privilege THEN
-    RAISE NOTICE 'PASS: Admin blocked from promoting self to owner';
-END $$;
+        SELECT full_name || ' / ' || phone INTO v_text
+        FROM public.profiles WHERE id = amina;
+        names := array_append(names, 'Profile gets the name and phone from sign-up'::TEXT);
+        oks := array_append(oks, (v_text = 'Amina Benali / 0550 12 34 56'));
 
-DELETE FROM public.household_members
-WHERE household_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-  AND user_id = '11111111-1111-1111-1111-111111111111';
--- Must affect 0 rows; verify Amina is still owner
-SELECT role AS amina_role_after_admin_delete_attempt
-FROM public.household_members
-WHERE household_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-  AND user_id = '11111111-1111-1111-1111-111111111111';
+        -- From here on, act as a signed-in app user (not as the admin).
+        SET LOCAL ROLE authenticated;
 
--- ----------------------------------------------------------------------------
--- 5. Last owner protection & explicit ownership transfer
--- ----------------------------------------------------------------------------
-SET LOCAL request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+        -- ------------------------------------------------------------------
+        -- 2. Amina creates "Maison Benali" and its data
+        -- ------------------------------------------------------------------
+        PERFORM set_config('request.jwt.claim.sub', amina::TEXT, true);
+        PERFORM set_config('request.jwt.claims',
+            json_build_object('sub', amina, 'role', 'authenticated')::TEXT, true);
 
-DO $$
-BEGIN
-    DELETE FROM public.household_members
-    WHERE household_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-      AND user_id = '11111111-1111-1111-1111-111111111111';
-    RAISE EXCEPTION 'SECURITY FAILURE: Last owner was allowed to leave';
-EXCEPTION WHEN raise_exception THEN
-    RAISE NOTICE 'PASS: Last owner prevented from leaving';
-END $$;
+        INSERT INTO public.households (id, name, created_by)
+        VALUES (benali, 'Maison Benali', amina);
 
-SELECT public.transfer_household_ownership(
-    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    '33333333-3333-3333-3333-333333333333'
-);
+        SELECT role INTO v_text FROM public.household_members
+        WHERE household_id = benali AND user_id = amina;
+        names := array_append(names, 'Creating a household makes you its owner'::TEXT);
+        oks := array_append(oks, (v_text = 'owner'));
 
-SELECT user_id, role
-FROM public.household_members
-WHERE household_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-ORDER BY role;
+        INSERT INTO public.household_members (household_id, user_id, role)
+        VALUES (benali, yasmine, 'admin');
 
--- ----------------------------------------------------------------------------
--- 6. Secure invite code redemption (single-use)
--- ----------------------------------------------------------------------------
-SET LOCAL request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+        INSERT INTO public.bills
+            (id, household_id, created_by, title, category, recurrence, default_amount)
+        VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', benali, amina,
+                'Sonelgaz Electricity', 'Electricity', 'monthly', 4500.00);
+        INSERT INTO public.bill_payments (bill_id, household_id, amount, due_date, status)
+        VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', benali, 4500.00,
+                CURRENT_DATE + 7, 'pending');
+        INSERT INTO public.expenses (household_id, created_by, title, category, amount)
+        VALUES (benali, amina, 'Weekly Groceries', 'Groceries', 6200.00);
+        INSERT INTO public.tasks (household_id, created_by, assigned_to, title, status)
+        VALUES (benali, amina, yasmine, 'Pay water bill', 'pending');
+        INSERT INTO public.household_invitations (household_id, code, role, created_by)
+        VALUES (benali, 'DARNA-TEST-2026', 'member', amina);
+        INSERT INTO public.device_tokens (token, user_id)
+        VALUES ('test-token-amina', amina);
 
-SELECT public.join_household_by_code('DARNA-TEST-2026') AS joined_household_id;
+        -- ------------------------------------------------------------------
+        -- 3. Karim (another household) sees and changes nothing of Benali
+        -- ------------------------------------------------------------------
+        PERFORM set_config('request.jwt.claim.sub', karim::TEXT, true);
+        PERFORM set_config('request.jwt.claims',
+            json_build_object('sub', karim, 'role', 'authenticated')::TEXT, true);
 
-DO $$
-BEGIN
-    PERFORM public.join_household_by_code('DARNA-TEST-2026');
-    RAISE EXCEPTION 'SECURITY FAILURE: Invite code was reused';
-EXCEPTION WHEN raise_exception THEN
-    RAISE NOTICE 'PASS: Invite code cannot be reused';
-END $$;
+        INSERT INTO public.households (id, name, created_by)
+        VALUES (villa, 'Villa Karim', karim);
 
-ROLLBACK;
+        SELECT count(*) INTO v_count FROM public.households;
+        names := array_append(names, 'Outsider sees only their own household'::TEXT);
+        oks := array_append(oks, (v_count = 1));
+
+        SELECT (SELECT count(*) FROM public.bills)
+             + (SELECT count(*) FROM public.bill_payments)
+             + (SELECT count(*) FROM public.expenses)
+             + (SELECT count(*) FROM public.tasks)
+        INTO v_count;
+        names := array_append(names, 'Outsider sees no bills, payments, expenses or tasks'::TEXT);
+        oks := array_append(oks, (v_count = 0));
+
+        SELECT count(*) INTO v_count FROM public.profiles;
+        names := array_append(names, 'Outsider sees only their own profile'::TEXT);
+        oks := array_append(oks, (v_count = 1));
+
+        SELECT count(*) INTO v_count FROM public.household_invitations;
+        names := array_append(names, 'Outsider cannot read invite codes'::TEXT);
+        oks := array_append(oks, (v_count = 0));
+
+        SELECT count(*) INTO v_count FROM public.device_tokens;
+        names := array_append(names, 'Outsider cannot read other people''s device tokens'::TEXT);
+        oks := array_append(oks, (v_count = 0));
+
+        v_ok := false;
+        BEGIN
+            INSERT INTO public.expenses (household_id, created_by, title, category, amount)
+            VALUES (benali, karim, 'Unauthorized', 'Other', 100.00);
+        EXCEPTION WHEN insufficient_privilege THEN
+            v_ok := true;
+        END;
+        names := array_append(names, 'Outsider cannot add an expense to another household'::TEXT);
+        oks := array_append(oks, v_ok);
+
+        v_ok := false;
+        BEGIN
+            INSERT INTO public.household_members (household_id, user_id, role)
+            VALUES (benali, karim, 'member');
+        EXCEPTION WHEN insufficient_privilege THEN
+            v_ok := true;
+        END;
+        names := array_append(names, 'Outsider cannot add themselves to another household'::TEXT);
+        oks := array_append(oks, v_ok);
+
+        DELETE FROM public.households WHERE id = benali;
+        GET DIAGNOSTICS v_count = ROW_COUNT;
+        names := array_append(names, 'Outsider cannot delete another household'::TEXT);
+        oks := array_append(oks, (v_count = 0));
+
+        -- ------------------------------------------------------------------
+        -- 4. Yasmine (admin) cannot make herself owner or remove the owner
+        -- ------------------------------------------------------------------
+        PERFORM set_config('request.jwt.claim.sub', yasmine::TEXT, true);
+        PERFORM set_config('request.jwt.claims',
+            json_build_object('sub', yasmine, 'role', 'authenticated')::TEXT, true);
+
+        v_ok := false;
+        BEGIN
+            UPDATE public.household_members SET role = 'owner'
+            WHERE household_id = benali AND user_id = yasmine;
+        EXCEPTION WHEN insufficient_privilege THEN
+            v_ok := true;
+        END;
+        names := array_append(names, 'Admin cannot promote themselves to owner'::TEXT);
+        oks := array_append(oks, v_ok);
+
+        DELETE FROM public.household_members
+        WHERE household_id = benali AND user_id = amina;
+        GET DIAGNOSTICS v_count = ROW_COUNT;
+        names := array_append(names, 'Admin cannot remove the owner'::TEXT);
+        oks := array_append(oks, (v_count = 0));
+
+        -- ------------------------------------------------------------------
+        -- 5. The last owner cannot leave; ownership transfer works
+        -- ------------------------------------------------------------------
+        PERFORM set_config('request.jwt.claim.sub', amina::TEXT, true);
+        PERFORM set_config('request.jwt.claims',
+            json_build_object('sub', amina, 'role', 'authenticated')::TEXT, true);
+
+        v_ok := false;
+        BEGIN
+            DELETE FROM public.household_members
+            WHERE household_id = benali AND user_id = amina;
+        EXCEPTION WHEN raise_exception THEN
+            v_ok := SQLERRM LIKE '%last owner%';
+        END;
+        names := array_append(names, 'The last owner cannot leave'::TEXT);
+        oks := array_append(oks, v_ok);
+
+        PERFORM public.transfer_household_ownership(benali, yasmine);
+        SELECT string_agg(role, ',' ORDER BY user_id) INTO v_text
+        FROM public.household_members WHERE household_id = benali;
+        names := array_append(names, 'Ownership transfer: Yasmine owner, Amina admin'::TEXT);
+        oks := array_append(oks, (v_text = 'admin,owner'));
+
+        -- ------------------------------------------------------------------
+        -- 6. Invite codes: join once, never twice; members can't invite
+        -- ------------------------------------------------------------------
+        PERFORM set_config('request.jwt.claim.sub', karim::TEXT, true);
+        PERFORM set_config('request.jwt.claims',
+            json_build_object('sub', karim, 'role', 'authenticated')::TEXT, true);
+
+        SELECT public.join_household_by_code('DARNA-TEST-2026') INTO v_uuid;
+        names := array_append(names, 'A valid invite code joins the household'::TEXT);
+        oks := array_append(oks, (v_uuid = benali));
+
+        SELECT count(*) INTO v_count FROM public.household_members
+        WHERE household_id = benali;
+        names := array_append(names, 'After joining, the member list is visible (3 people)'::TEXT);
+        oks := array_append(oks, (v_count = 3));
+
+        SELECT count(*) INTO v_count FROM public.profiles;
+        names := array_append(names, 'After joining, co-members'' profiles are visible'::TEXT);
+        oks := array_append(oks, (v_count = 3));
+
+        v_ok := false;
+        BEGIN
+            PERFORM public.join_household_by_code('DARNA-TEST-2026');
+        EXCEPTION WHEN raise_exception THEN
+            v_ok := SQLERRM LIKE 'Invalid or expired%';
+        END;
+        names := array_append(names, 'An invite code cannot be used twice'::TEXT);
+        oks := array_append(oks, v_ok);
+
+        v_ok := false;
+        BEGIN
+            INSERT INTO public.household_invitations (household_id, code, role, created_by)
+            VALUES (benali, 'DARNA-BY-MEMBER', 'member', karim);
+        EXCEPTION WHEN insufficient_privilege THEN
+            v_ok := true;
+        END;
+        names := array_append(names, 'A plain member cannot create invite codes'::TEXT);
+        oks := array_append(oks, v_ok);
+
+        -- Undo everything above (the results are kept in the arrays).
+        RAISE EXCEPTION USING ERRCODE = 'DT001', MESSAGE = 'undo test data';
+    EXCEPTION WHEN SQLSTATE 'DT001' THEN
+        NULL;
+    END;
+
+    FOR i IN 1 .. coalesce(array_length(names, 1), 0) LOOP
+        n := i;
+        check_name := names[i];
+        result := CASE WHEN oks[i] THEN 'PASS' ELSE 'FAIL' END;
+        RETURN NEXT;
+    END LOOP;
+END;
+$$;
+
+SELECT * FROM pg_temp.darna_security_checks();

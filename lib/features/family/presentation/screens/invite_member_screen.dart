@@ -30,6 +30,10 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
   String? _nameError;
   String? _emailError;
   Member? _sent;
+  bool _sending = false;
+
+  /// Why the invitation could not be created (e.g. no connection).
+  String? _sendError;
 
   @override
   void dispose() {
@@ -51,12 +55,23 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
               ? l10n.validationAlreadyMember
               : null;
     });
-    if (_nameError != null || _emailError != null) return;
-    final member = await context
-        .read<FamilyCubit>()
-        .inviteMember(name: name, email: email, role: _role);
-    if (!mounted) return;
-    setState(() => _sent = member);
+    if (_nameError != null || _emailError != null || _sending) return;
+    setState(() {
+      _sending = true;
+      _sendError = null;
+    });
+    try {
+      final member = await context
+          .read<FamilyCubit>()
+          .inviteMember(name: name, email: email, role: _role);
+      if (!mounted) return;
+      setState(() => _sent = member);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sendError = l10n.errorOf(e));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -115,6 +130,14 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                         const SizedBox(height: 14),
                         _whatTheySeeAlert(),
                         const SizedBox(height: 16),
+                        if (_sendError != null) ...[
+                          DarnaAlertBanner(
+                            key: const ValueKey('invite-error'),
+                            type: DarnaAlertType.error,
+                            title: _sendError!,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         _primaryButton(context.l10n.inviteSend, _send),
                       ] else ...[
                         _InvitationSentCard(member: _sent!),

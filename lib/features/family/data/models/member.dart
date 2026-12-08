@@ -13,6 +13,7 @@ class Member extends Equatable {
     this.phone = '',
     this.isPending = false,
     this.inviteCode,
+    this.remoteUserId,
   });
 
   final String id;
@@ -24,15 +25,28 @@ class Member extends Equatable {
   final bool isPending;
   final String? inviteCode;
 
-  Member copyWith({String? name, String? email, String? phone}) => Member(
+  /// The online account (Supabase user id) this member is linked to; null
+  /// for demo members and pending invitations.
+  final String? remoteUserId;
+
+  Member copyWith({
+    String? name,
+    String? email,
+    String? phone,
+    MemberRole? role,
+    bool? isPending,
+    String? remoteUserId,
+  }) =>
+      Member(
         id: id,
         name: name ?? this.name,
         email: email ?? this.email,
         phone: phone ?? this.phone,
-        role: role,
+        role: role ?? this.role,
         avatarAsset: avatarAsset,
-        isPending: isPending,
+        isPending: isPending ?? this.isPending,
         inviteCode: inviteCode,
+        remoteUserId: remoteUserId ?? this.remoteUserId,
       );
 
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
@@ -54,6 +68,7 @@ class Member extends Equatable {
         'avatar_asset': avatarAsset,
         'is_pending': dbBool(isPending),
         'invite_code': inviteCode,
+        'remote_user_id': remoteUserId,
       };
 
   factory Member.fromMap(Map<String, Object?> row) => Member(
@@ -65,9 +80,19 @@ class Member extends Equatable {
         avatarAsset: row['avatar_asset'] as String,
         isPending: parseDbBool(row['is_pending']),
         inviteCode: row['invite_code'] as String?,
+        remoteUserId: row['remote_user_id'] as String?,
       );
 
   @override
-  List<Object?> get props =>
-      [id, name, email, phone, role, avatarAsset, isPending, inviteCode];
+  List<Object?> get props => [
+        id,
+        name,
+        email,
+        phone,
+        role,
+        avatarAsset,
+        isPending,
+        inviteCode,
+        remoteUserId,
+      ];
 }

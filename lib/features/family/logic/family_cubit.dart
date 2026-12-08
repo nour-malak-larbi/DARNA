@@ -3,12 +3,17 @@ import 'package:darna_app/features/auth/data/auth_repository.dart';
 import 'package:darna_app/features/family/data/family_repository.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/features/family/logic/family_state.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Loads the household and handles invitations and profile changes.
+/// Loads the household and handles invitations, joining and profile changes.
 ///
 /// The profile is one member of the household, so it is edited here too:
 /// a separate copy would go out of sync with the member list.
+///
+/// [inviteMember], [joinHousehold] and [updateProfile] throw
+/// `AppException` when they fail (e.g. offline); the screens show the
+/// translated message and nothing is changed.
 class FamilyCubit extends Cubit<FamilyState> {
   FamilyCubit(this._family, this._auth) : super(FamilyState());
 
@@ -16,8 +21,16 @@ class FamilyCubit extends Cubit<FamilyState> {
   final AuthRepository _auth;
 
   /// Loads (or reloads, e.g. after sign-in) the household and current member.
+  /// With an online account it first fetches the latest members; offline,
+  /// the copy saved on the phone is shown.
   Future<void> load() async {
     if (!state.status.isLoaded) emit(state.copyWith(status: LoadStatus.loading));
+    try {
+      await _family.sync();
+    } catch (e) {
+      // Offline or backend error: keep going with the phone's copy.
+      debugPrint('FamilyCubit.sync: $e');
+    }
     try {
       await _refresh();
     } catch (e) {
@@ -37,6 +50,13 @@ class FamilyCubit extends Cubit<FamilyState> {
     );
     await _refresh();
     return member;
+  }
+
+  /// Joins another household with an invite code; returns its name.
+  Future<String> joinHousehold(String code) async {
+    await _family.joinHousehold(code.trim().toUpperCase());
+    await _refresh();
+    return state.householdName;
   }
 
   /// Saves the signed-in member's own details.

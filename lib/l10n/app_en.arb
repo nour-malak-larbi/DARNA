@@ -1428,5 +1428,30 @@
   "salaryEditAll": "Edit all",
   "salaryRulesTitle": "Your money, your rules",
   "salaryRulesBody": "Amounts are user-controlled, not fixed percentages. This plan does not move money, connect a bank or automatically pay bills.",
-  "salaryEditAllocation": "Edit allocation"
+  "salaryEditAllocation": "Edit allocation",
+  "errorNoConnection": "No connection. Check your internet and try again.",
+  "errorWrongPassword": "Wrong email or password.",
+  "errorEmailTaken": "An account already uses this email. Log in instead.",
+  "errorWeakPassword": "This password is too weak. Choose a longer one with letters and numbers.",
+  "errorEmailNotConfirmed": "Confirm your email first: open the link we sent you, then log in.",
+  "errorUseEmail": "Use your email address. Logging in with a phone number is not available yet.",
+  "errorInvalidCode": "This code is wrong, expired or already used.",
+  "errorNotAllowed": "You are not allowed to do this. Ask the household owner.",
+  "errorTooManyRequests": "Too many attempts. Wait a minute and try again.",
+  "errorNeedsAccount": "This needs an online account. The app is running in demo mode.",
+  "errorUnknown": "Something went wrong. Please try again.",
+  "familyJoinLink": "Have an invite code? Join a household",
+  "joinTitle": "Join a household",
+  "joinIntro": "Enter the invite code you received. You will join that household and see its members.",
+  "joinCodeLabel": "Invite code",
+  "joinButton": "Join household",
+  "joinValidation": "Enter the invite code.",
+  "messageJoined": "You joined {household}.",
+  "@messageJoined": {
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  }
 }

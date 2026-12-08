@@ -1,16 +1,20 @@
 import 'package:darna_app/core/config/clock.dart';
 import 'package:darna_app/core/database/seed_data.dart';
+import 'package:darna_app/features/auth/data/auth_gateway.dart';
 import 'package:darna_app/features/auth/data/auth_repository.dart';
 import 'package:darna_app/features/auth/data/in_memory_auth_repository.dart';
+import 'package:darna_app/features/auth/data/online_auth_repository.dart';
 import 'package:darna_app/features/bills/data/bills_repository.dart';
 import 'package:darna_app/features/bills/data/in_memory_bills_repository.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/bills/data/sqflite_bills_repository.dart';
 import 'package:darna_app/features/bills/data/models/payment.dart';
 import 'package:darna_app/features/family/data/family_repository.dart';
+import 'package:darna_app/features/family/data/household_remote.dart';
 import 'package:darna_app/features/family/data/in_memory_family_repository.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/features/family/data/sqflite_family_repository.dart';
+import 'package:darna_app/features/family/data/synced_family_repository.dart';
 import 'package:darna_app/features/planner/data/in_memory_tasks_repository.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 import 'package:darna_app/features/planner/data/sqflite_tasks_repository.dart';
@@ -20,9 +24,20 @@ import 'package:darna_app/features/profile/data/settings_repository.dart';
 import 'package:darna_app/features/profile/data/sqflite_settings_repository.dart';
 import 'package:sqflite/sqflite.dart';
 
+/// The online part (Supabase in the app, fakes in tests): accounts and the
+/// household. Bills and tasks always stay on the phone.
+class Backend {
+  const Backend({required this.auth, required this.household});
+
+  final AuthGateway auth;
+  final HouseholdRemote household;
+}
+
 /// The clock and the repositories the app runs on. This is the one place
 /// that decides where data lives: memory (tests, unsupported platforms) or
-/// the local database (the real app); Supabase joins in Phase 6.
+/// the local database (the real app), plus the [Backend] for accounts and
+/// the household when the app has its Supabase keys. Without a backend,
+/// sign-in is the offline demo sign-in.
 class AppDependencies {
   const AppDependencies({
     required this.clock,
@@ -33,9 +48,10 @@ class AppDependencies {
     required this.settings,
   });
 
-  /// Everything in memory, filled with the demo household unless other
-  /// data is given. "Today" is the fixed demo date so the data always looks
-  /// the same.
+  /// Everything in memory. Without a [backend] it is the demo household
+  /// (unless other data is given) and "today" is the fixed demo date, so
+  /// the data always looks the same. With a [backend] (real accounts) it
+  /// starts empty, on the real date.
   factory AppDependencies.inMemory({
     Clock? clock,
     String? householdName,
@@ -43,39 +59,59 @@ class AppDependencies {
     List<Bill>? bills,
     List<Payment>? payments,
     List<HouseholdTask>? tasks,
+    Backend? backend,
   }) {
-    final family = InMemoryFamilyRepository(
-      householdName: householdName ?? SeedData.householdName,
-      members: members ?? SeedData.members(),
+    final demo = backend == null;
+    final local = InMemoryFamilyRepository(
+      householdName: householdName ?? (demo ? SeedData.householdName : ''),
+      members: members ?? (demo ? SeedData.members() : const []),
     );
+    final (family, auth) = _accounts(local, backend);
     return AppDependencies(
-      clock: clock ?? FixedClock(SeedData.today),
+      clock: clock ?? (demo ? FixedClock(SeedData.today) : const SystemClock()),
       bills: InMemoryBillsRepository(
-        bills: bills ?? SeedData.bills(),
-        payments: payments ?? SeedData.payments(),
+        bills: bills ?? (demo ? SeedData.bills() : const []),
+        payments: payments ?? (demo ? SeedData.payments() : const []),
       ),
-      tasks: InMemoryTasksRepository(tasks: tasks ?? SeedData.tasks()),
+      tasks: InMemoryTasksRepository(
+          tasks: tasks ?? (demo ? SeedData.tasks() : const [])),
       family: family,
-      auth: InMemoryAuthRepository(family),
+      auth: auth,
       settings: InMemorySettingsRepository(),
     );
   }
 
   /// Everything in the local SQLite database (see `AppDatabase`), with the
-  /// real date. Sign-in is still the demo sign-in until Phase 6.
+  /// real date.
   factory AppDependencies.sqlite(
     Database db, {
     Clock clock = const SystemClock(),
+    Backend? backend,
   }) {
-    final family = SqfliteFamilyRepository(db);
+    final (family, auth) = _accounts(SqfliteFamilyRepository(db), backend);
     return AppDependencies(
       clock: clock,
       bills: SqfliteBillsRepository(db),
       tasks: SqfliteTasksRepository(db),
       family: family,
-      auth: InMemoryAuthRepository(family),
+      auth: auth,
       settings: SqfliteSettingsRepository(db),
     );
+  }
+
+  /// Real accounts and the online household with a [backend]; otherwise
+  /// the demo sign-in on the phone's household.
+  static (FamilyRepository, AuthRepository) _accounts(
+    LocalFamilyRepository local,
+    Backend? backend,
+  ) {
+    if (backend == null) return (local, InMemoryAuthRepository(local));
+    final synced = SyncedFamilyRepository(
+      local: local,
+      remote: backend.household,
+      auth: backend.auth,
+    );
+    return (synced, OnlineAuthRepository(backend.auth, synced));
   }
 
   final Clock clock;
