@@ -3164,6 +3164,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You joined {household}.'**
   String messageJoined(String household);
+
+  /// No description provided for @todoShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all tasks'**
+  String get todoShowAll;
 }
 
 class _AppLocalizationsDelegate

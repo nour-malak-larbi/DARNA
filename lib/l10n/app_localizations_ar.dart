@@ -1906,4 +1906,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String messageJoined(String household) {
     return 'انضممت إلى $household.';
   }
+
+  @override
+  String get todoShowAll => 'عرض كل المهام';
 }

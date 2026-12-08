@@ -509,5 +509,6 @@
   "joinCodeLabel": "Code d’invitation",
   "joinButton": "Rejoindre le foyer",
   "joinValidation": "Saisissez le code d’invitation.",
-  "messageJoined": "Vous avez rejoint {household}."
+  "messageJoined": "Vous avez rejoint {household}.",
+  "todoShowAll": "Voir toutes les tâches"
 }

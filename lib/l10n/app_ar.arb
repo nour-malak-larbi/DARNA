@@ -509,5 +509,6 @@
   "joinCodeLabel": "رمز الدعوة",
   "joinButton": "الانضمام إلى المنزل",
   "joinValidation": "أدخل رمز الدعوة.",
-  "messageJoined": "انضممت إلى {household}."
+  "messageJoined": "انضممت إلى {household}.",
+  "todoShowAll": "عرض كل المهام"
 }

@@ -1891,4 +1891,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String messageJoined(String household) {
     return 'You joined $household.';
   }
+
+  @override
+  String get todoShowAll => 'Show all tasks';
 }

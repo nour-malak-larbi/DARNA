@@ -11,6 +11,7 @@ import 'package:darna_app/features/family/logic/family_cubit.dart';
 import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
+import 'package:darna_app/features/planner/presentation/widgets/month_calendar.dart';
 
 /// To-do List screen (`07 — Planner / 13 To-do List`).
 class TodoListScreen extends StatefulWidget {
@@ -31,6 +32,20 @@ class _TodoListScreenState extends State<TodoListScreen> {
   int _selectedFilter = 0;
 
   DarnaNavTab _tab = DarnaNavTab.planner;
+
+  /// The month shown in the calendar; null until the user changes it,
+  /// meaning the month of today.
+  DateTime? _month;
+
+  /// The day tapped in the calendar: the list shows only its tasks. Null
+  /// shows every task (Today, Upcoming, Completed).
+  DateTime? _day;
+
+  /// Tapping the selected day again shows every task.
+  void _selectDay(DateTime day) => setState(() {
+        _day = day == _day ? null : day;
+        _month = DateTime(day.year, day.month);
+      });
 
   String _countLine(int open) => context.l10n.todoCount(open);
 
@@ -83,6 +98,13 @@ class _TodoListScreenState extends State<TodoListScreen> {
         .map((t) => _rowFor(billsState, familyState, t))
         .toList();
     final openCount = today.length + upcoming.length;
+    final day = _day;
+    final onDay = day == null
+        ? const <_TaskData>[]
+        : visible
+            .where((t) => t.dueDate == day)
+            .map((t) => _rowFor(billsState, familyState, t))
+            .toList();
 
     return Scaffold(
       body: Container(
@@ -116,20 +138,36 @@ class _TodoListScreenState extends State<TodoListScreen> {
                       ),
                       const SizedBox(height: 12),
                       _buildFilterTabs(),
+                      const SizedBox(height: 12),
+                      MonthCalendar(
+                        key: const ValueKey('todo-calendar'),
+                        month: _month ??
+                            DateTime(billsState.today.year,
+                                billsState.today.month),
+                        today: billsState.today,
+                        selected: _day,
+                        activeDays: visible.map((t) => t.dueDate).toSet(),
+                        onSelect: _selectDay,
+                        onMonthChanged: (m) => setState(() => _month = m),
+                      ),
                       const SizedBox(height: 4),
-                      if (today.isNotEmpty)
-                        _buildSection(
-                          title: context.l10n.todoTodayTitle(formatMonthDay(billsState.today)),
-                          tasks: today,
-                        ),
-                      if (upcoming.isNotEmpty)
-                        _buildSection(
-                            title: context.l10n.commonUpcoming, tasks: upcoming),
-                      if (completed.isNotEmpty)
-                        _buildSection(
-                          title: context.l10n.commonCompleted,
-                          tasks: completed,
-                        ),
+                      if (day != null)
+                        _buildDaySection(day, billsState.today, onDay)
+                      else ...[
+                        if (today.isNotEmpty)
+                          _buildSection(
+                            title: context.l10n.todoTodayTitle(formatMonthDay(billsState.today)),
+                            tasks: today,
+                          ),
+                        if (upcoming.isNotEmpty)
+                          _buildSection(
+                              title: context.l10n.commonUpcoming, tasks: upcoming),
+                        if (completed.isNotEmpty)
+                          _buildSection(
+                            title: context.l10n.commonCompleted,
+                            tasks: completed,
+                          ),
+                      ],
                       const SizedBox(height: 4),
                       _buildWinsCard(tasksState.completedThisMonth),
                       const SizedBox(height: 16),
@@ -284,6 +322,58 @@ class _TodoListScreenState extends State<TodoListScreen> {
             onToggle: () => context.read<TasksCubit>().toggleTask(task.id),
           );
         }),
+      ],
+    );
+  }
+
+  /// The tasks of the day tapped in the calendar, with a way back to all.
+  Widget _buildDaySection(
+      DateTime day, DateTime today, List<_TaskData> tasks) {
+    final l10n = context.l10n;
+    final title =
+        '${formatMonthDay(day)}${day == today ? l10n.calTodaySuffix : ''}';
+    return Column(
+      key: const ValueKey('todo-day-section'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (tasks.isEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 4),
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0F4D46),
+                height: 1.0,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              l10n.calNothingPlanned(formatMonthDay(day)),
+              style: const TextStyle(
+                fontSize: 13,
+                color: DarnaColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ] else
+          _buildSection(title: title, tasks: tasks),
+        TextButton(
+          key: const ValueKey('todo-show-all'),
+          onPressed: () => setState(() => _day = null),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            foregroundColor: DarnaColors.primary,
+          ),
+          child: Text(
+            l10n.todoShowAll,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
       ],
     );
   }
