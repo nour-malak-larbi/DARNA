@@ -77,20 +77,20 @@ class BillsCubit extends Cubit<BillsState> {
   }) async {
     final bills = await _repository.fetchBills();
     final bill = bills.firstWhere((b) => b.id == billId);
-    final payment = await _repository.insertPayment(Payment(
-      id: '',
-      billId: billId,
-      amount: amount,
-      paidOn: DateTime(paidOn.year, paidOn.month, paidOn.day),
-      forDueDate: bill.dueDate,
-      paidById: paidById,
-      note: note.trim(),
-    ));
-    if (bill.totalInstallments != null) {
-      await _repository.updateBill(
-        bill.copyWith(paidInstallments: bill.paidInstallments + 1),
-      );
-    }
+    final payment = await _repository.insertPayment(
+      Payment(
+        id: '',
+        billId: billId,
+        amount: amount,
+        paidOn: DateTime(paidOn.year, paidOn.month, paidOn.day),
+        forDueDate: bill.dueDate,
+        paidById: paidById,
+        note: note.trim(),
+      ),
+      updatedBill: bill.totalInstallments == null
+          ? null
+          : bill.copyWith(paidInstallments: bill.paidInstallments + 1),
+    );
     await _refresh();
     return payment;
   }

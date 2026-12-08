@@ -17,7 +17,7 @@ class InMemoryFamilyRepository implements FamilyRepository {
   final Random _random;
   int _nextId = 0;
 
-  /// Current members, read synchronously by `InMemoryAuthRepository`.
+  /// Current members (synchronous, for tests).
   List<Member> get members => List.unmodifiable(_members);
 
   @override
@@ -60,7 +60,7 @@ class InMemoryFamilyRepository implements FamilyRepository {
   @override
   Future<void> updateMember(Member member) async => replaceMember(member);
 
-  /// Synchronous replace, shared with `InMemoryAuthRepository`.
+  /// Synchronous replace.
   void replaceMember(Member member) {
     final index = _members.indexWhere((m) => m.id == member.id);
     if (index == -1) throw StateError('No member with id ${member.id}');

@@ -7,10 +7,15 @@ import 'package:darna_app/features/planner/data/models/household_task.dart';
 /// The demo household ("Larbi household") the app starts with.
 ///
 /// Each getter returns a fresh list, so callers can mutate their copy.
-/// Dates are fixed around [today] (16 June 2026); Phase 4 makes them relative
-/// to the install date.
+/// Dates are written around [today] (16 June 2026), which tests use. The
+/// `...On(day)` versions move every date so that `day` plays the role of
+/// 16 June: a fresh install on any day looks like the demo (electricity due
+/// in 2 days, gas 4 days overdue, and so on).
 abstract final class SeedData {
   static final DateTime today = DateTime(2026, 6, 16);
+
+  /// Id of the one local household.
+  static const householdId = 'h1';
 
   static const householdName = 'Larbi household';
 
@@ -146,6 +151,35 @@ abstract final class SeedData {
           completedOn: DateTime(2026, 6, 1),
         ),
       ];
+
+  static List<Bill> billsOn(DateTime day) => [
+        for (final b in bills()) b.copyWith(dueDate: _move(b.dueDate, day)),
+      ];
+
+  static List<Payment> paymentsOn(DateTime day) => [
+        for (final p in payments())
+          p.copyWith(
+            paidOn: _move(p.paidOn, day),
+            forDueDate: _move(p.forDueDate, day),
+          ),
+      ];
+
+  static List<HouseholdTask> tasksOn(DateTime day) => [
+        for (final t in tasks())
+          t.copyWith(
+            dueDate: _move(t.dueDate, day),
+            completedOn:
+                t.completedOn == null ? null : _move(t.completedOn!, day),
+          ),
+      ];
+
+  /// [date] moved by as many days as [day] is after (or before) [today].
+  static DateTime _move(DateTime date, DateTime day) {
+    final days = DateTime.utc(day.year, day.month, day.day)
+        .difference(DateTime.utc(today.year, today.month, today.day))
+        .inDays;
+    return DateTime(date.year, date.month, date.day + days);
+  }
 
   /// A payment made on the due date of an earlier occurrence of a bill.
   static Payment _past(

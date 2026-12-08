@@ -48,7 +48,8 @@ class InMemoryBillsRepository implements BillsRepository {
   }
 
   @override
-  Future<Payment> insertPayment(Payment draft) async {
+  Future<Payment> insertPayment(Payment draft, {Bill? updatedBill}) async {
+    if (updatedBill != null) await updateBill(updatedBill);
     final payment = Payment(
       id: _newId('payment', _payments.map((p) => p.id)),
       billId: draft.billId,

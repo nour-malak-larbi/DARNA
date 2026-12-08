@@ -1,7 +1,9 @@
 import 'package:darna_app/features/auth/data/auth_repository.dart';
-import 'package:darna_app/features/family/data/in_memory_family_repository.dart';
+import 'package:darna_app/features/family/data/family_repository.dart';
 
-/// Demo sign-in with no password check, working on the in-memory household.
+/// Demo sign-in with no password check, on the household in [FamilyRepository]
+/// (memory or the local database). The session itself is kept in memory;
+/// real accounts come with Supabase in Phase 6.
 ///
 /// - A member's email or phone signs in as that member.
 /// - Any other email takes over the owner seat, named from the email.
@@ -9,7 +11,7 @@ import 'package:darna_app/features/family/data/in_memory_family_repository.dart'
 class InMemoryAuthRepository implements AuthRepository {
   InMemoryAuthRepository(this._family);
 
-  final InMemoryFamilyRepository _family;
+  final FamilyRepository _family;
   String? _memberId;
 
   @override
@@ -21,7 +23,7 @@ class InMemoryAuthRepository implements AuthRepository {
     required String password,
   }) async {
     final wanted = login.trim().toLowerCase();
-    final members = _family.members;
+    final members = await _family.fetchMembers();
     final match = members.where((m) =>
         !m.isPending &&
         (m.email.toLowerCase() == wanted ||
@@ -31,7 +33,7 @@ class InMemoryAuthRepository implements AuthRepository {
 
     final owner = members.first;
     if (wanted.contains('@')) {
-      _family.replaceMember(
+      await _family.updateMember(
         owner.copyWith(name: _nameFromEmail(wanted), email: wanted),
       );
     }
@@ -44,8 +46,8 @@ class InMemoryAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    final owner = _family.members.first;
-    _family.replaceMember(owner.copyWith(
+    final owner = (await _family.fetchMembers()).first;
+    await _family.updateMember(owner.copyWith(
       name: name.trim(),
       email: email.trim().toLowerCase(),
     ));

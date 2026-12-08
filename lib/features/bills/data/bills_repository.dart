@@ -18,6 +18,7 @@ abstract class BillsRepository {
   Future<void> updateBill(Bill bill);
 
   /// Saves a new payment. The [draft]'s id is ignored; the saved payment is
-  /// returned.
-  Future<Payment> insertPayment(Payment draft);
+  /// returned. When [updatedBill] is given (e.g. one more installment paid),
+  /// it is saved together with the payment: both are saved, or neither.
+  Future<Payment> insertPayment(Payment draft, {Bill? updatedBill});
 }

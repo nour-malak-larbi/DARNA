@@ -1,6 +1,9 @@
+import 'package:darna_app/core/database/db_codec.dart';
+import 'package:equatable/equatable.dart';
+
 enum MemberRole { owner, admin, member }
 
-class Member {
+class Member extends Equatable {
   const Member({
     required this.id,
     required this.name,
@@ -39,4 +42,32 @@ class Member {
         MemberRole.admin => 'Admin',
         MemberRole.member => 'Member',
       };
+
+  /// A row of the `members` table.
+  Map<String, Object?> toMap({required String householdId}) => {
+        'id': id,
+        'household_id': householdId,
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'role': role.name,
+        'avatar_asset': avatarAsset,
+        'is_pending': dbBool(isPending),
+        'invite_code': inviteCode,
+      };
+
+  factory Member.fromMap(Map<String, Object?> row) => Member(
+        id: row['id'] as String,
+        name: row['name'] as String,
+        email: row['email'] as String,
+        phone: row['phone'] as String? ?? '',
+        role: MemberRole.values.byName(row['role'] as String),
+        avatarAsset: row['avatar_asset'] as String,
+        isPending: parseDbBool(row['is_pending']),
+        inviteCode: row['invite_code'] as String?,
+      );
+
+  @override
+  List<Object?> get props =>
+      [id, name, email, phone, role, avatarAsset, isPending, inviteCode];
 }

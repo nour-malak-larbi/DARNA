@@ -5,19 +5,24 @@ import 'package:darna_app/features/auth/data/in_memory_auth_repository.dart';
 import 'package:darna_app/features/bills/data/bills_repository.dart';
 import 'package:darna_app/features/bills/data/in_memory_bills_repository.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
+import 'package:darna_app/features/bills/data/sqflite_bills_repository.dart';
 import 'package:darna_app/features/bills/data/models/payment.dart';
 import 'package:darna_app/features/family/data/family_repository.dart';
 import 'package:darna_app/features/family/data/in_memory_family_repository.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
+import 'package:darna_app/features/family/data/sqflite_family_repository.dart';
 import 'package:darna_app/features/planner/data/in_memory_tasks_repository.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
+import 'package:darna_app/features/planner/data/sqflite_tasks_repository.dart';
 import 'package:darna_app/features/planner/data/tasks_repository.dart';
 import 'package:darna_app/features/profile/data/in_memory_settings_repository.dart';
 import 'package:darna_app/features/profile/data/settings_repository.dart';
+import 'package:darna_app/features/profile/data/sqflite_settings_repository.dart';
+import 'package:sqflite/sqflite.dart';
 
 /// The clock and the repositories the app runs on. This is the one place
-/// that decides where data lives (memory now; the local database and
-/// Supabase in later phases).
+/// that decides where data lives: memory (tests, unsupported platforms) or
+/// the local database (the real app); Supabase joins in Phase 6.
 class AppDependencies {
   const AppDependencies({
     required this.clock,
@@ -53,6 +58,23 @@ class AppDependencies {
       family: family,
       auth: InMemoryAuthRepository(family),
       settings: InMemorySettingsRepository(),
+    );
+  }
+
+  /// Everything in the local SQLite database (see `AppDatabase`), with the
+  /// real date. Sign-in is still the demo sign-in until Phase 6.
+  factory AppDependencies.sqlite(
+    Database db, {
+    Clock clock = const SystemClock(),
+  }) {
+    final family = SqfliteFamilyRepository(db);
+    return AppDependencies(
+      clock: clock,
+      bills: SqfliteBillsRepository(db),
+      tasks: SqfliteTasksRepository(db),
+      family: family,
+      auth: InMemoryAuthRepository(family),
+      settings: SqfliteSettingsRepository(db),
     );
   }
 
