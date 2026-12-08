@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.darna" "\0"
-            VALUE "FileDescription", "darna_app" "\0"
+            VALUE "FileDescription", "Darna" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "darna_app" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.darna. All rights reserved." "\0"
             VALUE "OriginalFilename", "darna_app.exe" "\0"
-            VALUE "ProductName", "darna_app" "\0"
+            VALUE "ProductName", "Darna" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
