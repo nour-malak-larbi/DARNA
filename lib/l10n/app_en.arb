@@ -1454,5 +1454,20 @@
       }
     }
   },
-  "todoShowAll": "Show all tasks"
+  "todoShowAll": "Show all tasks",
+  "holidayBadge": "HOLIDAY",
+  "holidayPublic": "Public holiday",
+  "holidayLine": "Public holiday · {name}",
+  "@holidayLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "holidayNewYear": "New Year's Day",
+  "holidayYennayer": "Amazigh New Year (Yennayer)",
+  "holidayLabourDay": "Labour Day",
+  "holidayIndependence": "Independence Day",
+  "holidayRevolution": "Revolution Day"
 }

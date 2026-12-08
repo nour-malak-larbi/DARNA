@@ -1894,4 +1894,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todoShowAll => 'Show all tasks';
+
+  @override
+  String get holidayBadge => 'HOLIDAY';
+
+  @override
+  String get holidayPublic => 'Public holiday';
+
+  @override
+  String holidayLine(String name) {
+    return 'Public holiday · $name';
+  }
+
+  @override
+  String get holidayNewYear => 'New Year\'s Day';
+
+  @override
+  String get holidayYennayer => 'Amazigh New Year (Yennayer)';
+
+  @override
+  String get holidayLabourDay => 'Labour Day';
+
+  @override
+  String get holidayIndependence => 'Independence Day';
+
+  @override
+  String get holidayRevolution => 'Revolution Day';
 }

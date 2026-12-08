@@ -8,6 +8,7 @@ import 'package:darna_app/features/auth/logic/auth_state.dart';
 import 'package:darna_app/features/auth/presentation/screens/auth_screens.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/planner/logic/holidays_cubit.dart';
 import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
 import 'package:darna_app/features/profile/logic/settings_cubit.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +32,10 @@ class DarnaApp extends StatelessWidget {
         BlocProvider(create: (_) => TasksCubit(deps.tasks, deps.clock)..load()),
         BlocProvider(create: (_) => FamilyCubit(deps.family, deps.auth)..load()),
         BlocProvider(create: (_) => SettingsCubit(deps.settings)..load()),
+        BlocProvider(
+          create: (_) =>
+              HolidaysCubit(deps.holidays)..loadYear(deps.clock.today.year),
+        ),
       ],
       child: const DarnaAppView(),
     );

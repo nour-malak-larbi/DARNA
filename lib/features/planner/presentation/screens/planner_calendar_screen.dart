@@ -8,6 +8,8 @@ import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/bills/logic/bills_state.dart';
 import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
 import 'package:darna_app/features/planner/logic/tasks_state.dart';
+import 'package:darna_app/features/planner/logic/holidays_cubit.dart';
+import 'package:darna_app/features/planner/logic/holidays_state.dart';
 import 'package:darna_app/features/family/logic/family_cubit.dart';
 import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
@@ -47,7 +49,11 @@ class _AgendaItem {
     required this.icon,
     required this.isOpen,
     this.billId,
+    this.isHoliday = false,
   });
+
+  /// A public holiday (red calendar dot, not the gold "planned" one).
+  final bool isHoliday;
 
   final DateTime date;
   final String badge;
@@ -68,9 +74,24 @@ IconData _serviceIcon(DarnaServiceType s) => switch (s) {
       DarnaServiceType.housingInstallments => Icons.home_outlined,
     };
 
-/// Every bill due date, earlier payment and task, in date order.
-List<_AgendaItem> _agenda(AppLocalizations l10n, BillsState billsState, TasksState tasksState, FamilyState familyState) {
+/// Every bill due date, earlier payment, task and public holiday, in date
+/// order.
+List<_AgendaItem> _agenda(AppLocalizations l10n, BillsState billsState,
+    TasksState tasksState, FamilyState familyState, HolidaysState holidays) {
   final items = <_AgendaItem>[];
+  for (final list in holidays.byYear.values) {
+    for (final h in list) {
+      items.add(_AgendaItem(
+        date: h.date,
+        badge: l10n.holidayBadge,
+        title: l10n.holiday(h),
+        subtitle: l10n.holidayPublic,
+        icon: Icons.celebration_outlined,
+        isOpen: true,
+        isHoliday: true,
+      ));
+    }
+  }
   for (final bill in billsState.bills) {
     final status = billsState.statusOf(bill);
     final who = familyState.memberById(bill.responsibleId).firstName;
@@ -135,6 +156,13 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
       _selected = day;
       _month = DateTime(day.year, day.month);
     });
+    context.read<HolidaysCubit>().loadYear(day.year);
+  }
+
+  /// Shows [month] and loads that year's public holidays if needed.
+  void _changeMonth(DateTime month) {
+    setState(() => _month = month);
+    context.read<HolidaysCubit>().loadYear(month.year);
   }
 
   @override
@@ -142,8 +170,9 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
     final billsState = context.watch<BillsCubit>().state;
     final tasksState = context.watch<TasksCubit>().state;
     final familyState = context.watch<FamilyCubit>().state;
-    final agenda =
-        _agenda(context.l10n, billsState, tasksState, familyState);
+    final holidays = context.watch<HolidaysCubit>().state;
+    final agenda = _agenda(
+        context.l10n, billsState, tasksState, familyState, holidays);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -269,9 +298,16 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
       month: _month!,
       today: billsState.today,
       selected: _selected,
-      activeDays: agenda.map((i) => i.date).toSet(),
+      activeDays: {
+        for (final i in agenda)
+          if (!i.isHoliday) i.date,
+      },
+      holidayDays: {
+        for (final i in agenda)
+          if (i.isHoliday) i.date,
+      },
       onSelect: _select,
-      onMonthChanged: (m) => setState(() => _month = m),
+      onMonthChanged: _changeMonth,
     );
   }
 
@@ -416,13 +452,19 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: item.billId != null
-                    ? const Color(0xFFDCE7D8)
-                    : const Color(0xFFEBF2EB),
+                color: item.isHoliday
+                    ? DarnaColors.errorBackground
+                    : item.billId != null
+                        ? const Color(0xFFDCE7D8)
+                        : const Color(0xFFEBF2EB),
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
-              child: Icon(item.icon, size: 18, color: const Color(0xFF254C3B)),
+              child: Icon(item.icon,
+                  size: 18,
+                  color: item.isHoliday
+                      ? DarnaColors.errorForeground
+                      : const Color(0xFF254C3B)),
             ),
             const SizedBox(width: 12),
             Expanded(

@@ -15,7 +15,12 @@ class MonthCalendar extends StatelessWidget {
     required this.onSelect,
     required this.onMonthChanged,
     this.selected,
+    this.holidayDays = const {},
   });
+
+  /// Public holidays (dates without time): the day number is drawn in
+  /// red, with a red dot.
+  final Set<DateTime> holidayDays;
 
   /// Any day of the month shown (only year and month are used).
   final DateTime month;
@@ -114,6 +119,7 @@ class MonthCalendar extends StatelessWidget {
                       isToday: day == today,
                       isSelected: day == selected,
                       hasActivity: activeDays.contains(day),
+                      isHoliday: holidayDays.contains(day),
                       onTap: () => onSelect(day),
                     ),
                 ],
@@ -129,6 +135,12 @@ class MonthCalendar extends StatelessWidget {
                 outlined: true,
               ),
               _LegendItem(label: context.l10n.calLegendDot, outlined: false),
+              if (holidayDays.isNotEmpty)
+                _LegendItem(
+                  label: context.l10n.holidayPublic,
+                  outlined: false,
+                  color: DarnaColors.errorForeground,
+                ),
             ],
           ),
         ],
@@ -182,6 +194,7 @@ class _DayCell extends StatelessWidget {
     required this.isToday,
     required this.isSelected,
     required this.hasActivity,
+    required this.isHoliday,
     required this.onTap,
   });
 
@@ -190,6 +203,7 @@ class _DayCell extends StatelessWidget {
   final bool isToday;
   final bool isSelected;
   final bool hasActivity;
+  final bool isHoliday;
   final VoidCallback onTap;
 
   String get _id =>
@@ -199,9 +213,11 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final textColor = isSelected
         ? Colors.white
-        : inMonth
-            ? DarnaColors.textPrimary
-            : DarnaColors.textSecondary.withValues(alpha: 0.5);
+        : !inMonth
+            ? DarnaColors.textSecondary.withValues(alpha: 0.5)
+            : isHoliday
+                ? DarnaColors.errorForeground
+                : DarnaColors.textPrimary;
     return Expanded(
       child: GestureDetector(
         key: ValueKey('day-$_id'),
@@ -227,17 +243,28 @@ class _DayCell extends StatelessWidget {
                   color: textColor,
                 ),
               ),
-              if (hasActivity)
+              if (hasActivity || isHoliday)
                 Positioned(
                   bottom: 3,
-                  child: Container(
-                    key: ValueKey('dot-$_id'),
-                    width: 4,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: isSelected ? Colors.white : DarnaColors.mutedGold,
-                      shape: BoxShape.circle,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (hasActivity)
+                        _Dot(
+                          key: ValueKey('dot-$_id'),
+                          color: isSelected
+                              ? Colors.white
+                              : DarnaColors.mutedGold,
+                        ),
+                      if (hasActivity && isHoliday) const SizedBox(width: 2),
+                      if (isHoliday)
+                        _Dot(
+                          key: ValueKey('holiday-$_id'),
+                          color: isSelected
+                              ? Colors.white
+                              : DarnaColors.errorForeground,
+                        ),
+                    ],
                   ),
                 ),
             ],
@@ -248,11 +275,29 @@ class _DayCell extends StatelessWidget {
   }
 }
 
+class _Dot extends StatelessWidget {
+  const _Dot({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 4,
+        height: 4,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
+}
+
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.label, required this.outlined});
+  const _LegendItem({
+    required this.label,
+    required this.outlined,
+    this.color = DarnaColors.mutedGold,
+  });
 
   final String label;
   final bool outlined;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +308,7 @@ class _LegendItem extends StatelessWidget {
           width: outlined ? 10 : 6,
           height: outlined ? 10 : 6,
           decoration: BoxDecoration(
-            color: outlined ? Colors.white : DarnaColors.mutedGold,
+            color: outlined ? Colors.white : color,
             shape: outlined ? BoxShape.rectangle : BoxShape.circle,
             border: outlined
                 ? Border.all(color: DarnaColors.primary, width: 1.5)

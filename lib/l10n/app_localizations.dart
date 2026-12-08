@@ -3170,6 +3170,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show all tasks'**
   String get todoShowAll;
+
+  /// No description provided for @holidayBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'HOLIDAY'**
+  String get holidayBadge;
+
+  /// No description provided for @holidayPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public holiday'**
+  String get holidayPublic;
+
+  /// No description provided for @holidayLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Public holiday · {name}'**
+  String holidayLine(String name);
+
+  /// No description provided for @holidayNewYear.
+  ///
+  /// In en, this message translates to:
+  /// **'New Year\'s Day'**
+  String get holidayNewYear;
+
+  /// No description provided for @holidayYennayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Amazigh New Year (Yennayer)'**
+  String get holidayYennayer;
+
+  /// No description provided for @holidayLabourDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour Day'**
+  String get holidayLabourDay;
+
+  /// No description provided for @holidayIndependence.
+  ///
+  /// In en, this message translates to:
+  /// **'Independence Day'**
+  String get holidayIndependence;
+
+  /// No description provided for @holidayRevolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Revolution Day'**
+  String get holidayRevolution;
 }
 
 class _AppLocalizationsDelegate

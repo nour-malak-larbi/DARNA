@@ -10,6 +10,8 @@ import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
 import 'package:darna_app/features/family/logic/family_cubit.dart';
 import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
+import 'package:darna_app/features/planner/data/models/public_holiday.dart';
+import 'package:darna_app/features/planner/logic/holidays_cubit.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/features/planner/presentation/widgets/month_calendar.dart';
 
@@ -42,10 +44,19 @@ class _TodoListScreenState extends State<TodoListScreen> {
   DateTime? _day;
 
   /// Tapping the selected day again shows every task.
-  void _selectDay(DateTime day) => setState(() {
-        _day = day == _day ? null : day;
-        _month = DateTime(day.year, day.month);
-      });
+  void _selectDay(DateTime day) {
+    setState(() {
+      _day = day == _day ? null : day;
+      _month = DateTime(day.year, day.month);
+    });
+    context.read<HolidaysCubit>().loadYear(day.year);
+  }
+
+  /// Shows [month] and loads that year's public holidays if needed.
+  void _changeMonth(DateTime month) {
+    setState(() => _month = month);
+    context.read<HolidaysCubit>().loadYear(month.year);
+  }
 
   String _countLine(int open) => context.l10n.todoCount(open);
 
@@ -81,6 +92,7 @@ class _TodoListScreenState extends State<TodoListScreen> {
     final billsState = context.watch<BillsCubit>().state;
     final tasksState = context.watch<TasksCubit>().state;
     final familyState = context.watch<FamilyCubit>().state;
+    final holidays = context.watch<HolidaysCubit>().state;
     final visible = tasksState.tasks
         .where((t) => _selectedFilter == 0 || t.assigneeId == familyState.me.id)
         .toList();
@@ -147,12 +159,14 @@ class _TodoListScreenState extends State<TodoListScreen> {
                         today: billsState.today,
                         selected: _day,
                         activeDays: visible.map((t) => t.dueDate).toSet(),
+                        holidayDays: holidays.days,
                         onSelect: _selectDay,
-                        onMonthChanged: (m) => setState(() => _month = m),
+                        onMonthChanged: _changeMonth,
                       ),
                       const SizedBox(height: 4),
                       if (day != null)
-                        _buildDaySection(day, billsState.today, onDay)
+                        _buildDaySection(day, billsState.today, onDay,
+                            holidays.holidayOn(day))
                       else ...[
                         if (today.isNotEmpty)
                           _buildSection(
@@ -327,8 +341,8 @@ class _TodoListScreenState extends State<TodoListScreen> {
   }
 
   /// The tasks of the day tapped in the calendar, with a way back to all.
-  Widget _buildDaySection(
-      DateTime day, DateTime today, List<_TaskData> tasks) {
+  Widget _buildDaySection(DateTime day, DateTime today, List<_TaskData> tasks,
+      PublicHoliday? holiday) {
     final l10n = context.l10n;
     final title =
         '${formatMonthDay(day)}${day == today ? l10n.calTodaySuffix : ''}';
@@ -336,6 +350,33 @@ class _TodoListScreenState extends State<TodoListScreen> {
       key: const ValueKey('todo-day-section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (holiday != null)
+          Container(
+            key: const ValueKey('todo-holiday'),
+            margin: const EdgeInsetsDirectional.only(top: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: DarnaColors.errorBackground,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.celebration_outlined,
+                    size: 16, color: DarnaColors.errorForeground),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.holidayLine(l10n.holiday(holiday)),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: DarnaColors.errorForeground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (tasks.isEmpty) ...[
           Padding(
             padding: const EdgeInsets.only(top: 10, bottom: 4),

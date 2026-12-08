@@ -1,6 +1,7 @@
 import 'package:darna_app/core/constants/service_type.dart';
 import 'package:darna_app/core/utils/app_exception.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
+import 'package:darna_app/features/planner/data/models/public_holiday.dart';
 import 'package:darna_app/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 
@@ -52,6 +53,17 @@ extension L10nLabels on AppLocalizations {
         MemberRole.owner => roleOwner,
         MemberRole.admin => roleAdmin,
         MemberRole.member => roleMember,
+      };
+
+  /// A public holiday's name in the current language. The service sends
+  /// English names; a holiday we have no translation for is shown as sent.
+  String holiday(PublicHoliday h) => switch (h.name) {
+        "New Year's Day" => holidayNewYear,
+        'Amazigh New Year' => holidayYennayer,
+        'Labour Day' || 'Labor Day' => holidayLabourDay,
+        'Independence Day' => holidayIndependence,
+        'Revolution Day' => holidayRevolution,
+        _ => h.name,
       };
 
   /// An [AppError] as a message for the user.

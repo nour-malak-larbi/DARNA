@@ -15,6 +15,7 @@ import 'package:darna_app/features/family/data/in_memory_family_repository.dart'
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/features/family/data/sqflite_family_repository.dart';
 import 'package:darna_app/features/family/data/synced_family_repository.dart';
+import 'package:darna_app/features/planner/data/holidays_repository.dart';
 import 'package:darna_app/features/planner/data/in_memory_tasks_repository.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 import 'package:darna_app/features/planner/data/sqflite_tasks_repository.dart';
@@ -46,6 +47,7 @@ class AppDependencies {
     required this.family,
     required this.auth,
     required this.settings,
+    this.holidays = const StaticHolidaysRepository(),
   });
 
   /// Everything in memory. Without a [backend] it is the demo household
@@ -60,6 +62,7 @@ class AppDependencies {
     List<Payment>? payments,
     List<HouseholdTask>? tasks,
     Backend? backend,
+    HolidaysRepository holidays = const StaticHolidaysRepository(),
   }) {
     final demo = backend == null;
     final local = InMemoryFamilyRepository(
@@ -78,6 +81,7 @@ class AppDependencies {
       family: family,
       auth: auth,
       settings: InMemorySettingsRepository(),
+      holidays: holidays,
     );
   }
 
@@ -87,6 +91,7 @@ class AppDependencies {
     Database db, {
     Clock clock = const SystemClock(),
     Backend? backend,
+    HolidaysRepository holidays = const StaticHolidaysRepository(),
   }) {
     final (family, auth) = _accounts(SqfliteFamilyRepository(db), backend);
     return AppDependencies(
@@ -96,6 +101,7 @@ class AppDependencies {
       family: family,
       auth: auth,
       settings: SqfliteSettingsRepository(db),
+      holidays: holidays,
     );
   }
 
@@ -120,4 +126,8 @@ class AppDependencies {
   final FamilyRepository family;
   final AuthRepository auth;
   final SettingsRepository settings;
+
+  /// Public holidays (the Nager.Date service in the app; none by default,
+  /// so tests never use the network).
+  final HolidaysRepository holidays;
 }

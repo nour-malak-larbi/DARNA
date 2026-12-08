@@ -1909,4 +1909,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get todoShowAll => 'عرض كل المهام';
+
+  @override
+  String get holidayBadge => 'عطلة';
+
+  @override
+  String get holidayPublic => 'عطلة رسمية';
+
+  @override
+  String holidayLine(String name) {
+    return 'عطلة رسمية · $name';
+  }
+
+  @override
+  String get holidayNewYear => 'رأس السنة الميلادية';
+
+  @override
+  String get holidayYennayer => 'رأس السنة الأمازيغية (يناير)';
+
+  @override
+  String get holidayLabourDay => 'عيد العمال';
+
+  @override
+  String get holidayIndependence => 'عيد الاستقلال';
+
+  @override
+  String get holidayRevolution => 'عيد الثورة';
 }

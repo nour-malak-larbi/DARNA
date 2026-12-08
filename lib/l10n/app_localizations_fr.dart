@@ -1906,4 +1906,30 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get todoShowAll => 'Voir toutes les tâches';
+
+  @override
+  String get holidayBadge => 'FÉRIÉ';
+
+  @override
+  String get holidayPublic => 'Jour férié';
+
+  @override
+  String holidayLine(String name) {
+    return 'Jour férié · $name';
+  }
+
+  @override
+  String get holidayNewYear => 'Jour de l’An';
+
+  @override
+  String get holidayYennayer => 'Nouvel An amazigh (Yennayer)';
+
+  @override
+  String get holidayLabourDay => 'Fête du Travail';
+
+  @override
+  String get holidayIndependence => 'Fête de l’Indépendance';
+
+  @override
+  String get holidayRevolution => 'Fête de la Révolution';
 }

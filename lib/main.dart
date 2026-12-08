@@ -6,8 +6,12 @@ import 'package:darna_app/core/database/app_database.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/features/auth/data/supabase_auth_gateway.dart';
 import 'package:darna_app/features/family/data/supabase_household_remote.dart';
+import 'package:darna_app/features/planner/data/holidays_cache.dart';
+import 'package:darna_app/features/planner/data/nager_holidays_repository.dart';
+import 'package:darna_app/features/planner/data/sqflite_holidays_cache.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -38,11 +42,22 @@ Future<AppDependencies> _dependencies(Backend? backend) async {
   final mobile = !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
-  if (!mobile) return AppDependencies.inMemory(backend: backend);
+  if (!mobile) {
+    return AppDependencies.inMemory(
+      backend: backend,
+      holidays: NagerHolidaysRepository(http.Client(), InMemoryHolidaysCache()),
+    );
+  }
 
   const clock = SystemClock();
   // Real accounts start empty, in their own file; the demo keeps its data.
   final db =
       await AppDatabase.open(installDay: clock.today, demo: backend == null);
-  return AppDependencies.sqlite(db, clock: clock, backend: backend);
+  return AppDependencies.sqlite(
+    db,
+    clock: clock,
+    backend: backend,
+    // Saved in SQLite, so the holidays still show offline.
+    holidays: NagerHolidaysRepository(http.Client(), SqfliteHolidaysCache(db)),
+  );
 }

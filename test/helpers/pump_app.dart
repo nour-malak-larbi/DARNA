@@ -11,7 +11,9 @@ import 'package:darna_app/features/bills/data/models/payment.dart';
 import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/planner/data/holidays_repository.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
+import 'package:darna_app/features/planner/logic/holidays_cubit.dart';
 import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
 import 'package:darna_app/features/profile/logic/settings_cubit.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +36,7 @@ class TestHousehold {
     List<Payment>? payments,
     List<HouseholdTask> tasks = const [],
     Backend? backend,
+    HolidaysRepository holidays = const StaticHolidaysRepository(),
   }) : deps = AppDependencies.inMemory(
           clock: today == null ? null : FixedClock(today),
           householdName: householdName,
@@ -42,27 +45,35 @@ class TestHousehold {
           payments: payments,
           tasks: tasks,
           backend: backend,
+          holidays: holidays,
         ) {
     auth = AuthCubit(deps.auth);
     billsCubit = BillsCubit(deps.bills, deps.clock);
     tasksCubit = TasksCubit(deps.tasks, deps.clock);
     family = FamilyCubit(deps.family, deps.auth);
     settings = SettingsCubit(deps.settings);
+    holidaysCubit = HolidaysCubit(deps.holidays);
     ready = Future.wait([
       auth.checkSession(),
       billsCubit.load(),
       tasksCubit.load(),
       family.load(),
       settings.load(),
+      holidaysCubit.loadYear(deps.clock.today.year),
     ]);
   }
 
   /// The demo household on 16 June 2026. With a [backend] (real accounts,
   /// see `test/helpers/fake_backend.dart`) the phone starts empty instead,
   /// as in the app.
-  factory TestHousehold.seeded({Backend? backend}) => TestHousehold(
+  factory TestHousehold.seeded({
+    Backend? backend,
+    HolidaysRepository holidays = const StaticHolidaysRepository(),
+  }) =>
+      TestHousehold(
         tasks: backend == null ? SeedData.tasks() : const [],
         backend: backend,
+        holidays: holidays,
       );
 
   final AppDependencies deps;
@@ -71,6 +82,7 @@ class TestHousehold {
   late final TasksCubit tasksCubit;
   late final FamilyCubit family;
   late final SettingsCubit settings;
+  late final HolidaysCubit holidaysCubit;
 
   /// Completes when every Cubit has loaded.
   late final Future<void> ready;
@@ -83,6 +95,7 @@ class TestHousehold {
           BlocProvider.value(value: tasksCubit),
           BlocProvider.value(value: family),
           BlocProvider.value(value: settings),
+          BlocProvider.value(value: holidaysCubit),
         ],
         child: child,
       );

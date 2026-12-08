@@ -510,5 +510,13 @@
   "joinButton": "الانضمام إلى المنزل",
   "joinValidation": "أدخل رمز الدعوة.",
   "messageJoined": "انضممت إلى {household}.",
-  "todoShowAll": "عرض كل المهام"
+  "todoShowAll": "عرض كل المهام",
+  "holidayBadge": "عطلة",
+  "holidayPublic": "عطلة رسمية",
+  "holidayLine": "عطلة رسمية · {name}",
+  "holidayNewYear": "رأس السنة الميلادية",
+  "holidayYennayer": "رأس السنة الأمازيغية (يناير)",
+  "holidayLabourDay": "عيد العمال",
+  "holidayIndependence": "عيد الاستقلال",
+  "holidayRevolution": "عيد الثورة"
 }
