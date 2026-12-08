@@ -1,4 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
@@ -214,7 +213,7 @@ void main() {
     testWidgets('a long bill title does not overflow anywhere',
         (tester) async {
       const longTitle = 'Electricity for the upstairs flat and shop';
-      final store = DemoStore.seeded();
+      final store = TestHousehold.seeded();
       String? savedId;
       await pumpWithStore(
         tester,

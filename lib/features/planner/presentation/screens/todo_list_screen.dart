@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
@@ -34,16 +38,16 @@ class _TodoListScreenState extends State<TodoListScreen> {
         _ => '$open things to do. Many hands to help.',
       };
 
-  _TaskData _rowFor(DemoStore store, HouseholdTask task) {
-    final assignee = store.memberById(task.assigneeId);
+  _TaskData _rowFor(BillsState billsState, FamilyState familyState, HouseholdTask task) {
+    final assignee = familyState.memberById(task.assigneeId);
     final kind = task.category.toLowerCase();
     final String subtitle;
     if (task.isDone) {
       subtitle =
           'Completed ${formatShortDate(task.completedOn ?? task.dueDate)} · ${assignee.firstName}';
-    } else if (task.dueDate == store.today) {
+    } else if (task.dueDate == billsState.today) {
       subtitle = 'Today · $kind · ${assignee.firstName}';
-    } else if (task.dueDate.isBefore(store.today)) {
+    } else if (task.dueDate.isBefore(billsState.today)) {
       subtitle =
           'Overdue · ${formatShortDate(task.dueDate)} · $kind · ${assignee.firstName}';
     } else {
@@ -62,22 +66,24 @@ class _TodoListScreenState extends State<TodoListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final visible = store.tasks
-        .where((t) => _selectedFilter == 0 || t.assigneeId == store.me.id)
+    final billsState = context.watch<BillsCubit>().state;
+    final tasksState = context.watch<TasksCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final visible = tasksState.tasks
+        .where((t) => _selectedFilter == 0 || t.assigneeId == familyState.me.id)
         .toList();
     final today = visible
-        .where((t) => !t.isDone && !t.dueDate.isAfter(store.today))
-        .map((t) => _rowFor(store, t))
+        .where((t) => !t.isDone && !t.dueDate.isAfter(billsState.today))
+        .map((t) => _rowFor(billsState, familyState, t))
         .toList();
     final upcoming = visible
-        .where((t) => !t.isDone && t.dueDate.isAfter(store.today))
-        .map((t) => _rowFor(store, t))
+        .where((t) => !t.isDone && t.dueDate.isAfter(billsState.today))
+        .map((t) => _rowFor(billsState, familyState, t))
         .toList();
     final completed = (visible.where((t) => t.isDone).toList()
           ..sort((a, b) => (b.completedOn ?? b.dueDate)
               .compareTo(a.completedOn ?? a.dueDate)))
-        .map((t) => _rowFor(store, t))
+        .map((t) => _rowFor(billsState, familyState, t))
         .toList();
     final openCount = today.length + upcoming.length;
 
@@ -116,20 +122,18 @@ class _TodoListScreenState extends State<TodoListScreen> {
                       const SizedBox(height: 4),
                       if (today.isNotEmpty)
                         _buildSection(
-                          store,
-                          title: 'Today · ${formatMonthDay(store.today)}',
+                          title: 'Today · ${formatMonthDay(billsState.today)}',
                           tasks: today,
                         ),
                       if (upcoming.isNotEmpty)
-                        _buildSection(store, title: 'Upcoming', tasks: upcoming),
+                        _buildSection(title: 'Upcoming', tasks: upcoming),
                       if (completed.isNotEmpty)
                         _buildSection(
-                          store,
                           title: 'Completed',
                           tasks: completed,
                         ),
                       const SizedBox(height: 4),
-                      _buildWinsCard(store.completedThisMonth),
+                      _buildWinsCard(tasksState.completedThisMonth),
                       const SizedBox(height: 16),
                       _buildAddTaskButton(),
                     ],
@@ -249,8 +253,7 @@ class _TodoListScreenState extends State<TodoListScreen> {
     );
   }
 
-  Widget _buildSection(
-    DemoStore store, {
+  Widget _buildSection({
     required String title,
     required List<_TaskData> tasks,
   }) {
@@ -278,7 +281,7 @@ class _TodoListScreenState extends State<TodoListScreen> {
             assigneeAvatarAsset: task.avatar,
             assigneeName: task.assignee,
             showDivider: !isLast,
-            onToggle: () => store.toggleTask(task.id),
+            onToggle: () => context.read<TasksCubit>().toggleTask(task.id),
           );
         }),
       ],

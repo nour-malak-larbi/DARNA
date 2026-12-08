@@ -110,7 +110,7 @@ void main() {
   testWidgets('new tasks show up on the calendar', (tester) async {
     final store = await pumpWithStore(tester, const PlannerCalendarScreen());
 
-    store.addTask(
+    await store.addTask(
       title: 'Family dinner',
       dueDate: DateTime(2026, 6, 25),
       assigneeId: 'm1',

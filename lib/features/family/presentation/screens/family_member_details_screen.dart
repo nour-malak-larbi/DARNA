@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
@@ -28,12 +32,15 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final member = store.memberById(memberId);
-    final bills = store.billsFor(memberId);
-    final unpaidBills =
-        bills.where((b) => store.statusOf(b) != BillStatus.paid).toList();
-    final tasks = store.tasksFor(memberId);
+    final billsState = context.watch<BillsCubit>().state;
+    final tasksState = context.watch<TasksCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final member = familyState.memberById(memberId);
+    final bills = billsState.billsFor(memberId);
+    final unpaidBills = bills
+        .where((b) => billsState.statusOf(b) != BillStatus.paid)
+        .toList();
+    final tasks = tasksState.tasksFor(memberId);
     final pending = tasks.where((t) => !t.isDone).toList();
     final completed = tasks.where((t) => t.isDone).toList().reversed.toList();
     final purchases = pending.where((t) => t.category == 'Purchase').toList();
@@ -58,9 +65,10 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
           child: Column(
             children: [
               _buildHero(
-                store,
+                familyState,
                 member,
-                summary: '${bills.length} ${bills.length == 1 ? 'bill' : 'bills'} · '
+                summary:
+                    '${bills.length} ${bills.length == 1 ? 'bill' : 'bills'} · '
                     '${pending.length} pending ${pending.length == 1 ? 'task' : 'tasks'}',
                 next: upcomingDates.isEmpty ? null : upcomingDates.first,
               ),
@@ -70,13 +78,23 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _assignedBills(store, member, bills, unpaidBills),
+                      _assignedBills(billsState, member, bills, unpaidBills),
                       const SizedBox(height: 12),
-                      _tasksSection(store, 'Pending', pending,
-                          empty: 'Nothing pending for ${member.firstName}.'),
+                      _tasksSection(
+                        context,
+                        familyState,
+                        'Pending',
+                        pending,
+                        empty: 'Nothing pending for ${member.firstName}.',
+                      ),
                       const SizedBox(height: 12),
-                      _tasksSection(store, 'Completed', completed,
-                          empty: 'No completed tasks yet.'),
+                      _tasksSection(
+                        context,
+                        familyState,
+                        'Completed',
+                        completed,
+                        empty: 'No completed tasks yet.',
+                      ),
                       const SizedBox(height: 12),
                       _linkedPurchasesCard(member, purchases),
                       const SizedBox(height: 16),
@@ -93,12 +111,12 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildHero(
-    DemoStore store,
+    FamilyState familyState,
     Member member, {
     required String summary,
     required DateTime? next,
   }) {
-    final isMe = member.id == store.me.id;
+    final isMe = member.id == familyState.me.id;
     return Container(
       width: double.infinity,
       color: DarnaColors.primary,
@@ -130,7 +148,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${store.householdName} · ${member.roleLabel}',
+                        '${familyState.householdName} · ${member.roleLabel}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -252,14 +270,14 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
   );
 
   BoxDecoration get _card => BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: DarnaColors.border),
-        boxShadow: DarnaColors.cardShadow,
-      );
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(color: DarnaColors.border),
+    boxShadow: DarnaColors.cardShadow,
+  );
 
   Widget _assignedBills(
-    DemoStore store,
+    BillsState billsState,
     Member member,
     List<Bill> bills,
     List<Bill> unpaid,
@@ -277,17 +295,21 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
           child: bills.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('No bills assigned to ${member.firstName} yet.',
-                      style: _muted),
+                  child: Text(
+                    'No bills assigned to ${member.firstName} yet.',
+                    style: _muted,
+                  ),
                 )
               : Column(
                   children: [
                     for (var i = 0; i < bills.length; i++)
-                      _billRow(store, bills[i], divider: i > 0),
+                      _billRow(billsState, bills[i], divider: i > 0),
                     Container(
                       color: const Color(0xFFF7F3E8),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       child: Row(
                         children: [
                           Expanded(
@@ -314,7 +336,7 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _billRow(DemoStore store, Bill bill, {required bool divider}) {
+  Widget _billRow(BillsState billsState, Bill bill, {required bool divider}) {
     return InkWell(
       onTap: onBillTap == null ? null : () => onBillTap!(bill.id),
       child: Container(
@@ -334,8 +356,11 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(11),
               ),
               alignment: Alignment.center,
-              child: SvgPicture.asset(serviceIconAsset(bill.service),
-                  width: 20, height: 20),
+              child: SvgPicture.asset(
+                serviceIconAsset(bill.service),
+                width: 20,
+                height: 20,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -355,7 +380,9 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                   ),
                   Text('Due ${formatShortDate(bill.dueDate)}', style: _muted),
                   const SizedBox(height: 6),
-                  DarnaStatusBadge(type: statusBadge(store.statusOf(bill))),
+                  DarnaStatusBadge(
+                    type: statusBadge(billsState.statusOf(bill)),
+                  ),
                 ],
               ),
             ),
@@ -375,7 +402,8 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
   }
 
   Widget _tasksSection(
-    DemoStore store,
+    BuildContext context,
+    FamilyState familyState,
     String heading,
     List<HouseholdTask> tasks, {
     required String empty,
@@ -404,9 +432,11 @@ class FamilyMemberDetailsScreen extends StatelessWidget {
                             : '${formatShortDate(tasks[i].dueDate)} · ${tasks[i].category.toLowerCase()}',
                         isCompleted: tasks[i].isDone,
                         showDivider: i < tasks.length - 1,
-                        assigneeAvatarAsset:
-                            store.memberById(tasks[i].assigneeId).avatarAsset,
-                        onToggle: () => store.toggleTask(tasks[i].id),
+                        assigneeAvatarAsset: familyState
+                            .memberById(tasks[i].assigneeId)
+                            .avatarAsset,
+                        onToggle: () =>
+                            context.read<TasksCubit>().toggleTask(tasks[i].id),
                       ),
                   ],
                 ),

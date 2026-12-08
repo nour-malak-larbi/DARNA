@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 
 /// Manual Record Payment confirmation (`05 — Bills & Services / Manual Record Payment confirmation`).
@@ -36,11 +39,12 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final store = DarnaScope.of(context);
+    final billsState = context.read<BillsCubit>().state;
+    final familyState = context.read<FamilyCubit>().state;
     if (_paidOn == null) {
-      _paidOn = store.today;
-      _payerId = store.members.first.id;
-      _amountController.text = '${store.billById(widget.billId).amount}';
+      _paidOn = billsState.today;
+      _payerId = familyState.members.first.id;
+      _amountController.text = '${billsState.billById(widget.billId).amount}';
     }
   }
 
@@ -51,35 +55,37 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
     super.dispose();
   }
 
-  Future<void> _pickDate(DemoStore store) async {
+  Future<void> _pickDate(DateTime today) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _paidOn!,
-      firstDate: DateTime(store.today.year - 1),
-      lastDate: store.today,
+      firstDate: DateTime(today.year - 1),
+      lastDate: today,
     );
     if (picked != null) setState(() => _paidOn = picked);
   }
 
-  void _confirm(DemoStore store) {
+  Future<void> _confirm() async {
     final amount = parseAmount(_amountController.text);
     setState(() => _amountError =
         amount == null ? 'Enter an amount greater than 0 DZD.' : null);
     if (amount == null) return;
-    store.recordPayment(
+    await context.read<BillsCubit>().recordPayment(
       billId: widget.billId,
       amount: amount,
       paidOn: _paidOn!,
       paidById: _payerId!,
       note: _noteController.text,
     );
+    if (!mounted) return;
     widget.onConfirmPayment?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final bill = store.billById(widget.billId);
+    final billsState = context.watch<BillsCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final bill = billsState.billById(widget.billId);
     return Scaffold(
       backgroundColor: DarnaColors.background,
       body: Container(
@@ -105,13 +111,13 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
                       const SizedBox(height: 16),
                       _amountCard(bill),
                       const SizedBox(height: 16),
-                      _paymentDateField(store),
+                      _paymentDateField(billsState),
                       const SizedBox(height: 16),
-                      _recordedByField(store),
+                      _recordedByField(familyState),
                       const SizedBox(height: 16),
                       _externalNoteField(),
                       const SizedBox(height: 16),
-                      _confirmationPreview(store, bill),
+                      _confirmationPreview(billsState, bill),
                       const SizedBox(height: 16),
                       const Text(
                         'Confirmation returns to Bill Details with this paid record.',
@@ -126,7 +132,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
                   ),
                 ),
               ),
-              _buildActionFooter(store),
+              _buildActionFooter(),
             ],
           ),
         ),
@@ -371,7 +377,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
     height: 1.5,
   );
 
-  Widget _paymentDateField(DemoStore store) {
+  Widget _paymentDateField(BillsState billsState) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -379,7 +385,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
         const SizedBox(height: 7),
         GestureDetector(
           key: const ValueKey('payment-date'),
-          onTap: () => _pickDate(store),
+          onTap: () => _pickDate(billsState.today),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: _fieldBox,
@@ -398,8 +404,8 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
     );
   }
 
-  Widget _recordedByField(DemoStore store) {
-    final payer = store.memberById(_payerId!);
+  Widget _recordedByField(FamilyState familyState) {
+    final payer = familyState.memberById(_payerId!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -427,7 +433,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
                     isExpanded: true,
                     style: _valueStyle,
                     items: [
-                      for (final m in store.members.where((m) => !m.isPending))
+                      for (final m in familyState.members.where((m) => !m.isPending))
                         DropdownMenuItem(
                           value: m.id,
                           child: Text(m.name, overflow: TextOverflow.ellipsis),
@@ -470,8 +476,8 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
   }
 
   /// What the month will look like once this bill counts as paid.
-  Widget _confirmationPreview(DemoStore store, Bill bill) {
-    final summary = store.monthSummary;
+  Widget _confirmationPreview(BillsState billsState, Bill bill) {
+    final summary = billsState.monthSummary;
     final paidCount = summary.paidCount + 1;
     final unpaidCount = summary.billCount - paidCount;
     final month = formatMonthYear(bill.dueDate).split(' ').first;
@@ -576,7 +582,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
     );
   }
 
-  Widget _buildActionFooter(DemoStore store) {
+  Widget _buildActionFooter() {
     return Container(
       width: double.infinity,
       color: Colors.white,
@@ -585,7 +591,7 @@ class _ManualRecordPaymentScreenState extends State<ManualRecordPaymentScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
-            onTap: () => _confirm(store),
+            onTap: () => _confirm(),
             child: Container(
               width: double.infinity,
               height: 50,

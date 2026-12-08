@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
+import 'package:darna_app/features/profile/data/models/app_settings.dart';
+import 'package:darna_app/features/profile/logic/settings_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Settings screen (`09 — Profile & Settings / 19 Settings`).
 class SettingsScreen extends StatefulWidget {
@@ -23,13 +26,13 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   DarnaNavTab _tab = DarnaNavTab.profile;
 
-  bool _billReminders = true;
-  bool _familyAssignments = true;
-  bool _tasksEvents = true;
-  bool _weeklySummary = false;
-
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsCubit>().state;
+    Widget toggle(SettingsToggle t) => _Toggle(
+          value: settings.isOn(t),
+          onChanged: (v) => context.read<SettingsCubit>().setToggle(t, v),
+        );
     return Scaffold(
       backgroundColor: DarnaColors.ivory,
       body: SafeArea(
@@ -108,41 +111,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _PreferenceRow(
                             title: 'Bill reminders',
                             subtitle: 'On · 2 days before, 9:00 AM',
-                            trailing: _Toggle(
-                              value: _billReminders,
-                              onChanged: (v) =>
-                                  setState(() => _billReminders = v),
-                            ),
+                            trailing: toggle(SettingsToggle.billReminders),
                             showDivider: true,
                           ),
                           _PreferenceRow(
                             title: 'Family assignments',
                             subtitle: 'When a responsibility is shared',
-                            trailing: _Toggle(
-                              value: _familyAssignments,
-                              onChanged: (v) =>
-                                  setState(() => _familyAssignments = v),
-                            ),
+                            trailing: toggle(SettingsToggle.familyAssignments),
                             showDivider: true,
                           ),
                           _PreferenceRow(
                             title: 'Tasks & events',
                             subtitle: 'At the time you choose',
-                            trailing: _Toggle(
-                              value: _tasksEvents,
-                              onChanged: (v) =>
-                                  setState(() => _tasksEvents = v),
-                            ),
+                            trailing: toggle(SettingsToggle.tasksEvents),
                             showDivider: true,
                           ),
                           _PreferenceRow(
                             title: 'Weekly household summary',
                             subtitle: 'A quiet Sunday overview',
-                            trailing: _Toggle(
-                              value: _weeklySummary,
-                              onChanged: (v) =>
-                                  setState(() => _weeklySummary = v),
-                            ),
+                            trailing: toggle(SettingsToggle.weeklySummary),
                             showDivider: true,
                           ),
                           _PreferenceRow(

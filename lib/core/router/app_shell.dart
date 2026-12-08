@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:darna_app/core/router/app_routes.dart';
 import 'package:darna_app/core/utils/formatters.dart';
-import 'package:darna_app/data/darna_scope.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart';
 import 'package:darna_app/features/dashboard/presentation/screens/dashboard_screens.dart';
@@ -72,7 +73,9 @@ class _AppShellState extends State<AppShell> {
 
   /// Home service card: its bill, its filtered list, or a new bill for it.
   void _openService(DarnaServiceType service) {
-    final bills = DarnaScope.of(context)
+    final bills = context
+        .read<BillsCubit>()
+        .state
         .bills
         .where((b) => b.service == service)
         .toList();

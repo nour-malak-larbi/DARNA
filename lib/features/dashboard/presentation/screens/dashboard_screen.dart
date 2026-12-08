@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/bills/data/models/month_summary.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
@@ -33,8 +34,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final installment = store.installmentBill;
+    final billsState = context.watch<BillsCubit>().state;
+    final installment = billsState.installmentBill;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
@@ -49,25 +50,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
           bottom: false,
           child: Column(
             children: [
-              _PageHeading(today: store.today, onAllBills: widget.onAllBills),
+              _PageHeading(today: billsState.today, onAllBills: widget.onAllBills),
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _HeroCard(summary: store.monthSummary),
+                      _HeroCard(summary: billsState.monthSummary),
                       const SizedBox(height: 14),
-                      _MonthlyPaymentsSection(store: store),
+                      _MonthlyPaymentsSection(billsState: billsState),
                       if (installment != null) ...[
                         const SizedBox(height: 14),
                         _HousingProgressSection(
                           bill: installment,
-                          isPaid: store.statusOf(installment) == BillStatus.paid,
+                          isPaid: billsState.statusOf(installment) == BillStatus.paid,
                         ),
                       ],
                       const SizedBox(height: 14),
                       _DueDatesSection(
-                        store: store,
+                        billsState: billsState,
                         onAllBills: widget.onAllBills,
                         onBillTap: widget.onBillTap,
                       ),
@@ -333,26 +334,26 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _MonthlyPaymentsSection extends StatelessWidget {
-  const _MonthlyPaymentsSection({required this.store});
+  const _MonthlyPaymentsSection({required this.billsState});
 
-  final DemoStore store;
+  final BillsState billsState;
 
   @override
   Widget build(BuildContext context) {
-    final today = store.today;
+    final today = billsState.today;
     // The current month and the two before it.
     final months = [
       for (var i = 2; i >= 0; i--) DateTime(today.year, today.month - i),
     ];
     final totals = [
       for (final m in months)
-        store
+        billsState
             .paymentsIn(m.year, m.month)
             .fold<int>(0, (sum, p) => sum + p.amount),
     ];
-    final thisMonth = store.paymentsIn(today.year, today.month);
+    final thisMonth = billsState.paymentsIn(today.year, today.month);
     final maxTotal = totals.fold<int>(0, (a, b) => a > b ? a : b);
-    final remaining = store.monthSummary.remaining;
+    final remaining = billsState.monthSummary.remaining;
     const rowLabel = TextStyle(
       fontSize: 13,
       fontWeight: FontWeight.w400,
@@ -666,19 +667,19 @@ String _dueIcon(DarnaServiceType s) => switch (s) {
 
 class _DueDatesSection extends StatelessWidget {
   const _DueDatesSection({
-    required this.store,
+    required this.billsState,
     this.onAllBills,
     this.onBillTap,
   });
 
-  final DemoStore store;
+  final BillsState billsState;
   final VoidCallback? onAllBills;
   final ValueChanged<String>? onBillTap;
 
   @override
   Widget build(BuildContext context) {
-    final due = store.bills
-        .where((b) => store.statusOf(b) != BillStatus.paid)
+    final due = billsState.bills
+        .where((b) => billsState.statusOf(b) != BillStatus.paid)
         .take(4)
         .toList();
     return Padding(
@@ -747,7 +748,7 @@ class _DueDatesSection extends StatelessWidget {
                           date: formatShortDate(due[i].dueDate),
                           amount: formatDzd(due[i].amount),
                           overdue:
-                              store.statusOf(due[i]) == BillStatus.overdue,
+                              billsState.statusOf(due[i]) == BillStatus.overdue,
                           showDivider: i < due.length - 1,
                           onTap: onBillTap == null
                               ? null

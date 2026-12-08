@@ -5,6 +5,25 @@ import 'package:darna_app/core/widgets/ui_kit_showcase.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
 void main() {
+  testWidgets('DarnaApp creates its Cubits and opens the shell after login',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430 * 3, 932 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const DarnaApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Log In'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'omar.larbi@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'secret123');
+    await tester.tap(find.text('Log In'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your services'), findsOneWidget);
+    expect(find.text('Omar'), findsOneWidget);
+  });
+
   testWidgets('Authentication flow navigates Welcome -> Login -> Forgot Password -> Registration',
       (WidgetTester tester) async {
     await tester.pumpWidget(const DarnaApp());

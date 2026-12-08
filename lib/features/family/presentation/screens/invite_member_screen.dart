@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 
 /// Invite Member screen (`06 — Family Space / Invite Member`).
@@ -35,25 +36,29 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
     super.dispose();
   }
 
-  void _send(DemoStore store) {
+  Future<void> _send() async {
+    final familyState = context.read<FamilyCubit>().state;
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     setState(() {
       _nameError = name.isEmpty ? 'Enter their name.' : null;
       _emailError = !_emailPattern.hasMatch(email)
           ? 'Enter a valid email address.'
-          : store.hasMemberWithEmail(email)
+          : familyState.hasMemberWithEmail(email)
               ? 'This person is already in the household.'
               : null;
     });
     if (_nameError != null || _emailError != null) return;
-    final member = store.inviteMember(name: name, email: email, role: _role);
+    final member = await context
+        .read<FamilyCubit>()
+        .inviteMember(name: name, email: email, role: _role);
+    if (!mounted) return;
     setState(() => _sent = member);
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
+    final familyState = context.watch<FamilyCubit>().state;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3E9),
       body: Container(
@@ -69,7 +74,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
           bottom: false,
           child: Column(
             children: [
-              _buildHero(store),
+              _buildHero(familyState),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -107,7 +112,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                         const SizedBox(height: 14),
                         _whatTheySeeAlert(),
                         const SizedBox(height: 16),
-                        _primaryButton('Send Invitation', () => _send(store)),
+                        _primaryButton('Send Invitation', _send),
                       ] else ...[
                         _InvitationSentCard(member: _sent!),
                         const SizedBox(height: 16),
@@ -124,7 +129,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
     );
   }
 
-  Widget _buildHero(DemoStore store) {
+  Widget _buildHero(FamilyState familyState) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       child: Column(
@@ -150,7 +155,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
               ),
               Expanded(
                 child: Text(
-                  'Invite to ${store.householdName}',
+                  'Invite to ${familyState.householdName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

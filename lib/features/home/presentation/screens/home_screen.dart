@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/planner/logic/tasks_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
@@ -42,28 +47,28 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   DarnaNavTab _tab = DarnaNavTab.home;
 
-  String _reminderSubtitle(HouseholdTask task) {
-    final store = DarnaScope.of(context);
-    final days = task.dueDate.difference(store.today).inDays;
+  String _reminderSubtitle(HouseholdTask task, FamilyState familyState) {
+    final today = context.read<TasksCubit>().state.today;
+    final days = task.dueDate.difference(today).inDays;
     final when = switch (days) {
       0 => 'Today',
       1 => 'Tomorrow',
       < 0 => 'Overdue',
       _ => formatShortDate(task.dueDate),
     };
-    final who = store.memberById(task.assigneeId).firstName;
+    final who = familyState.memberById(task.assigneeId).firstName;
     return '$when · $who · Household ${task.category.toLowerCase()}';
   }
 
   /// Overdue bills, bills due within a week, and tasks due today or earlier.
-  List<_Reminder> _reminders(DemoStore store) {
+  List<_Reminder> _reminders(BillsState billsState, TasksState tasksState, FamilyState familyState) {
     final items = <_Reminder>[];
-    for (final bill in store.bills) {
-      final status = store.statusOf(bill);
+    for (final bill in billsState.bills) {
+      final status = billsState.statusOf(bill);
       if (status == BillStatus.paid) continue;
-      final days = bill.dueDate.difference(store.today).inDays;
+      final days = bill.dueDate.difference(billsState.today).inDays;
       if (days > 7) continue;
-      final who = store.memberById(bill.responsibleId).firstName;
+      final who = familyState.memberById(bill.responsibleId).firstName;
       items.add(_Reminder(
         title: switch (days) {
           < 0 => '${bill.title} is overdue',
@@ -79,10 +84,10 @@ class _HomeScreenState extends State<HomeScreen> {
             : () => widget.onReviewBill!(bill.id),
       ));
     }
-    for (final task in store.tasks) {
-      if (task.isDone || task.dueDate.isAfter(store.today)) continue;
-      final who = store.memberById(task.assigneeId).firstName;
-      final overdue = task.dueDate.isBefore(store.today);
+    for (final task in tasksState.tasks) {
+      if (task.isDone || task.dueDate.isAfter(billsState.today)) continue;
+      final who = familyState.memberById(task.assigneeId).firstName;
+      final overdue = task.dueDate.isBefore(billsState.today);
       items.add(_Reminder(
         title: task.title,
         subtitle: overdue
@@ -201,9 +206,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final nextBill = store.nextUpcomingBill;
-    final reminders = _reminders(store);
+    final billsState = context.watch<BillsCubit>().state;
+    final tasksState = context.watch<TasksCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final nextBill = billsState.nextUpcomingBill;
+    final reminders = _reminders(billsState, tasksState, familyState);
     return Scaffold(
       backgroundColor: DarnaColors.background,
       body: SafeArea(
@@ -216,9 +223,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _HeroSection(
-                      firstName: store.me.firstName,
-                      householdName: store.householdName,
-                      avatarAsset: store.me.avatarAsset,
+                      firstName: familyState.me.firstName,
+                      householdName: familyState.householdName,
+                      avatarAsset: familyState.me.avatarAsset,
                       hasReminders: reminders.isNotEmpty,
                       onBell: () => _showReminders(reminders),
                       onHousehold: widget.onOpenFamilySpace,
@@ -231,11 +238,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (nextBill != null) ...[
                             _UpcomingBillCard(
                               bill: nextBill,
-                              responsibleFirstName: store
+                              responsibleFirstName: familyState
                                   .memberById(nextBill.responsibleId)
                                   .firstName,
                               daysUntilDue: nextBill.dueDate
-                                  .difference(store.today)
+                                  .difference(billsState.today)
                                   .inDays,
                               onReviewBill: widget.onReviewBill == null
                                   ? null
@@ -258,10 +265,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             onSalary: widget.onOpenSalary,
                           ),
                           const SizedBox(height: 16),
-                          if (store.nextOpenTask != null) ...[
+                          if (tasksState.nextOpenTask != null) ...[
                             _RemindersSection(
-                              title: store.nextOpenTask!.title,
-                              subtitle: _reminderSubtitle(store.nextOpenTask!),
+                              title: tasksState.nextOpenTask!.title,
+                              subtitle: _reminderSubtitle(
+                                  tasksState.nextOpenTask!, familyState),
                               onOpenTask: widget.onOpenTodoList,
                               onOpenPlanner: widget.onOpenPlanner,
                             ),

@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/planner/logic/tasks_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
@@ -62,11 +67,11 @@ IconData _serviceIcon(DarnaServiceType s) => switch (s) {
     };
 
 /// Every bill due date, earlier payment and task, in date order.
-List<_AgendaItem> _agenda(DemoStore store) {
+List<_AgendaItem> _agenda(BillsState billsState, TasksState tasksState, FamilyState familyState) {
   final items = <_AgendaItem>[];
-  for (final bill in store.bills) {
-    final status = store.statusOf(bill);
-    final who = store.memberById(bill.responsibleId).firstName;
+  for (final bill in billsState.bills) {
+    final status = billsState.statusOf(bill);
+    final who = familyState.memberById(bill.responsibleId).firstName;
     items.add(_AgendaItem(
       date: bill.dueDate,
       badge: 'BILL',
@@ -80,7 +85,7 @@ List<_AgendaItem> _agenda(DemoStore store) {
       isOpen: status != BillStatus.paid,
       billId: bill.id,
     ));
-    for (final p in store.paymentsFor(bill.id)) {
+    for (final p in billsState.paymentsFor(bill.id)) {
       // The current cycle's payment is already shown by the bill's status.
       if (p.forDueDate == bill.dueDate && p.paidOn == bill.dueDate) continue;
       items.add(_AgendaItem(
@@ -88,20 +93,20 @@ List<_AgendaItem> _agenda(DemoStore store) {
         badge: 'PAID',
         title: '${bill.title} paid',
         subtitle:
-            '${formatDzd(p.amount)} · ${store.memberById(p.paidById).firstName}',
+            '${formatDzd(p.amount)} · ${familyState.memberById(p.paidById).firstName}',
         icon: _serviceIcon(bill.service),
         isOpen: false,
         billId: bill.id,
       ));
     }
   }
-  for (final task in store.tasks) {
+  for (final task in tasksState.tasks) {
     items.add(_AgendaItem(
       date: task.dueDate,
       badge: task.category.toUpperCase(),
       title: task.title,
       subtitle:
-          '${store.memberById(task.assigneeId).firstName} · ${task.isDone ? 'Done' : 'Open'}',
+          '${familyState.memberById(task.assigneeId).firstName} · ${task.isDone ? 'Done' : 'Open'}',
       icon: Icons.checklist,
       isOpen: !task.isDone,
     ));
@@ -118,7 +123,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final today = DarnaScope.of(context).today;
+    final today = context.read<BillsCubit>().state.today;
     _selected ??= today;
     _month ??= DateTime(today.year, today.month);
   }
@@ -136,8 +141,10 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final agenda = _agenda(store);
+    final billsState = context.watch<BillsCubit>().state;
+    final tasksState = context.watch<TasksCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final agenda = _agenda(billsState, tasksState, familyState);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -159,11 +166,11 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _calendarCard(store, agenda),
+                      _calendarCard(billsState, agenda),
                       const SizedBox(height: 14),
-                      _selectedDayCard(store, agenda),
+                      _selectedDayCard(billsState, agenda),
                       const SizedBox(height: 14),
-                      _comingUp(store, agenda),
+                      _comingUp(billsState, agenda),
                     ],
                   ),
                 ),
@@ -282,7 +289,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
     );
   }
 
-  Widget _calendarCard(DemoStore store, List<_AgendaItem> agenda) {
+  Widget _calendarCard(BillsState billsState, List<_AgendaItem> agenda) {
     const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     final month = _month!;
     final activeDays = agenda.map((i) => i.date).toSet();
@@ -357,7 +364,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
                     _CalendarDayCell(
                       day: day,
                       inMonth: day.month == month.month,
-                      isToday: day == store.today,
+                      isToday: day == billsState.today,
                       isSelected: day == _selected,
                       hasActivity: activeDays.contains(day),
                       onTap: () => _select(day),
@@ -371,7 +378,7 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
             runSpacing: 6,
             children: [
               _LegendItem(
-                label: 'Outlined: today, ${formatShortDate(store.today)}',
+                label: 'Outlined: today, ${formatShortDate(billsState.today)}',
                 outlined: true,
               ),
               const _LegendItem(label: 'Dot: activity', outlined: false),
@@ -395,11 +402,11 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
         ],
       );
 
-  Widget _selectedDayCard(DemoStore store, List<_AgendaItem> agenda) {
+  Widget _selectedDayCard(BillsState billsState, List<_AgendaItem> agenda) {
     final day = _selected!;
     final items = agenda.where((i) => i.date == day).toList();
     final heading =
-        '${formatMonthDay(day)}${day == store.today ? ' · Today' : ''}';
+        '${formatMonthDay(day)}${day == billsState.today ? ' · Today' : ''}';
     return Container(
       key: const ValueKey('selected-day-card'),
       width: double.infinity,
@@ -438,9 +445,9 @@ class _PlannerCalendarScreenState extends State<PlannerCalendarScreen> {
     );
   }
 
-  Widget _comingUp(DemoStore store, List<_AgendaItem> agenda) {
+  Widget _comingUp(BillsState billsState, List<_AgendaItem> agenda) {
     final next = agenda
-        .where((i) => i.isOpen && i.date.isAfter(store.today))
+        .where((i) => i.isOpen && i.date.isAfter(billsState.today))
         .take(3)
         .toList();
     return Column(

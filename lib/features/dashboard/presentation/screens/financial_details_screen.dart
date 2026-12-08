@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
@@ -22,7 +23,7 @@ class FinancialDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
+    final billsState = context.watch<BillsCubit>().state;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
@@ -37,7 +38,7 @@ class FinancialDetailsScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: [
-              _buildHeading(store.today),
+              _buildHeading(billsState.today),
               const Padding(
                 padding: EdgeInsets.fromLTRB(24, 12, 24, 12),
                 child: Align(
@@ -60,11 +61,11 @@ class FinancialDetailsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _ObligationsSection(
-                        store: store,
+                        billsState: billsState,
                         onViewAllBills: onViewAllBills,
                       ),
                       const SizedBox(height: 28),
-                      _SpendingSection(store: store),
+                      _SpendingSection(billsState: billsState),
                       const SizedBox(height: 28),
                       const _PlanSection(),
                     ],
@@ -356,24 +357,24 @@ class _PlanSection extends StatelessWidget {
 }
 
 class _ObligationsSection extends StatelessWidget {
-  const _ObligationsSection({required this.store, this.onViewAllBills});
+  const _ObligationsSection({required this.billsState, this.onViewAllBills});
 
-  final DemoStore store;
+  final BillsState billsState;
   final VoidCallback? onViewAllBills;
 
   @override
   Widget build(BuildContext context) {
-    final summary = store.monthSummary;
-    final month = formatMonthYear(store.today).split(' ').first;
+    final summary = billsState.monthSummary;
+    final month = formatMonthYear(billsState.today).split(' ').first;
     String plural(int n, String one, String many) =>
         '$n ${n == 1 ? one : many}';
     int sum(Iterable<Bill> bills) =>
         bills.fold<int>(0, (total, b) => total + b.amount);
 
-    final utilities = store.bills.where((b) => isVariableService(b.service));
+    final utilities = billsState.bills.where((b) => isVariableService(b.service));
     final rent =
-        store.bills.where((b) => b.service == DarnaServiceType.rent);
-    final housing = store.bills
+        billsState.bills.where((b) => b.service == DarnaServiceType.rent);
+    final housing = billsState.bills
         .where((b) => b.service == DarnaServiceType.housingInstallments);
 
     return Column(
@@ -447,14 +448,14 @@ class _ObligationsSection extends StatelessWidget {
 }
 
 class _SpendingSection extends StatelessWidget {
-  const _SpendingSection({required this.store});
+  const _SpendingSection({required this.billsState});
 
-  final DemoStore store;
+  final BillsState billsState;
 
   @override
   Widget build(BuildContext context) {
-    final today = store.today;
-    final payments = store.paymentsIn(today.year, today.month);
+    final today = billsState.today;
+    final payments = billsState.paymentsIn(today.year, today.month);
     final total = payments.fold<int>(0, (sum, p) => sum + p.amount);
     final through = 'Through ${formatShortDate(today)}';
     return Column(
@@ -471,7 +472,7 @@ class _SpendingSection extends StatelessWidget {
         for (final p in payments)
           _DetailRow(
             label:
-                '${store.billById(p.billId).title} · paid ${formatShortDate(p.paidOn)}',
+                '${billsState.billById(p.billId).title} · paid ${formatShortDate(p.paidOn)}',
             value: formatDzd(p.amount),
           ),
         _DetailRow(

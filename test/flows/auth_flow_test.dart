@@ -1,5 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
-import 'package:darna_app/app.dart';
 import 'package:darna_app/features/profile/presentation/screens/profile_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,12 +13,12 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Future<DemoStore> _startApp(WidgetTester tester) async {
+Future<TestHousehold> _startApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(430 * 3, 932 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final store = DemoStore.seeded();
-  await tester.pumpWidget(DarnaApp(store: store));
+  final store = TestHousehold.seeded();
+  await tester.pumpWidget(store.app());
   await tester.pumpAndSettle();
   return store;
 }
@@ -147,8 +145,8 @@ void main() {
 
   testWidgets('profile household card lists the real members',
       (tester) async {
-    final store = DemoStore.seeded();
-    store.inviteMember(name: 'Samira Larbi', email: 'samira@example.com');
+    final store = TestHousehold.seeded();
+    await store.inviteMember(name: 'Samira Larbi', email: 'samira@example.com');
     await pumpWithStore(tester, const ProfileScreen(), store: store);
 
     expect(find.text('Maya, Omar and Lina · 3 people sharing the everyday.'),

@@ -1,80 +1,148 @@
-import 'package:flutter/material.dart';
+import 'package:darna_app/core/config/app_dependencies.dart';
 import 'package:darna_app/core/router/app_shell.dart';
+import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:darna_app/core/theme/darna_theme.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/features/auth/logic/auth_cubit.dart';
+import 'package:darna_app/features/auth/logic/auth_state.dart';
 import 'package:darna_app/features/auth/presentation/screens/auth_screens.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/profile/logic/settings_cubit.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-enum _AppRoute {
-  welcome,
-  login,
-  register,
-  forgotPassword,
-  home,
-}
+/// Creates the Cubits from the repositories and starts the app.
+class DarnaApp extends StatelessWidget {
+  const DarnaApp({super.key, this.dependencies});
 
-class DarnaApp extends StatefulWidget {
-  const DarnaApp({super.key, this.store});
-
-  /// Demo data source; defaults to the seeded household.
-  final DemoStore? store;
-
-  @override
-  State<DarnaApp> createState() => _DarnaAppState();
-}
-
-class _DarnaAppState extends State<DarnaApp> {
-  _AppRoute _route = _AppRoute.welcome;
-  late final DemoStore _store = widget.store ?? DemoStore.seeded();
+  /// Where data lives; defaults to the in-memory demo household.
+  final AppDependencies? dependencies;
 
   @override
   Widget build(BuildContext context) {
-    return DarnaScope(
-      store: _store,
-      child: _buildApp(),
+    final deps = dependencies ?? AppDependencies.inMemory();
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => AuthCubit(deps.auth)..checkSession()),
+        BlocProvider(create: (_) => BillsCubit(deps.bills, deps.clock)..load()),
+        BlocProvider(create: (_) => TasksCubit(deps.tasks, deps.clock)..load()),
+        BlocProvider(create: (_) => FamilyCubit(deps.family, deps.auth)..load()),
+        BlocProvider(create: (_) => SettingsCubit(deps.settings)..load()),
+      ],
+      child: const DarnaAppView(),
+    );
+  }
+}
+
+enum _AuthRoute { welcome, login, register, forgotPassword }
+
+/// The MaterialApp. Signed out, it shows the welcome and login screens;
+/// signed in, it shows [AppShell] once the household data is loaded.
+///
+/// Expects the Cubits above it (see [DarnaApp]).
+class DarnaAppView extends StatefulWidget {
+  const DarnaAppView({super.key});
+
+  @override
+  State<DarnaAppView> createState() => _DarnaAppViewState();
+}
+
+class _DarnaAppViewState extends State<DarnaAppView> {
+  _AuthRoute _route = _AuthRoute.welcome;
+
+  void _go(_AuthRoute route) => setState(() => _route = route);
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AuthCubit, AuthState>(
+      listenWhen: (before, after) =>
+          before.isSignedIn != after.isSignedIn ||
+          before.memberId != after.memberId,
+      // Signing in can rename the member, and changes who "me" is.
+      listener: (context, _) => context.read<FamilyCubit>().load(),
+      child: MaterialApp(
+        title: 'Darna',
+        debugShowCheckedModeBanner: false,
+        theme: DarnaTheme.light,
+        home: BlocBuilder<AuthCubit, AuthState>(
+          builder: (context, auth) => switch (auth.status) {
+            AuthStatus.unknown => const _Splash(),
+            AuthStatus.signedIn => _SignedIn(
+                memberId: auth.memberId,
+                onLogOut: () {
+                  _go(_AuthRoute.welcome);
+                  context.read<AuthCubit>().signOut();
+                },
+              ),
+            _ => _signedOutScreen(context),
+          },
+        ),
+      ),
     );
   }
 
-  Widget _buildApp() {
-    return MaterialApp(
-      title: 'Darna',
-      debugShowCheckedModeBanner: false,
-      theme: DarnaTheme.light,
-      home: switch (_route) {
-        _AppRoute.welcome => WelcomeScreen(
-            onGetStarted: () => setState(() => _route = _AppRoute.register),
-            onLogin: () => setState(() => _route = _AppRoute.login),
-          ),
-        _AppRoute.login => LoginScreen(
-            onBack: () => setState(() => _route = _AppRoute.welcome),
-            onForgotPassword: () =>
-                setState(() => _route = _AppRoute.forgotPassword),
-            onCreateAccount: () => setState(() => _route = _AppRoute.register),
-            onLoginSubmit: (email, _) {
-              _store.signIn(email: email);
-              setState(() => _route = _AppRoute.home);
-            },
-          ),
-        _AppRoute.register => RegistrationScreen(
-            onBack: () => setState(() => _route = _AppRoute.welcome),
-            onLoginTap: () => setState(() => _route = _AppRoute.login),
-            onCreateAccount: (name, email, _) {
-              _store.register(name: name, email: email);
-              setState(() => _route = _AppRoute.home);
-            },
-          ),
-        _AppRoute.forgotPassword => ForgotPasswordScreen(
-            onBack: () => setState(() => _route = _AppRoute.login),
-            onBackToLogin: () => setState(() => _route = _AppRoute.login),
-            onSendReset: (_) {},
-          ),
-        _AppRoute.home => AppShell(
-            onLogOut: () {
-              _store.signOut();
-              setState(() => _route = _AppRoute.welcome);
-            },
-          ),
-      },
+  Widget _signedOutScreen(BuildContext context) {
+    final auth = context.read<AuthCubit>();
+    return switch (_route) {
+      _AuthRoute.welcome => WelcomeScreen(
+          onGetStarted: () => _go(_AuthRoute.register),
+          onLogin: () => _go(_AuthRoute.login),
+        ),
+      _AuthRoute.login => LoginScreen(
+          onBack: () => _go(_AuthRoute.welcome),
+          onForgotPassword: () => _go(_AuthRoute.forgotPassword),
+          onCreateAccount: () => _go(_AuthRoute.register),
+          onLoginSubmit: (email, password) =>
+              auth.signIn(login: email, password: password),
+        ),
+      _AuthRoute.register => RegistrationScreen(
+          onBack: () => _go(_AuthRoute.welcome),
+          onLoginTap: () => _go(_AuthRoute.login),
+          onCreateAccount: (name, email, password) =>
+              auth.register(name: name, email: email, password: password),
+        ),
+      _AuthRoute.forgotPassword => ForgotPasswordScreen(
+          onBack: () => _go(_AuthRoute.login),
+          onBackToLogin: () => _go(_AuthRoute.login),
+          onSendReset: auth.sendPasswordReset,
+        ),
+    };
+  }
+}
+
+/// Shows [AppShell] once bills, tasks and the household (for the member who
+/// just signed in) are loaded.
+class _SignedIn extends StatelessWidget {
+  const _SignedIn({required this.memberId, required this.onLogOut});
+
+  final String? memberId;
+  final VoidCallback onLogOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final billsReady =
+        context.select((BillsCubit c) => c.state.status.isLoaded);
+    final tasksReady =
+        context.select((TasksCubit c) => c.state.status.isLoaded);
+    final familyReady = context.select((FamilyCubit c) =>
+        c.state.status.isLoaded && c.state.meId == memberId);
+    return billsReady && tasksReady && familyReady
+        ? AppShell(onLogOut: onLogOut)
+        : const _Splash();
+  }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: DarnaColors.ivory,
+      body: Center(
+        child: CircularProgressIndicator(color: DarnaColors.primary),
+      ),
     );
   }
 }

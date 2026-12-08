@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
 /// Add Bill screen (`05 — Bills & Services / 08 Add Bill`).
@@ -62,9 +65,10 @@ class _AddBillScreenState extends State<AddBillScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final store = DarnaScope.of(context);
-    _dueDate ??= store.today.add(const Duration(days: 7));
-    _responsibleId ??= store.members.first.id;
+    final billsState = context.read<BillsCubit>().state;
+    final familyState = context.read<FamilyCubit>().state;
+    _dueDate ??= billsState.today.add(const Duration(days: 7));
+    _responsibleId ??= familyState.members.first.id;
   }
 
   @override
@@ -92,17 +96,17 @@ class _AddBillScreenState extends State<AddBillScreen> {
     return parseAmount(_expectedController.text);
   }
 
-  Future<void> _pickDueDate(DemoStore store) async {
+  Future<void> _pickDueDate(DateTime today) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate!,
-      firstDate: DateTime(store.today.year - 1),
-      lastDate: DateTime(store.today.year + 2),
+      firstDate: DateTime(today.year - 1),
+      lastDate: DateTime(today.year + 2),
     );
     if (picked != null) setState(() => _dueDate = picked);
   }
 
-  void _save(DemoStore store) {
+  Future<void> _save() async {
     final title = _billNameController.text.trim();
     final amount = _enteredAmount;
     setState(() {
@@ -111,7 +115,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
     });
     if (title.isEmpty || amount == null) return;
 
-    final bill = store.addBill(
+    final bill = await context.read<BillsCubit>().addBill(
       service: widget.service,
       title: title,
       amount: amount,
@@ -122,12 +126,14 @@ class _AddBillScreenState extends State<AddBillScreen> {
       notes: _notesController.text,
       recurrence: _recurrenceController.text,
     );
+    if (!mounted) return;
     widget.onSaveBill?.call(bill.id);
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
+    final billsState = context.watch<BillsCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -143,7 +149,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
           child: Column(
             children: [
               _buildHeading(),
-              _buildServiceIdentity(store),
+              _buildServiceIdentity(familyState),
               const SizedBox(height: 16),
               Expanded(
                 child: SingleChildScrollView(
@@ -151,7 +157,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildBillForm(store),
+                      _buildBillForm(billsState, familyState),
                       const SizedBox(height: 18),
                       _buildBeforeSaveAlert(),
                       const SizedBox(height: 20),
@@ -159,7 +165,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
                   ),
                 ),
               ),
-              _buildActionFooter(store),
+              _buildActionFooter(),
             ],
           ),
         ),
@@ -219,9 +225,9 @@ class _AddBillScreenState extends State<AddBillScreen> {
     );
   }
 
-  Widget _buildServiceIdentity(DemoStore store) {
+  Widget _buildServiceIdentity(FamilyState familyState) {
     final amount = _enteredAmount;
-    final responsible = store.memberById(_responsibleId!);
+    final responsible = familyState.memberById(_responsibleId!);
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -345,7 +351,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
     );
   }
 
-  Widget _buildBillForm(DemoStore store) {
+  Widget _buildBillForm(BillsState billsState, FamilyState familyState) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -415,7 +421,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
           const SizedBox(height: 7),
           GestureDetector(
             key: const ValueKey('add-bill-due-date'),
-            onTap: () => _pickDueDate(store),
+            onTap: () => _pickDueDate(billsState.today),
             child: _box(
               Row(
                 children: [
@@ -442,7 +448,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
                 isDense: true,
                 style: _inputStyle,
                 items: [
-                  for (final m in store.members.where((m) => !m.isPending))
+                  for (final m in familyState.members.where((m) => !m.isPending))
                     DropdownMenuItem(
                       value: m.id,
                       child: Text(m.name, overflow: TextOverflow.ellipsis),
@@ -602,7 +608,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
     );
   }
 
-  Widget _buildActionFooter(DemoStore store) {
+  Widget _buildActionFooter() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
@@ -614,7 +620,7 @@ class _AddBillScreenState extends State<AddBillScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
-            onTap: () => _save(store),
+            onTap: _save,
             child: Container(
               height: 52,
               width: double.infinity,

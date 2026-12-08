@@ -1,4 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/bills/data/models/payment.dart';
@@ -119,7 +118,7 @@ void main() {
 
     testWidgets('next-up card hidden when nothing is due', (tester) async {
       final due = DateTime(2026, 6, 20);
-      final store = DemoStore(
+      final store = TestHousehold(
         today: DateTime(2026, 6, 16),
         householdName: 'Test household',
         members: const [

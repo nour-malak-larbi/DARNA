@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 
 /// Create Task / Event screen (`07 — Planner / Create Task/Event`).
@@ -34,9 +38,10 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final store = DarnaScope.of(context);
-    _dueDate ??= store.today.add(const Duration(days: 1));
-    _assigneeId ??= store.me.id;
+    final billsState = context.read<BillsCubit>().state;
+    final familyState = context.read<FamilyCubit>().state;
+    _dueDate ??= billsState.today.add(const Duration(days: 1));
+    _assigneeId ??= familyState.me.id;
   }
 
   @override
@@ -46,33 +51,35 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     super.dispose();
   }
 
-  Future<void> _pickDate(DemoStore store) async {
+  Future<void> _pickDate(DateTime today) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate!,
-      firstDate: DateTime(store.today.year - 1),
-      lastDate: DateTime(store.today.year + 2),
+      firstDate: DateTime(today.year - 1),
+      lastDate: DateTime(today.year + 2),
     );
     if (picked != null) setState(() => _dueDate = picked);
   }
 
-  void _save(DemoStore store) {
+  Future<void> _save() async {
     final title = _titleController.text.trim();
     setState(() => _titleError = title.isEmpty ? 'Give the task a title.' : null);
     if (title.isEmpty) return;
-    final task = store.addTask(
+    final task = await context.read<TasksCubit>().addTask(
       title: title,
       dueDate: _dueDate!,
       assigneeId: _assigneeId!,
       category: _category,
       notes: _notesController.text,
     );
+    if (!mounted) return;
     widget.onSaveTask?.call(task.id);
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
+    final billsState = context.watch<BillsCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -87,21 +94,21 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
           bottom: false,
           child: Column(
             children: [
-              _buildHeading(store),
+              _buildHeading(familyState),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildFormCard(store),
+                      _buildFormCard(billsState, familyState),
                       const SizedBox(height: 14),
                       _buildInfoAlert(),
                     ],
                   ),
                 ),
               ),
-              _buildActionFooter(store),
+              _buildActionFooter(),
             ],
           ),
         ),
@@ -109,7 +116,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     );
   }
 
-  Widget _buildHeading(DemoStore store) {
+  Widget _buildHeading(FamilyState familyState) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
       child: Row(
@@ -136,7 +143,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${store.householdName.toUpperCase()} · PLANNER',
+                  '${familyState.householdName.toUpperCase()} · PLANNER',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -172,7 +179,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     height: 1.5,
   );
 
-  Widget _buildFormCard(DemoStore store) {
+  Widget _buildFormCard(BillsState billsState, FamilyState familyState) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -216,7 +223,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
           const SizedBox(height: 6),
           GestureDetector(
             key: const ValueKey('task-date'),
-            onTap: () => _pickDate(store),
+            onTap: () => _pickDate(billsState.today),
             child: _box(
               Row(
                 children: [
@@ -241,7 +248,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                 isDense: true,
                 style: _inputStyle,
                 items: [
-                  for (final m in store.members.where((m) => !m.isPending))
+                  for (final m in familyState.members.where((m) => !m.isPending))
                     DropdownMenuItem(
                       value: m.id,
                       child: Text(m.name, overflow: TextOverflow.ellipsis),
@@ -382,7 +389,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
     );
   }
 
-  Widget _buildActionFooter(DemoStore store) {
+  Widget _buildActionFooter() {
     return Container(
       width: double.infinity,
       color: Colors.white,
@@ -391,7 +398,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
-            onTap: () => _save(store),
+            onTap: _save,
             child: Container(
               width: double.infinity,
               height: 50,

@@ -1,5 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
-import 'package:darna_app/app.dart';
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/features/salary/presentation/screens/salary_screens.dart';
 import 'package:flutter/material.dart';
@@ -87,7 +85,7 @@ void main() {
     tester.view.physicalSize = const Size(430 * 3, 932 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(DarnaApp(store: DemoStore.seeded()));
+    await tester.pumpWidget(TestHousehold.seeded().app());
     await tester.pumpAndSettle();
 
     await _tap(tester, find.text('Get Started'));
@@ -101,7 +99,7 @@ void main() {
 
   group('Log out', () {
     testWidgets('asks first; "Stay" keeps you in', (tester) async {
-      await tester.pumpWidget(DarnaApp(store: DemoStore.seeded()));
+      await tester.pumpWidget(TestHousehold.seeded().app());
       await tester.pumpAndSettle();
       await _logIn(tester);
       await _tap(tester, find.text('Profile'));
@@ -120,8 +118,8 @@ void main() {
     tester.view.physicalSize = const Size(430 * 3, 932 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final store = DemoStore.seeded();
-    await tester.pumpWidget(DarnaApp(store: store));
+    final store = TestHousehold.seeded();
+    await tester.pumpWidget(store.app());
     await tester.pumpAndSettle();
 
     // 1. Sign in.

@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 
 /// Task / event created successfully (`07 — Planner / Task created`).
@@ -23,8 +27,10 @@ class TaskCreatedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final task = store.taskById(taskId);
+    final billsState = context.watch<BillsCubit>().state;
+    final tasksState = context.watch<TasksCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final task = tasksState.taskById(taskId);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -48,7 +54,7 @@ class TaskCreatedScreen extends StatelessWidget {
                     children: [
                       _successHero(task),
                       const SizedBox(height: 20),
-                      _summaryCard(store, task),
+                      _summaryCard(billsState, familyState, task),
                       const SizedBox(height: 16),
                       _savedBanner(task),
                     ],
@@ -197,8 +203,8 @@ class TaskCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryCard(DemoStore store, HouseholdTask task) {
-    final when = task.dueDate == store.today ? 'Today' : 'Upcoming';
+  Widget _summaryCard(BillsState billsState, FamilyState familyState, HouseholdTask task) {
+    final when = task.dueDate == billsState.today ? 'Today' : 'Upcoming';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -246,7 +252,7 @@ class TaskCreatedScreen extends StatelessWidget {
               bold: true),
           _billRow('Type', task.category, bold: false),
           _billRow('Date', formatLongDate(task.dueDate), bold: false),
-          _billRow('Assignee', store.memberById(task.assigneeId).name,
+          _billRow('Assignee', familyState.memberById(task.assigneeId).name,
               bold: false, divider: task.notes.isNotEmpty),
           if (task.notes.isNotEmpty)
             _billRow('Notes', task.notes, bold: false, divider: false),

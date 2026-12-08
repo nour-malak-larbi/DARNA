@@ -1,4 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/features/home/presentation/screens/home_screen.dart';
 import 'package:darna_app/features/planner/presentation/screens/planner_screens.dart';
@@ -150,8 +149,8 @@ void main() {
     testWidgets('a long title does not overflow', (tester) async {
       const longTitle =
           'Collect the building documents from the syndic office downtown';
-      final store = DemoStore.seeded();
-      final task = store.addTask(
+      final store = TestHousehold.seeded();
+      final task = await store.addTask(
         title: longTitle,
         dueDate: DateTime(2026, 6, 18),
         assigneeId: 'm2',
@@ -174,7 +173,7 @@ void main() {
       expect(find.text('Pick up pantry essentials'), findsOneWidget);
       expect(find.text('Today · Lina · Household purchase'), findsOneWidget);
 
-      store.toggleTask('t1');
+      await store.toggleTask('t1');
       await tester.pumpAndSettle();
 
       expect(find.text('Check meter reading'), findsOneWidget);

@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/bills/data/models/month_summary.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
@@ -59,31 +62,31 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
     super.dispose();
   }
 
-  List<Bill> _visibleBills(DemoStore store) {
+  List<Bill> _visibleBills(BillsState billsState) {
     final status = _filterStatuses[_selectedFilter];
     final query = _searchController.text.trim().toLowerCase();
-    return store.bills.where((bill) {
-      if (status != null && store.statusOf(bill) != status) return false;
+    return billsState.bills.where((bill) {
+      if (status != null && billsState.statusOf(bill) != status) return false;
       if (query.isEmpty) return true;
       return bill.title.toLowerCase().contains(query) ||
           serviceLabel(bill.service).toLowerCase().contains(query);
     }).toList();
   }
 
-  _BillData _rowFor(DemoStore store, Bill bill) {
-    final responsible = store.memberById(bill.responsibleId);
+  _BillData _rowFor(BillsState billsState, FamilyState familyState, Bill bill) {
+    final responsible = familyState.memberById(bill.responsibleId);
     return _BillData(
       id: bill.id,
       artwork: serviceArtwork(bill.service),
       title: bill.title,
       subtitle: '${formatShortDate(bill.dueDate)} · ${responsible.firstName}',
       amount: formatDzd(bill.amount),
-      status: statusBadge(store.statusOf(bill)),
+      status: statusBadge(billsState.statusOf(bill)),
     );
   }
 
-  List<Widget> _buildBillSections(DemoStore store) {
-    final visible = _visibleBills(store);
+  List<Widget> _buildBillSections(BillsState billsState, FamilyState familyState) {
+    final visible = _visibleBills(billsState);
     if (visible.isEmpty) {
       final query = _searchController.text.trim();
       return [
@@ -105,11 +108,11 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
     }
     final utilities = visible
         .where((b) => _utilityServices.contains(b.service))
-        .map((b) => _rowFor(store, b))
+        .map((b) => _rowFor(billsState, familyState, b))
         .toList();
     final obligations = visible
         .where((b) => !_utilityServices.contains(b.service))
-        .map((b) => _rowFor(store, b))
+        .map((b) => _rowFor(billsState, familyState, b))
         .toList();
     return [
       if (utilities.isNotEmpty) ...[
@@ -125,7 +128,8 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
+    final billsState = context.watch<BillsCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -153,9 +157,9 @@ class _AllBillsScreenState extends State<AllBillsScreen> {
                       const SizedBox(height: 20),
                       _buildFilterTabs(),
                       const SizedBox(height: 20),
-                      _buildSummaryCard(store.monthSummary),
+                      _buildSummaryCard(billsState.monthSummary),
                       const SizedBox(height: 20),
-                      ..._buildBillSections(store),
+                      ..._buildBillSections(billsState, familyState),
                       const Text(
                         'Payment status reflects records added by your household, not provider confirmation.',
                         style: TextStyle(

@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 
 /// Bill Details screen (`05 — Bills & Services / 09 Bill Details`).
@@ -39,10 +42,11 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final bill = store.billById(widget.billId);
-    final status = store.statusOf(bill);
-    final average = store.recentAverage(bill.id);
+    final billsState = context.watch<BillsCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final bill = billsState.billById(widget.billId);
+    final status = billsState.statusOf(bill);
+    final average = billsState.recentAverage(bill.id);
     final showAlert = average != null &&
         status != BillStatus.paid &&
         bill.amount >= average * _alertThreshold;
@@ -74,7 +78,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                       const SizedBox(height: 16),
                       _buildDetailsCard(bill),
                       const SizedBox(height: 16),
-                      _buildHistorySection(store, bill, average),
+                      _buildHistorySection(billsState, familyState, bill, average),
                       if (_nextOccurrence(bill) != null) ...[
                         const SizedBox(height: 16),
                         _buildNextOccurrence(bill),
@@ -84,7 +88,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                         _buildAnomalyAlert(bill, average),
                       ],
                       const SizedBox(height: 16),
-                      _buildResponsibilitySection(store, bill),
+                      _buildResponsibilitySection(familyState, bill),
                       const SizedBox(height: 16),
                       _buildInfoAlert(),
                       const SizedBox(height: 16),
@@ -448,8 +452,8 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
     );
   }
 
-  Widget _buildHistorySection(DemoStore store, Bill bill, int? average) {
-    final payments = store.paymentsFor(bill.id);
+  Widget _buildHistorySection(BillsState billsState, FamilyState familyState, Bill bill, int? average) {
+    final payments = billsState.paymentsFor(bill.id);
     final visible = _showAllHistory ? payments : payments.take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,7 +510,7 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
               for (var i = 0; i < visible.length; i++)
                 _historyRow(
                   '${formatShortDate(visible[i].paidOn)} · Paid · '
-                  '${store.memberById(visible[i].paidById).firstName}',
+                  '${familyState.memberById(visible[i].paidById).firstName}',
                   formatDzd(visible[i].amount),
                   i < visible.length - 1 || average != null,
                 ),
@@ -681,8 +685,8 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
     );
   }
 
-  Widget _buildResponsibilitySection(DemoStore store, Bill bill) {
-    final responsible = store.memberById(bill.responsibleId);
+  Widget _buildResponsibilitySection(FamilyState familyState, Bill bill) {
+    final responsible = familyState.memberById(bill.responsibleId);
     final reminder = bill.dueDate.subtract(const Duration(days: 2));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

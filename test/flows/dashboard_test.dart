@@ -70,7 +70,7 @@ void main() {
     testWidgets('updates after a payment is recorded', (tester) async {
       final store = await pumpWithStore(tester, const DashboardScreen());
 
-      store.recordPayment(
+      await store.recordPayment(
         billId: 'b1',
         amount: 4800,
         paidOn: DateTime(2026, 6, 16),

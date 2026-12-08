@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 
@@ -28,7 +29,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   DarnaNavTab _tab = DarnaNavTab.profile;
 
-  Future<void> _editProfile(DemoStore store) async {
+  Future<void> _editProfile(FamilyState familyState) async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -36,7 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _EditProfileSheet(store: store),
+      builder: (_) => _EditProfileSheet(familyState: familyState),
     );
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context)
@@ -47,8 +48,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final me = store.me;
+    final familyState = context.watch<FamilyCubit>().state;
+    final me = familyState.me;
     return Scaffold(
       backgroundColor: DarnaColors.ivory,
       body: SafeArea(
@@ -72,11 +73,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       _ProfileIdentityCard(
                         member: me,
-                        onEdit: () => _editProfile(store),
+                        onEdit: () => _editProfile(familyState),
                       ),
                       const SizedBox(height: 12),
                       _HouseholdCard(
-                        store: store,
+                        familyState: familyState,
                         onOpenFamilySpace: widget.onOpenFamilySpace,
                       ),
                       const SizedBox(height: 12),
@@ -368,18 +369,18 @@ class _ProfileIdentityCard extends StatelessWidget {
 final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 class _EditProfileSheet extends StatefulWidget {
-  const _EditProfileSheet({required this.store});
+  const _EditProfileSheet({required this.familyState});
 
-  final DemoStore store;
+  final FamilyState familyState;
 
   @override
   State<_EditProfileSheet> createState() => _EditProfileSheetState();
 }
 
 class _EditProfileSheetState extends State<_EditProfileSheet> {
-  late final _name = TextEditingController(text: widget.store.me.name);
-  late final _email = TextEditingController(text: widget.store.me.email);
-  late final _phone = TextEditingController(text: widget.store.me.phone);
+  late final _name = TextEditingController(text: widget.familyState.me.name);
+  late final _email = TextEditingController(text: widget.familyState.me.email);
+  late final _phone = TextEditingController(text: widget.familyState.me.phone);
   String? _nameError;
   String? _emailError;
 
@@ -391,21 +392,24 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     super.dispose();
   }
 
-  void _save() {
-    final store = widget.store;
+  Future<void> _save() async {
+    final familyState = widget.familyState;
     final name = _name.text.trim();
     final email = _email.text.trim().toLowerCase();
     setState(() {
       _nameError = name.isEmpty ? 'Enter your name.' : null;
       _emailError = !_emailPattern.hasMatch(email)
           ? 'Enter a valid email address.'
-          : email != store.me.email.toLowerCase() &&
-                  store.hasMemberWithEmail(email)
+          : email != familyState.me.email.toLowerCase() &&
+                  familyState.hasMemberWithEmail(email)
               ? 'This email belongs to another member.'
               : null;
     });
     if (_nameError != null || _emailError != null) return;
-    store.updateProfile(name: name, email: email, phone: _phone.text);
+    await context
+        .read<FamilyCubit>()
+        .updateProfile(name: name, email: email, phone: _phone.text);
+    if (!mounted) return;
     Navigator.of(context).pop(true);
   }
 
@@ -521,13 +525,13 @@ class _Divider extends StatelessWidget {
 }
 
 class _HouseholdCard extends StatelessWidget {
-  const _HouseholdCard({required this.store, this.onOpenFamilySpace});
+  const _HouseholdCard({required this.familyState, this.onOpenFamilySpace});
 
-  final DemoStore store;
+  final FamilyState familyState;
   final VoidCallback? onOpenFamilySpace;
 
   String get _peopleLine {
-    final names = store.activeMembers.map((m) => m.firstName).toList();
+    final names = familyState.activeMembers.map((m) => m.firstName).toList();
     final count = names.length;
     final who = switch (count) {
       1 => names.first,
@@ -560,7 +564,7 @@ class _HouseholdCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  store.householdName,
+                  familyState.householdName,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -577,7 +581,7 @@ class _HouseholdCard extends StatelessWidget {
                   border: Border.all(color: DarnaColors.primary, width: 2),
                 ),
                 child: ClipOval(
-                  child: Image.asset(store.me.avatarAsset, fit: BoxFit.cover),
+                  child: Image.asset(familyState.me.avatarAsset, fit: BoxFit.cover),
                 ),
               ),
             ],

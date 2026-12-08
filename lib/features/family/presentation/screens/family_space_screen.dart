@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/planner/logic/tasks_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
@@ -43,14 +48,16 @@ class _FamilySpaceScreenState extends State<FamilySpaceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
+    final billsState = context.watch<BillsCubit>().state;
+    final tasksState = context.watch<TasksCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
     return Scaffold(
       backgroundColor: DarnaColors.ivory,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            _HouseholdHeader(store: store, onInvite: widget.onInvite),
+            _HouseholdHeader(billsState: billsState, tasksState: tasksState, familyState: familyState, onInvite: widget.onInvite),
             Expanded(
               child: Container(
                 decoration: const BoxDecoration(
@@ -66,24 +73,24 @@ class _FamilySpaceScreenState extends State<FamilySpaceScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _WeeklyOverviewCard(
-                        store: store,
+                        billsState: billsState, tasksState: tasksState, familyState: familyState,
                         onAssign: widget.onAssignResponsibility,
                       ),
                       const SizedBox(height: 16),
                       _MembersSection(
-                        store: store,
+                        billsState: billsState, tasksState: tasksState, familyState: familyState,
                         onMemberTap: widget.onMemberTap,
                         onInvite: widget.onInvite,
                       ),
                       const SizedBox(height: 16),
                       _SharedBillsSection(
-                        store: store,
+                        billsState: billsState, tasksState: tasksState, familyState: familyState,
                         onAllBills: widget.onAllBills,
                         onBillTap: widget.onBillTap,
                       ),
                       const SizedBox(height: 16),
                       _SharedTasksSection(
-                        store: store,
+                        billsState: billsState, tasksState: tasksState, familyState: familyState,
                         onTodoList: widget.onTodoList,
                       ),
                       const SizedBox(height: 16),
@@ -107,15 +114,17 @@ class _FamilySpaceScreenState extends State<FamilySpaceScreen> {
 }
 
 class _HouseholdHeader extends StatelessWidget {
-  const _HouseholdHeader({required this.store, this.onInvite});
+  const _HouseholdHeader({required this.billsState, required this.tasksState, required this.familyState, this.onInvite});
 
-  final DemoStore store;
+  final BillsState billsState;
+  final TasksState tasksState;
+  final FamilyState familyState;
   final VoidCallback? onInvite;
 
   @override
   Widget build(BuildContext context) {
-    final active = store.activeMembers;
-    final pending = store.pendingInviteCount;
+    final active = familyState.activeMembers;
+    final pending = familyState.pendingInviteCount;
     final countLine = '${active.length} ${active.length == 1 ? 'member' : 'members'}'
         '${pending > 0 ? ' · $pending pending' : ''}';
     return Container(
@@ -165,7 +174,7 @@ class _HouseholdHeader extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            store.householdName,
+                            familyState.householdName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -309,27 +318,29 @@ class _AvatarCircle extends StatelessWidget {
 }
 
 class _WeeklyOverviewCard extends StatelessWidget {
-  const _WeeklyOverviewCard({required this.store, this.onAssign});
+  const _WeeklyOverviewCard({required this.billsState, required this.tasksState, required this.familyState, this.onAssign});
 
-  final DemoStore store;
+  final BillsState billsState;
+  final TasksState tasksState;
+  final FamilyState familyState;
   final VoidCallback? onAssign;
 
   @override
   Widget build(BuildContext context) {
-    final today = store.today;
+    final today = billsState.today;
     final weekEnd = today.add(const Duration(days: 6));
-    final summary = store.monthSummary;
-    final openThisWeek = store.tasks
+    final summary = billsState.monthSummary;
+    final openThisWeek = tasksState.tasks
         .where((t) => !t.isDone && !t.dueDate.isAfter(weekEnd))
         .length;
-    final next = store.nextUpcomingBill;
+    final next = billsState.nextUpcomingBill;
     final weekLabel = weekEnd.month == today.month
         ? '${formatShortDate(today).replaceAll(' 0', ' ')}–${weekEnd.day}'
         : '${formatShortDate(today)} – ${formatShortDate(weekEnd)}';
     final message = next == null
         ? 'Every bill this month is recorded. Nice teamwork.'
         : '${next.title} is due ${formatMonthDay(next.dueDate)}. '
-            'Could someone help ${store.memberById(next.responsibleId).firstName} '
+            'Could someone help ${familyState.memberById(next.responsibleId).firstName} '
             'with it this week?';
 
     return Container(
@@ -577,18 +588,20 @@ BoxDecoration get _cardDecoration => BoxDecoration(
 
 class _MembersSection extends StatelessWidget {
   const _MembersSection({
-    required this.store,
+    required this.billsState, required this.tasksState, required this.familyState,
     this.onMemberTap,
     this.onInvite,
   });
 
-  final DemoStore store;
+  final BillsState billsState;
+  final TasksState tasksState;
+  final FamilyState familyState;
   final ValueChanged<String>? onMemberTap;
   final VoidCallback? onInvite;
 
   @override
   Widget build(BuildContext context) {
-    final members = store.members;
+    final members = familyState.members;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -602,7 +615,7 @@ class _MembersSection extends StatelessWidget {
               for (var i = 0; i < members.length; i++)
                 _MemberRow(
                   member: members[i],
-                  isMe: members[i].id == store.me.id,
+                  isMe: members[i].id == familyState.me.id,
                   showDivider: i < members.length - 1,
                   onTap: members[i].isPending || onMemberTap == null
                       ? null
@@ -713,23 +726,25 @@ class _MemberRow extends StatelessWidget {
 
 class _SharedBillsSection extends StatelessWidget {
   const _SharedBillsSection({
-    required this.store,
+    required this.billsState, required this.tasksState, required this.familyState,
     this.onAllBills,
     this.onBillTap,
   });
 
-  final DemoStore store;
+  final BillsState billsState;
+  final TasksState tasksState;
+  final FamilyState familyState;
   final VoidCallback? onAllBills;
   final ValueChanged<String>? onBillTap;
 
   @override
   Widget build(BuildContext context) {
-    final unpaid = store.bills
-        .where((b) => store.statusOf(b) != BillStatus.paid)
+    final unpaid = billsState.bills
+        .where((b) => billsState.statusOf(b) != BillStatus.paid)
         .take(3)
         .toList();
     final paid =
-        store.bills.where((b) => store.statusOf(b) == BillStatus.paid).toList();
+        billsState.bills.where((b) => billsState.statusOf(b) == BillStatus.paid).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -759,7 +774,7 @@ class _SharedBillsSection extends StatelessWidget {
               for (var i = 0; i < unpaid.length; i++)
                 _BillRow(
                   bill: unpaid[i],
-                  store: store,
+                  billsState: billsState, tasksState: tasksState, familyState: familyState,
                   showDivider: i < unpaid.length - 1,
                   onTap: onBillTap == null
                       ? null
@@ -786,11 +801,11 @@ class _SharedBillsSection extends StatelessWidget {
   }
 
   String _paidLine(Bill bill) {
-    final payment = store
+    final payment = billsState
         .paymentsFor(bill.id)
         .firstWhere((p) => p.forDueDate == bill.dueDate);
     return '${bill.title} · ${formatDzd(payment.amount)} · '
-        '${store.memberById(payment.paidById).firstName} · '
+        '${familyState.memberById(payment.paidById).firstName} · '
         'paid record added ${formatShortDate(payment.paidOn)}';
   }
 }
@@ -798,19 +813,21 @@ class _SharedBillsSection extends StatelessWidget {
 class _BillRow extends StatelessWidget {
   const _BillRow({
     required this.bill,
-    required this.store,
+    required this.billsState, required this.tasksState, required this.familyState,
     required this.showDivider,
     this.onTap,
   });
 
   final Bill bill;
-  final DemoStore store;
+  final BillsState billsState;
+  final TasksState tasksState;
+  final FamilyState familyState;
   final bool showDivider;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final overdue = store.statusOf(bill) == BillStatus.overdue;
+    final overdue = billsState.statusOf(bill) == BillStatus.overdue;
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -853,7 +870,7 @@ class _BillRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     '${formatShortDate(bill.dueDate)} · '
-                    '${store.memberById(bill.responsibleId).firstName}',
+                    '${familyState.memberById(bill.responsibleId).firstName}',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
@@ -914,13 +931,15 @@ class _BillRow extends StatelessWidget {
 }
 
 class _SharedTasksSection extends StatelessWidget {
-  const _SharedTasksSection({required this.store, this.onTodoList});
+  const _SharedTasksSection({required this.billsState, required this.tasksState, required this.familyState, this.onTodoList});
 
-  final DemoStore store;
+  final BillsState billsState;
+  final TasksState tasksState;
+  final FamilyState familyState;
   final VoidCallback? onTodoList;
 
   String _when(HouseholdTask task) {
-    final days = task.dueDate.difference(store.today).inDays;
+    final days = task.dueDate.difference(billsState.today).inDays;
     final date = formatShortDate(task.dueDate);
     return switch (days) {
       0 => 'Today · $date',
@@ -932,7 +951,7 @@ class _SharedTasksSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final open = store.tasks.where((t) => !t.isDone).take(3).toList();
+    final open = tasksState.tasks.where((t) => !t.isDone).take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -951,11 +970,11 @@ class _SharedTasksSection extends StatelessWidget {
           DarnaTaskRow(
             title: task.title,
             subtitle:
-                '${_when(task)} · ${store.memberById(task.assigneeId).firstName}',
+                '${_when(task)} · ${familyState.memberById(task.assigneeId).firstName}',
             isCompleted: task.isDone,
-            assigneeAvatarAsset: store.memberById(task.assigneeId).avatarAsset,
-            assigneeName: store.memberById(task.assigneeId).firstName,
-            onToggle: () => store.toggleTask(task.id),
+            assigneeAvatarAsset: familyState.memberById(task.assigneeId).avatarAsset,
+            assigneeName: familyState.memberById(task.assigneeId).firstName,
+            onToggle: () => context.read<TasksCubit>().toggleTask(task.id),
           ),
       ],
     );

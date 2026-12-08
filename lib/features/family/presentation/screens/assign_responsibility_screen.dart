@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/planner/logic/tasks_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 
@@ -46,10 +51,12 @@ class _AssignResponsibilityScreenState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final store = DarnaScope.of(context);
-    _assigneeId ??= widget.memberId ?? store.me.id;
-    _deadline ??= store.today.add(const Duration(days: 1));
-    final unpaid = _unpaidBills(store);
+    final billsState = context.read<BillsCubit>().state;
+    final tasksState = context.read<TasksCubit>().state;
+    final familyState = context.read<FamilyCubit>().state;
+    _assigneeId ??= widget.memberId ?? familyState.me.id;
+    _deadline ??= billsState.today.add(const Duration(days: 1));
+    final unpaid = _unpaidBills(billsState, tasksState, familyState);
     if (_billId == null && unpaid.isNotEmpty) _billId = unpaid.first.id;
   }
 
@@ -60,30 +67,29 @@ class _AssignResponsibilityScreenState
     super.dispose();
   }
 
-  List<Bill> _unpaidBills(DemoStore store) =>
-      store.bills.where((b) => store.statusOf(b) != BillStatus.paid).toList();
+  List<Bill> _unpaidBills(BillsState billsState, TasksState tasksState, FamilyState familyState) =>
+      billsState.bills.where((b) => billsState.statusOf(b) != BillStatus.paid).toList();
 
-  Future<void> _pickDeadline(DemoStore store) async {
+  Future<void> _pickDeadline(DateTime today) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _deadline!,
-      firstDate: DateTime(store.today.year - 1),
-      lastDate: DateTime(store.today.year + 2),
+      firstDate: DateTime(today.year - 1),
+      lastDate: DateTime(today.year + 2),
     );
     if (picked != null) setState(() => _deadline = picked);
   }
 
-  void _confirm(DemoStore store) {
+  Future<void> _confirm() async {
     if (_kind == _Kind.bill) {
       if (_billId == null) return;
-      store.updateBill(
-          store.billById(_billId!).copyWith(responsibleId: _assigneeId));
+      await context.read<BillsCubit>().reassign(_billId!, _assigneeId!);
     } else {
       final title = _titleController.text.trim();
       setState(
           () => _titleError = title.isEmpty ? 'Give the task a title.' : null);
       if (title.isEmpty) return;
-      store.addTask(
+      await context.read<TasksCubit>().addTask(
         title: title,
         dueDate: _deadline!,
         assigneeId: _assigneeId!,
@@ -91,13 +97,16 @@ class _AssignResponsibilityScreenState
         notes: _noteController.text,
       );
     }
+    if (!mounted) return;
     widget.onConfirmAssignment?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final assignee = store.memberById(_assigneeId!);
+    final billsState = context.watch<BillsCubit>().state;
+    final tasksState = context.watch<TasksCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final assignee = familyState.memberById(_assigneeId!);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -112,7 +121,7 @@ class _AssignResponsibilityScreenState
           bottom: false,
           child: Column(
             children: [
-              _buildHeading(store),
+              _buildHeading(familyState),
               _buildArt(assignee),
               const Divider(color: DarnaColors.border, height: 1),
               Expanded(
@@ -123,10 +132,10 @@ class _AssignResponsibilityScreenState
                     children: [
                       const Text('Who can help?', style: _sectionStyle),
                       const SizedBox(height: 7),
-                      for (final m in store.activeMembers) ...[
+                      for (final m in familyState.activeMembers) ...[
                         _MemberRow(
                           member: m,
-                          subtitle: _workload(store, m),
+                          subtitle: _workload(billsState, tasksState, familyState, m),
                           selected: m.id == _assigneeId,
                           onTap: () => setState(() => _assigneeId = m.id),
                         ),
@@ -156,14 +165,14 @@ class _AssignResponsibilityScreenState
                       ),
                       const SizedBox(height: 14),
                       if (_kind == _Kind.bill)
-                        ..._billFields(store, assignee)
+                        ..._billFields(billsState, tasksState, familyState, assignee)
                       else
-                        ..._taskFields(store),
+                        ..._taskFields(billsState, familyState),
                     ],
                   ),
                 ),
               ),
-              _buildActionFooter(store),
+              _buildActionFooter(),
             ],
           ),
         ),
@@ -171,19 +180,19 @@ class _AssignResponsibilityScreenState
     );
   }
 
-  String _workload(DemoStore store, Member m) {
-    final bills = store
+  String _workload(BillsState billsState, TasksState tasksState, FamilyState familyState, Member m) {
+    final bills = billsState
         .billsFor(m.id)
-        .where((b) => store.statusOf(b) != BillStatus.paid)
+        .where((b) => billsState.statusOf(b) != BillStatus.paid)
         .length;
-    final tasks = store.tasksFor(m.id).where((t) => !t.isDone).length;
+    final tasks = tasksState.tasksFor(m.id).where((t) => !t.isDone).length;
     final load = '$bills upcoming ${bills == 1 ? 'bill' : 'bills'} · '
         '$tasks ${tasks == 1 ? 'task' : 'tasks'}';
-    return m.id == store.me.id ? 'You · $load' : load;
+    return m.id == familyState.me.id ? 'You · $load' : load;
   }
 
-  List<Widget> _billFields(DemoStore store, Member assignee) {
-    final unpaid = _unpaidBills(store);
+  List<Widget> _billFields(BillsState billsState, TasksState tasksState, FamilyState familyState, Member assignee) {
+    final unpaid = _unpaidBills(billsState, tasksState, familyState);
     if (unpaid.isEmpty) {
       return [
         const Text(
@@ -192,8 +201,8 @@ class _AssignResponsibilityScreenState
         ),
       ];
     }
-    final bill = store.billById(_billId!);
-    final current = store.memberById(bill.responsibleId);
+    final bill = billsState.billById(_billId!);
+    final current = familyState.memberById(bill.responsibleId);
     final sameMember = current.id == assignee.id;
     return [
       _label('Choose bill'),
@@ -231,7 +240,7 @@ class _AssignResponsibilityScreenState
     ];
   }
 
-  List<Widget> _taskFields(DemoStore store) {
+  List<Widget> _taskFields(BillsState billsState, FamilyState familyState) {
     final noun = _kind == _Kind.purchase ? 'purchase' : 'task';
     return [
       _label(_kind == _Kind.purchase ? 'What to buy' : 'Task'),
@@ -277,7 +286,7 @@ class _AssignResponsibilityScreenState
       const SizedBox(height: 6),
       GestureDetector(
         key: const ValueKey('assign-deadline'),
-        onTap: () => _pickDeadline(store),
+        onTap: () => _pickDeadline(billsState.today),
         child: _box(
           Row(
             children: [
@@ -313,7 +322,7 @@ class _AssignResponsibilityScreenState
       const SizedBox(height: 14),
       _AssignmentAlert(
         title:
-            '${store.memberById(_assigneeId!).firstName} will see the assignment',
+            '${familyState.memberById(_assigneeId!).firstName} will see the assignment',
         body: 'The $noun appears in their to-do list. Nothing moves money.',
       ),
     ];
@@ -357,7 +366,7 @@ class _AssignResponsibilityScreenState
     );
   }
 
-  Widget _buildHeading(DemoStore store) {
+  Widget _buildHeading(FamilyState familyState) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       child: Row(
@@ -383,7 +392,7 @@ class _AssignResponsibilityScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  store.householdName.toUpperCase(),
+                  familyState.householdName.toUpperCase(),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -473,7 +482,7 @@ class _AssignResponsibilityScreenState
     );
   }
 
-  Widget _buildActionFooter(DemoStore store) {
+  Widget _buildActionFooter() {
     return Container(
       width: double.infinity,
       color: Colors.white,
@@ -482,7 +491,7 @@ class _AssignResponsibilityScreenState
         mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
-            onTap: () => _confirm(store),
+            onTap: () => _confirm(),
             child: Container(
               width: double.infinity,
               height: 50,

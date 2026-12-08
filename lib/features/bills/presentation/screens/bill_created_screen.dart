@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/bills/data/models/month_summary.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
@@ -25,8 +28,9 @@ class BillCreatedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
-    final bill = store.billById(billId);
+    final billsState = context.watch<BillsCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
+    final bill = billsState.billById(billId);
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
       body: Container(
@@ -50,9 +54,9 @@ class BillCreatedScreen extends StatelessWidget {
                     children: [
                       _successHero(bill),
                       const SizedBox(height: 20),
-                      _summaryCard(store, bill),
+                      _summaryCard(billsState, familyState, bill),
                       const SizedBox(height: 16),
-                      _savedBanner(store.monthSummary),
+                      _savedBanner(billsState.monthSummary),
                     ],
                   ),
                 ),
@@ -200,7 +204,7 @@ class BillCreatedScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryCard(DemoStore store, Bill bill) {
+  Widget _summaryCard(BillsState billsState, FamilyState familyState, Bill bill) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -215,7 +219,7 @@ class BillCreatedScreen extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: DarnaStatusBadge(type: statusBadge(store.statusOf(bill))),
+            child: DarnaStatusBadge(type: statusBadge(billsState.statusOf(bill))),
           ),
           Container(
             margin: const EdgeInsets.only(top: 14),
@@ -224,7 +228,7 @@ class BillCreatedScreen extends StatelessWidget {
           ),
           _billRow(bill.title, formatDzd(bill.amount), bold: true),
           _billRow('Due', formatLongDate(bill.dueDate), bold: false),
-          _billRow('Responsible', store.memberById(bill.responsibleId).name,
+          _billRow('Responsible', familyState.memberById(bill.responsibleId).name,
               bold: false),
           _billRow('Repeats', bill.recurrence, bold: false, divider: false),
         ],

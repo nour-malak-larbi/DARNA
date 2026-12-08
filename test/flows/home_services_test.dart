@@ -1,4 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart';
@@ -46,8 +45,8 @@ void main() {
 
   testWidgets('a service with several bills opens a filtered list',
       (tester) async {
-    final store = DemoStore.seeded();
-    store.addBill(
+    final store = TestHousehold.seeded();
+    await store.addBill(
       service: DarnaServiceType.water,
       title: 'Water - shop',
       amount: 900,
@@ -67,7 +66,7 @@ void main() {
 
   testWidgets('a service with no bill goes straight to Add bill',
       (tester) async {
-    final store = DemoStore(
+    final store = TestHousehold(
       today: DateTime(2026, 6, 16),
       householdName: 'Test household',
       members: const [

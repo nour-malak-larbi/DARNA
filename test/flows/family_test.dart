@@ -1,4 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/features/family/presentation/screens/family_screens.dart';
 import 'package:flutter/material.dart';
@@ -69,8 +68,8 @@ void main() {
     });
 
     testWidgets('a long member name does not overflow', (tester) async {
-      final store = DemoStore.seeded();
-      store.inviteMember(
+      final store = TestHousehold.seeded();
+      await store.inviteMember(
         name: 'Samira Benali-Larbi Abdelkader Mohamed Ali',
         email: 'samira@example.com',
       );

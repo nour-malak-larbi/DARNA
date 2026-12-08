@@ -1,4 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart';
 import 'package:darna_app/features/salary/presentation/screens/salary_screens.dart';
@@ -87,7 +86,7 @@ void main() {
       );
       expect(find.text('36 of 120 installments recorded'), findsOneWidget);
 
-      store.recordPayment(
+      await store.recordPayment(
         billId: 'b5',
         amount: 12500,
         paidOn: DateTime(2026, 6, 16),
@@ -98,8 +97,8 @@ void main() {
     });
 
     testWidgets('a bill without history says so', (tester) async {
-      final store = DemoStore.seeded();
-      final bill = store.addBill(
+      final store = TestHousehold.seeded();
+      final bill = await store.addBill(
         service: DarnaServiceType.gas,
         title: 'A very long gas bill title for the shop downstairs',
         amount: 900,

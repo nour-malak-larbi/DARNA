@@ -1,4 +1,3 @@
-import 'package:darna_app/data/demo_store.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart';
@@ -81,7 +80,7 @@ void main() {
   });
 
   testWidgets('no reminders: no dot, calm message', (tester) async {
-    final store = DemoStore(
+    final store = TestHousehold(
       today: DateTime(2026, 6, 16),
       householdName: 'Test household',
       members: const [

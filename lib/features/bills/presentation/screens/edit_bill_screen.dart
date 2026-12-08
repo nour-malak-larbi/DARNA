@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
-import 'package:darna_app/data/darna_scope.dart';
-import 'package:darna_app/data/demo_store.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:darna_app/features/bills/logic/bills_cubit.dart';
+import 'package:darna_app/features/bills/logic/bills_state.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
+import 'package:darna_app/features/family/logic/family_state.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 
 /// Edit Bill screen (`05 — Bills & Services / Edit Bill`).
@@ -43,7 +46,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_original != null) return;
-    final bill = DarnaScope.of(context).billById(widget.billId);
+    final bill = context.read<BillsCubit>().state.billById(widget.billId);
     _original = bill;
     _billNameController.text = bill.title;
     _providerController.text = bill.provider;
@@ -71,17 +74,17 @@ class _EditBillScreenState extends State<EditBillScreen> {
     super.dispose();
   }
 
-  Future<void> _pickDueDate(DemoStore store) async {
+  Future<void> _pickDueDate(DateTime today) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate!,
-      firstDate: DateTime(store.today.year - 1),
-      lastDate: DateTime(store.today.year + 2),
+      firstDate: DateTime(today.year - 1),
+      lastDate: DateTime(today.year + 2),
     );
     if (picked != null) setState(() => _dueDate = picked);
   }
 
-  void _save(DemoStore store) {
+  Future<void> _save() async {
     final title = _billNameController.text.trim();
     final amount = parseAmount(_amountController.text);
     setState(() {
@@ -90,8 +93,9 @@ class _EditBillScreenState extends State<EditBillScreen> {
     });
     if (title.isEmpty || amount == null) return;
 
-    final current = store.billById(widget.billId);
-    store.updateBill(current.copyWith(
+    final bills = context.read<BillsCubit>();
+    final current = bills.state.billById(widget.billId);
+    await bills.updateBill(current.copyWith(
       title: title,
       provider: _providerController.text.trim(),
       reference: _referenceController.text.trim(),
@@ -103,12 +107,14 @@ class _EditBillScreenState extends State<EditBillScreen> {
       dueDate: _dueDate,
       responsibleId: _responsibleId,
     ));
+    if (!mounted) return;
     widget.onSaveChanges?.call();
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = DarnaScope.of(context);
+    final billsState = context.watch<BillsCubit>().state;
+    final familyState = context.watch<FamilyCubit>().state;
     final bill = _original!;
     return Scaffold(
       backgroundColor: const Color(0xFFC7E4DB),
@@ -125,7 +131,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
           child: Column(
             children: [
               _buildHeading(bill),
-              _billSummaryCard(store, bill),
+              _billSummaryCard(billsState, bill),
               const SizedBox(height: 12),
               Expanded(
                 child: SingleChildScrollView(
@@ -134,12 +140,12 @@ class _EditBillScreenState extends State<EditBillScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _billTypeRow(bill),
-                      _billForm(store, bill),
+                      _billForm(billsState, familyState, bill),
                     ],
                   ),
                 ),
               ),
-              _buildActionFooter(store),
+              _buildActionFooter(),
             ],
           ),
         ),
@@ -202,10 +208,10 @@ class _EditBillScreenState extends State<EditBillScreen> {
     );
   }
 
-  Widget _billSummaryCard(DemoStore store, Bill bill) {
+  Widget _billSummaryCard(BillsState billsState, Bill bill) {
     final amount = parseAmount(_amountController.text);
-    final average = store.recentAverage(bill.id);
-    final recent = store
+    final average = billsState.recentAverage(bill.id);
+    final recent = billsState
         .paymentsFor(bill.id)
         .where((p) => p.forDueDate != bill.dueDate)
         .take(3)
@@ -354,7 +360,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
     );
   }
 
-  Widget _billForm(DemoStore store, Bill bill) {
+  Widget _billForm(BillsState billsState, FamilyState familyState, Bill bill) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -390,7 +396,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
           const SizedBox(height: 6),
           GestureDetector(
             key: const ValueKey('edit-bill-due-date'),
-            onTap: () => _pickDueDate(store),
+            onTap: () => _pickDueDate(billsState.today),
             child: _box(
               Row(
                 children: [
@@ -415,7 +421,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
                 isDense: true,
                 style: _inputStyle,
                 items: [
-                  for (final m in store.members.where((m) => !m.isPending))
+                  for (final m in familyState.members.where((m) => !m.isPending))
                     DropdownMenuItem(
                       value: m.id,
                       child: Text(m.name, overflow: TextOverflow.ellipsis),
@@ -521,7 +527,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
     );
   }
 
-  Widget _buildActionFooter(DemoStore store) {
+  Widget _buildActionFooter() {
     return Container(
       width: double.infinity,
       color: Colors.white,
@@ -530,7 +536,7 @@ class _EditBillScreenState extends State<EditBillScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           GestureDetector(
-            onTap: () => _save(store),
+            onTap: () => _save(),
             child: Container(
               width: double.infinity,
               height: 50,
