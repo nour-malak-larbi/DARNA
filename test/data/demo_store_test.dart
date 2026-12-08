@@ -1,6 +1,7 @@
 import 'package:darna_app/data/demo_store.dart';
-import 'package:darna_app/data/models.dart';
-import 'package:darna_app/widgets/widgets.dart';
+import 'package:darna_app/features/family/data/models/member.dart';
+import 'package:darna_app/features/bills/data/models/bill.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

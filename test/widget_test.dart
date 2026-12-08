@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:darna_app/main.dart';
-import 'package:darna_app/widgets/widgets.dart';
+import 'package:darna_app/app.dart';
+import 'package:darna_app/core/widgets/ui_kit_showcase.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 
 void main() {
   testWidgets('Authentication flow navigates Welcome -> Login -> Forgot Password -> Registration',

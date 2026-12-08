@@ -1,8 +1,16 @@
 import 'dart:math';
 
+import 'package:darna_app/core/database/seed_data.dart';
 import 'package:darna_app/core/user/darna_user.dart';
-import 'package:darna_app/data/models.dart';
-import 'package:darna_app/widgets/widgets.dart';
+import 'package:darna_app/features/family/data/models/member.dart';
+import 'package:darna_app/features/bills/data/models/bill.dart';
+import 'package:darna_app/features/bills/data/models/payment.dart';
+import 'package:darna_app/features/bills/data/models/month_summary.dart';
+import 'package:darna_app/features/planner/data/models/household_task.dart';
+import 'package:darna_app/core/constants/service_type.dart';
+import 'package:darna_app/features/bills/logic/bill_rules.dart' as bill_rules;
+import 'package:darna_app/features/planner/logic/task_rules.dart'
+    as task_rules;
 import 'package:flutter/foundation.dart';
 
 /// In-memory household data for the MVP demo. No backend: everything lives
@@ -24,154 +32,12 @@ class DemoStore extends ChangeNotifier {
 
   factory DemoStore.seeded() {
     return DemoStore(
-      today: DateTime(2026, 6, 16),
-      householdName: 'Larbi household',
-      members: const [
-        Member(
-          id: 'm1',
-          name: 'Maya Larbi',
-          email: 'maya.larbi@example.com',
-          phone: '+213 555 0148',
-          role: MemberRole.owner,
-          avatarAsset: 'assets/images/avatar_maya.png',
-        ),
-        Member(
-          id: 'm2',
-          name: 'Omar Larbi',
-          email: 'omar.larbi@example.com',
-          role: MemberRole.admin,
-          avatarAsset: 'assets/images/avatar_omar.png',
-        ),
-        Member(
-          id: 'm3',
-          name: 'Lina Larbi',
-          email: 'lina.larbi@example.com',
-          role: MemberRole.member,
-          avatarAsset: 'assets/images/avatar_lina.png',
-        ),
-      ],
-      bills: [
-        Bill(
-          id: 'b1',
-          service: DarnaServiceType.electricity,
-          title: 'Electricity',
-          provider: 'Sonelgaz',
-          reference: 'SNG-4821',
-          amount: 4800,
-          dueDate: DateTime(2026, 6, 18),
-          responsibleId: 'm2',
-        ),
-        Bill(
-          id: 'b2',
-          service: DarnaServiceType.water,
-          title: 'Water',
-          provider: 'SEAAL',
-          amount: 1600,
-          dueDate: DateTime(2026, 6, 20),
-          responsibleId: 'm1',
-        ),
-        Bill(
-          id: 'b3',
-          service: DarnaServiceType.gas,
-          title: 'Gas',
-          provider: 'Sonelgaz',
-          amount: 2100,
-          dueDate: DateTime(2026, 6, 12),
-          responsibleId: 'm2',
-        ),
-        Bill(
-          id: 'b4',
-          service: DarnaServiceType.rent,
-          title: 'Rent',
-          provider: 'Landlord',
-          amount: 35000,
-          dueDate: DateTime(2026, 6, 1),
-          responsibleId: 'm1',
-        ),
-        Bill(
-          id: 'b5',
-          service: DarnaServiceType.housingInstallments,
-          title: 'Housing installments',
-          provider: 'AADL',
-          amount: 12500,
-          dueDate: DateTime(2026, 6, 28),
-          responsibleId: 'm1',
-          totalInstallments: 120,
-          paidInstallments: 36,
-        ),
-      ],
-      payments: [
-        Payment(
-          id: 'p1',
-          billId: 'b4',
-          amount: 35000,
-          paidOn: DateTime(2026, 6, 1),
-          forDueDate: DateTime(2026, 6, 1),
-          paidById: 'm1',
-        ),
-        // Earlier months, so details screens have history and an average.
-        _past('p2', 'b1', 3500, DateTime(2026, 3, 18), 'm2'),
-        _past('p3', 'b1', 3600, DateTime(2026, 4, 18), 'm2'),
-        _past('p4', 'b1', 3700, DateTime(2026, 5, 18), 'm2'),
-        _past('p5', 'b2', 1550, DateTime(2026, 5, 20), 'm1'),
-        _past('p6', 'b3', 2000, DateTime(2026, 5, 12), 'm2'),
-        _past('p7', 'b4', 35000, DateTime(2026, 5, 1), 'm1'),
-        _past('p8', 'b5', 12500, DateTime(2026, 5, 28), 'm1'),
-      ],
-      tasks: [
-        HouseholdTask(
-          id: 't1',
-          title: 'Pick up pantry essentials',
-          dueDate: DateTime(2026, 6, 16),
-          assigneeId: 'm3',
-          category: 'Purchase',
-        ),
-        HouseholdTask(
-          id: 't2',
-          title: 'Check meter reading',
-          dueDate: DateTime(2026, 6, 17),
-          assigneeId: 'm2',
-        ),
-        HouseholdTask(
-          id: 't3',
-          title: 'Prepare building documents',
-          dueDate: DateTime(2026, 6, 19),
-          assigneeId: 'm1',
-        ),
-        HouseholdTask(
-          id: 't4',
-          title: 'Compare electricity statements',
-          dueDate: DateTime(2026, 6, 12),
-          assigneeId: 'm2',
-          isDone: true,
-          completedOn: DateTime(2026, 6, 12),
-        ),
-        HouseholdTask(
-          id: 't5',
-          title: 'Upload rent receipt',
-          dueDate: DateTime(2026, 6, 1),
-          assigneeId: 'm1',
-          isDone: true,
-          completedOn: DateTime(2026, 6, 1),
-        ),
-      ],
-    );
-  }
-
-  static Payment _past(
-    String id,
-    String billId,
-    int amount,
-    DateTime due,
-    String paidById,
-  ) {
-    return Payment(
-      id: id,
-      billId: billId,
-      amount: amount,
-      paidOn: due,
-      forDueDate: due,
-      paidById: paidById,
+      today: SeedData.today,
+      householdName: SeedData.householdName,
+      members: SeedData.members(),
+      bills: SeedData.bills(),
+      payments: SeedData.payments(),
+      tasks: SeedData.tasks(),
     );
   }
 
@@ -303,26 +169,16 @@ class DemoStore extends ChangeNotifier {
   }
 
   /// Sorted by due date, earliest first.
-  List<HouseholdTask> get tasks => List.unmodifiable(
-      List.of(_tasks)..sort((a, b) => a.dueDate.compareTo(b.dueDate)));
+  List<HouseholdTask> get tasks =>
+      List.unmodifiable(task_rules.sortTasksByDueDate(_tasks));
 
   HouseholdTask taskById(String id) => _tasks.firstWhere((t) => t.id == id);
 
-  int get openTaskCount => _tasks.where((t) => !t.isDone).length;
+  int get openTaskCount => task_rules.openTaskCount(_tasks);
 
-  int get completedThisMonth => _tasks
-      .where((t) =>
-          t.completedOn != null &&
-          t.completedOn!.year == today.year &&
-          t.completedOn!.month == today.month)
-      .length;
+  int get completedThisMonth => task_rules.completedInMonth(_tasks, today);
 
-  HouseholdTask? get nextOpenTask {
-    for (final task in tasks) {
-      if (!task.isDone) return task;
-    }
-    return null;
-  }
+  HouseholdTask? get nextOpenTask => task_rules.nextOpenTask(_tasks);
 
   HouseholdTask addTask({
     required String title,
@@ -358,34 +214,22 @@ class DemoStore extends ChangeNotifier {
 
   /// Sorted by due date, earliest first.
   List<Bill> get bills =>
-      List.unmodifiable(List.of(_bills)..sort((a, b) => a.dueDate.compareTo(b.dueDate)));
+      List.unmodifiable(bill_rules.sortBillsByDueDate(_bills));
 
   Bill billById(String id) => _bills.firstWhere((b) => b.id == id);
 
   Member memberById(String id) => _members.firstWhere((m) => m.id == id);
 
-  BillStatus statusOf(Bill bill) {
-    final paid = _payments.any(
-      (p) => p.billId == bill.id && p.forDueDate == bill.dueDate,
-    );
-    if (paid) return BillStatus.paid;
-    if (bill.dueDate.isBefore(today)) return BillStatus.overdue;
-    return BillStatus.upcoming;
-  }
+  BillStatus statusOf(Bill bill) =>
+      bill_rules.billStatus(bill, _payments, today);
 
   /// Newest first.
-  List<Payment> paymentsFor(String billId) => List.unmodifiable(
-        _payments.where((p) => p.billId == billId).toList()
-          ..sort((a, b) => b.paidOn.compareTo(a.paidOn)),
-      );
+  List<Payment> paymentsFor(String billId) =>
+      List.unmodifiable(bill_rules.paymentsForBill(_payments, billId));
 
   /// Earliest unpaid bill due today or later.
-  Bill? get nextUpcomingBill {
-    for (final bill in bills) {
-      if (statusOf(bill) == BillStatus.upcoming) return bill;
-    }
-    return null;
-  }
+  Bill? get nextUpcomingBill =>
+      bill_rules.nextUpcomingBill(_bills, _payments, today);
 
   int _nextId = 0;
 
@@ -401,33 +245,16 @@ class DemoStore extends ChangeNotifier {
   }
 
   /// Payments made in the given month, earliest first.
-  List<Payment> paymentsIn(int year, int month) => List.unmodifiable(
-        _payments
-            .where((p) => p.paidOn.year == year && p.paidOn.month == month)
-            .toList()
-          ..sort((a, b) => a.paidOn.compareTo(b.paidOn)),
-      );
+  List<Payment> paymentsIn(int year, int month) =>
+      List.unmodifiable(bill_rules.paymentsInMonth(_payments, year, month));
 
   /// The first bill with an installment plan (housing), if any.
-  Bill? get installmentBill {
-    for (final bill in bills) {
-      if (bill.totalInstallments != null) return bill;
-    }
-    return null;
-  }
+  Bill? get installmentBill => bill_rules.installmentBill(_bills);
 
   /// Average of the last (up to) 3 payments made for earlier occurrences of
   /// this bill, or null when there is no history.
-  int? recentAverage(String billId) {
-    final bill = billById(billId);
-    final past = paymentsFor(billId)
-        .where((p) => p.forDueDate != bill.dueDate)
-        .take(3)
-        .toList();
-    if (past.isEmpty) return null;
-    final total = past.fold<int>(0, (sum, p) => sum + p.amount);
-    return (total / past.length).round();
-  }
+  int? recentAverage(String billId) =>
+      bill_rules.recentAverage(billById(billId), _payments);
 
   Payment recordPayment({
     required String billId,
@@ -492,29 +319,6 @@ class DemoStore extends ChangeNotifier {
     return bill;
   }
 
-  MonthSummary get monthSummary {
-    var totalDue = 0;
-    var totalPaid = 0;
-    var paidCount = 0;
-    var overdueCount = 0;
-    for (final bill in _bills) {
-      totalDue += bill.amount;
-      switch (statusOf(bill)) {
-        case BillStatus.paid:
-          totalPaid += bill.amount;
-          paidCount++;
-        case BillStatus.overdue:
-          overdueCount++;
-        case BillStatus.upcoming:
-          break;
-      }
-    }
-    return MonthSummary(
-      totalDue: totalDue,
-      totalPaid: totalPaid,
-      paidCount: paidCount,
-      billCount: _bills.length,
-      overdueCount: overdueCount,
-    );
-  }
+  MonthSummary get monthSummary =>
+      bill_rules.monthSummary(_bills, _payments, today);
 }

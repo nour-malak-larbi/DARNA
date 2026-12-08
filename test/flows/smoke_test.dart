@@ -1,7 +1,7 @@
 import 'package:darna_app/data/demo_store.dart';
-import 'package:darna_app/main.dart';
-import 'package:darna_app/screens/app_shell.dart';
-import 'package:darna_app/screens/salary/salary_screens.dart';
+import 'package:darna_app/app.dart';
+import 'package:darna_app/core/router/app_shell.dart';
+import 'package:darna_app/features/salary/presentation/screens/salary_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

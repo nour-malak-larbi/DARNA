@@ -1,10 +1,10 @@
 import 'package:darna_app/data/demo_store.dart';
-import 'package:darna_app/data/models.dart';
-import 'package:darna_app/screens/app_shell.dart';
-import 'package:darna_app/screens/bills/bills_screens.dart';
-import 'package:darna_app/screens/family/family_screens.dart';
-import 'package:darna_app/screens/home/home_screen.dart';
-import 'package:darna_app/screens/planner/planner_screens.dart';
+import 'package:darna_app/features/family/data/models/member.dart';
+import 'package:darna_app/core/router/app_shell.dart';
+import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart';
+import 'package:darna_app/features/family/presentation/screens/family_screens.dart';
+import 'package:darna_app/features/home/presentation/screens/home_screen.dart';
+import 'package:darna_app/features/planner/presentation/screens/planner_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,6 +1,6 @@
 import 'package:darna_app/data/demo_store.dart';
-import 'package:darna_app/main.dart';
-import 'package:darna_app/screens/profile/profile_screens.dart';
+import 'package:darna_app/app.dart';
+import 'package:darna_app/features/profile/presentation/screens/profile_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

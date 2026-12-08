@@ -1,4 +1,4 @@
-import 'package:darna_app/screens/planner/planner_screens.dart';
+import 'package:darna_app/features/planner/presentation/screens/planner_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

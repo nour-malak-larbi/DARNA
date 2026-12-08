@@ -1,0 +1,670 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/utils/formatters.dart';
+import 'package:darna_app/core/theme/darna_colors.dart';
+import 'package:darna_app/data/darna_scope.dart';
+import 'package:darna_app/data/demo_store.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
+
+/// Add Bill screen (`05 — Bills & Services / 08 Add Bill`).
+///
+/// Utilities (electricity, water, gas) get expected / actual amounts; rent and
+/// housing installments get a single fixed amount.
+class AddBillScreen extends StatefulWidget {
+  const AddBillScreen({
+    super.key,
+    this.service = DarnaServiceType.electricity,
+    this.onBack,
+    this.onSaveBill,
+  });
+
+  final DarnaServiceType service;
+  final VoidCallback? onBack;
+
+  /// Called with the new bill's id after it is saved to the store.
+  final ValueChanged<String>? onSaveBill;
+
+  @override
+  State<AddBillScreen> createState() => _AddBillScreenState();
+}
+
+class _AddBillScreenState extends State<AddBillScreen> {
+  static const _amountError = 'Enter an amount greater than 0 DZD.';
+
+  late final _billNameController =
+      TextEditingController(text: serviceLabel(widget.service));
+  final _providerController = TextEditingController();
+  final _accountController = TextEditingController();
+  final _expectedController = TextEditingController();
+  final _amountController = TextEditingController();
+  final _recurrenceController = TextEditingController(text: 'Monthly');
+  final _reminderController =
+      TextEditingController(text: '2 days before · 9:00 AM');
+  final _notesController = TextEditingController();
+
+  DateTime? _dueDate;
+  String? _responsibleId;
+  String? _nameError;
+  String? _amountErrorText;
+
+  bool get _isVariable => isVariableService(widget.service);
+
+  @override
+  void initState() {
+    super.initState();
+    // Keep the identity card's live amount in sync with what is typed.
+    _amountController.addListener(_refresh);
+    _expectedController.addListener(_refresh);
+  }
+
+  void _refresh() => setState(() {});
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = DarnaScope.of(context);
+    _dueDate ??= store.today.add(const Duration(days: 7));
+    _responsibleId ??= store.members.first.id;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _billNameController,
+      _providerController,
+      _accountController,
+      _expectedController,
+      _amountController,
+      _recurrenceController,
+      _reminderController,
+      _notesController,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Variable bills use the actual amount when typed, else the expected one.
+  int? get _enteredAmount {
+    if (!_isVariable || _amountController.text.trim().isNotEmpty) {
+      return parseAmount(_amountController.text);
+    }
+    return parseAmount(_expectedController.text);
+  }
+
+  Future<void> _pickDueDate(DemoStore store) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDate!,
+      firstDate: DateTime(store.today.year - 1),
+      lastDate: DateTime(store.today.year + 2),
+    );
+    if (picked != null) setState(() => _dueDate = picked);
+  }
+
+  void _save(DemoStore store) {
+    final title = _billNameController.text.trim();
+    final amount = _enteredAmount;
+    setState(() {
+      _nameError = title.isEmpty ? 'Enter a bill name.' : null;
+      _amountErrorText = amount == null ? _amountError : null;
+    });
+    if (title.isEmpty || amount == null) return;
+
+    final bill = store.addBill(
+      service: widget.service,
+      title: title,
+      amount: amount,
+      dueDate: _dueDate!,
+      responsibleId: _responsibleId!,
+      provider: _providerController.text,
+      reference: _accountController.text,
+      notes: _notesController.text,
+      recurrence: _recurrenceController.text,
+    );
+    widget.onSaveBill?.call(bill.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = DarnaScope.of(context);
+    return Scaffold(
+      backgroundColor: const Color(0xFFC7E4DB),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFC7E4DB), Colors.white],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _buildHeading(),
+              _buildServiceIdentity(store),
+              const SizedBox(height: 16),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildBillForm(store),
+                      const SizedBox(height: 18),
+                      _buildBeforeSaveAlert(),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ),
+              _buildActionFooter(store),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeading() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: widget.onBack,
+            behavior: HitTestBehavior.opaque,
+            child: const SizedBox(
+              width: 30,
+              height: 40,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _BackArrow(),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'CONFIGURE SERVICE · 2 OF 2',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: DarnaColors.textSecondary,
+                    height: 1.5,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                Text(
+                  'Add ${serviceLabel(widget.service).toLowerCase()} bill',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    color: DarnaColors.primary,
+                    height: 1.18,
+                    letterSpacing: -0.8,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServiceIdentity(DemoStore store) {
+    final amount = _enteredAmount;
+    final responsible = store.memberById(_responsibleId!);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: const BoxDecoration(
+        color: DarnaColors.primary,
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x401F261F),
+            blurRadius: 10,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: const Color(0xFFEAF2EA),
+            ),
+            child: Image.asset(
+              serviceArtwork3d(widget.service),
+              fit: BoxFit.contain,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  serviceLabel(widget.service),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: DarnaColors.ivory,
+                    height: 1.3,
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF1A6B5C),
+                    borderRadius: BorderRadius.all(Radius.circular(6)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.schedule,
+                          size: 12, color: DarnaColors.mutedGold),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          _isVariable
+                              ? 'Variable amount · unpaid'
+                              : 'Fixed amount · unpaid',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: DarnaColors.mutedGold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Due ${formatShortDate(_dueDate!)} · '
+                  '${responsible.firstName} is responsible',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    color: Color(0xFFA8C4BB),
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                amount == null ? '—' : formatDzd(amount).replaceAll(' DZD', ''),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: DarnaColors.ivory,
+                  height: 1.0,
+                ),
+              ),
+              const Text(
+                'DZD · this bill',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w400,
+                  color: Color(0xFFA8C4BB),
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBillForm(DemoStore store) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: DarnaColors.border),
+        boxShadow: DarnaColors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _formField(
+            'Bill name',
+            _billNameController,
+            fieldKey: 'add-bill-name',
+            errorText: _nameError,
+          ),
+          const SizedBox(height: 14),
+          _formField(
+            'Provider · optional',
+            _providerController,
+            fieldKey: 'add-bill-provider',
+          ),
+          const SizedBox(height: 14),
+          _formField(
+            'Account / reference · optional',
+            _accountController,
+          ),
+          const SizedBox(height: 14),
+          if (_isVariable)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _formField(
+                    'Expected · DZD',
+                    _expectedController,
+                    fieldKey: 'add-bill-expected',
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _formField(
+                    'This bill · DZD',
+                    _amountController,
+                    fieldKey: 'add-bill-amount',
+                    keyboardType: TextInputType.number,
+                    errorText: _amountErrorText,
+                  ),
+                ),
+              ],
+            )
+          else
+            _formField(
+              'Amount · DZD',
+              _amountController,
+              fieldKey: 'add-bill-amount',
+              keyboardType: TextInputType.number,
+              errorText: _amountErrorText,
+            ),
+          const SizedBox(height: 14),
+          _formField('Recurrence', _recurrenceController),
+          const SizedBox(height: 14),
+          _label('Due date'),
+          const SizedBox(height: 7),
+          GestureDetector(
+            key: const ValueKey('add-bill-due-date'),
+            onTap: () => _pickDueDate(store),
+            child: _box(
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(formatLongDate(_dueDate!), style: _inputStyle),
+                  ),
+                  const Icon(Icons.calendar_today_outlined,
+                      size: 16, color: DarnaColors.textSecondary),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          _formField('Reminder', _reminderController),
+          const SizedBox(height: 14),
+          _label('Responsible member'),
+          const SizedBox(height: 7),
+          _box(
+            DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                key: const ValueKey('add-bill-responsible'),
+                value: _responsibleId,
+                isExpanded: true,
+                isDense: true,
+                style: _inputStyle,
+                items: [
+                  for (final m in store.members.where((m) => !m.isPending))
+                    DropdownMenuItem(
+                      value: m.id,
+                      child: Text(m.name, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (id) => setState(() => _responsibleId = id),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          _formField(
+            'Notes · optional',
+            _notesController,
+            keyboardType: TextInputType.multiline,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _isVariable
+                ? 'Utilities can change each month. Expected is a planning estimate; the actual amount is used for this bill. Enter the next bill\'s amount when it arrives.'
+                : 'Fixed obligations repeat with the same amount. You can edit it later if it changes.',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: DarnaColors.textSecondary,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static const _inputStyle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    color: DarnaColors.textPrimary,
+    height: 1.5,
+  );
+
+  Widget _label(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: DarnaColors.textPrimary,
+        height: 1.5,
+      ),
+    );
+  }
+
+  Widget _box(Widget child, {bool hasError = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: hasError ? DarnaColors.errorForeground : DarnaColors.border,
+        ),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _formField(
+    String label,
+    TextEditingController controller, {
+    String? fieldKey,
+    String? errorText,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _label(label),
+        const SizedBox(height: 7),
+        Container(
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: errorText != null
+                  ? DarnaColors.errorForeground
+                  : DarnaColors.border,
+            ),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: TextField(
+            key: fieldKey == null ? null : ValueKey(fieldKey),
+            controller: controller,
+            keyboardType: keyboardType,
+            maxLines: keyboardType == TextInputType.multiline ? null : 1,
+            style: _inputStyle,
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              isDense: true,
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            ),
+          ),
+        ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            errorText,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: DarnaColors.errorForeground,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBeforeSaveAlert() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: const BoxDecoration(
+        color: DarnaColors.infoBackground,
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, size: 20, color: Color(0xFF345A71)),
+          SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your record, not a provider payment',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF345A71),
+                    height: 1.5,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Save this bill to your household. You can record an external payment later. No money moves through Darna.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    color: DarnaColors.textPrimary,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionFooter(DemoStore store) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+      decoration: const BoxDecoration(
+        color: DarnaColors.ivory,
+        border: Border(top: BorderSide(color: DarnaColors.border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GestureDetector(
+            onTap: () => _save(store),
+            child: Container(
+              height: 52,
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: DarnaColors.primary,
+                borderRadius: BorderRadius.all(Radius.circular(12)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x400F4D46),
+                    blurRadius: 14,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'Save Bill',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: DarnaColors.ivory,
+                  height: 1.0,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: 112,
+            height: 4,
+            decoration: const BoxDecoration(
+              color: DarnaColors.textPrimary,
+              borderRadius: BorderRadius.all(Radius.circular(100)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackArrow extends StatelessWidget {
+  const _BackArrow();
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture.asset(
+      'assets/icons/arrow_left_dark.svg',
+      width: 22,
+      height: 22,
+    );
+  }
+}

@@ -1,5 +1,5 @@
-import 'package:darna_app/screens/app_shell.dart';
-import 'package:darna_app/screens/dashboard/dashboard_screens.dart';
+import 'package:darna_app/core/router/app_shell.dart';
+import 'package:darna_app/features/dashboard/presentation/screens/dashboard_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
