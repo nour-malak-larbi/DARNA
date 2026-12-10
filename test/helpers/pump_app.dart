@@ -3,6 +3,7 @@ import 'package:darna_app/core/config/app_dependencies.dart';
 import 'package:darna_app/core/config/clock.dart';
 import 'package:darna_app/core/constants/service_type.dart';
 import 'package:darna_app/core/database/seed_data.dart';
+import 'package:darna_app/core/services/notification_service.dart';
 import 'package:darna_app/core/theme/darna_theme.dart';
 import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/features/auth/logic/auth_cubit.dart';
@@ -15,6 +16,7 @@ import 'package:darna_app/features/planner/data/holidays_repository.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 import 'package:darna_app/features/planner/logic/holidays_cubit.dart';
 import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/profile/logic/notifications_cubit.dart';
 import 'package:darna_app/features/profile/logic/settings_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -37,6 +39,7 @@ class TestHousehold {
     List<HouseholdTask> tasks = const [],
     Backend? backend,
     HolidaysRepository holidays = const StaticHolidaysRepository(),
+    NotificationService notifications = const NoNotificationService(),
   }) : deps = AppDependencies.inMemory(
           clock: today == null ? null : FixedClock(today),
           householdName: householdName,
@@ -46,6 +49,7 @@ class TestHousehold {
           tasks: tasks,
           backend: backend,
           holidays: holidays,
+          notifications: notifications,
         ) {
     auth = AuthCubit(deps.auth);
     billsCubit = BillsCubit(deps.bills, deps.clock);
@@ -53,6 +57,8 @@ class TestHousehold {
     family = FamilyCubit(deps.family, deps.auth);
     settings = SettingsCubit(deps.settings);
     holidaysCubit = HolidaysCubit(deps.holidays);
+    notificationsCubit =
+        NotificationsCubit(deps.notifications, devices: deps.deviceTokens);
     ready = Future.wait([
       auth.checkSession(),
       billsCubit.load(),
@@ -60,6 +66,7 @@ class TestHousehold {
       family.load(),
       settings.load(),
       holidaysCubit.loadYear(deps.clock.today.year),
+      notificationsCubit.start(),
     ]);
   }
 
@@ -69,11 +76,13 @@ class TestHousehold {
   factory TestHousehold.seeded({
     Backend? backend,
     HolidaysRepository holidays = const StaticHolidaysRepository(),
+    NotificationService notifications = const NoNotificationService(),
   }) =>
       TestHousehold(
         tasks: backend == null ? SeedData.tasks() : const [],
         backend: backend,
         holidays: holidays,
+        notifications: notifications,
       );
 
   final AppDependencies deps;
@@ -83,6 +92,7 @@ class TestHousehold {
   late final FamilyCubit family;
   late final SettingsCubit settings;
   late final HolidaysCubit holidaysCubit;
+  late final NotificationsCubit notificationsCubit;
 
   /// Completes when every Cubit has loaded.
   late final Future<void> ready;
@@ -96,6 +106,7 @@ class TestHousehold {
           BlocProvider.value(value: family),
           BlocProvider.value(value: settings),
           BlocProvider.value(value: holidaysCubit),
+          BlocProvider.value(value: notificationsCubit),
         ],
         child: child,
       );

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DarnaColors.primary: tints the notification icon and app name. -->
+    <color name="notification_color">#0F4D46</color>
+    <!-- DarnaColors.ivory: the launch screen behind the logo. -->
+    <color name="launch_background">#F7F3E8</color>
+</resources>

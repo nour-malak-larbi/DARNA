@@ -109,6 +109,11 @@ class _Hero extends StatelessWidget {
               ),
             ),
           ),
+          const PositionedDirectional(
+            start: 15,
+            top: 12,
+            child: DarnaLogo(key: ValueKey('welcome-logo'), size: 40),
+          ),
           PositionedDirectional(
             start: 15,
             top: 57,

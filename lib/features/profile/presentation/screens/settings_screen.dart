@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:darna_app/core/services/notification_service.dart';
+import 'package:darna_app/features/profile/logic/notifications_cubit.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:darna_app/core/utils/l10n.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
@@ -160,6 +163,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const _PushSection(),
+                      const SizedBox(height: 12),
                       _Section(
                         title: l10n.settingsNudge,
                         children: [
@@ -292,6 +297,119 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Push notifications: permission (with Allow) and this phone's token
+/// (with Copy, for sending a test message from the Firebase console).
+class _PushSection extends StatelessWidget {
+  const _PushSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final push = context.watch<NotificationsCubit>().state;
+    final status = switch (push.permission) {
+      NotificationPermission.unsupported => l10n.settingsPushUnsupported,
+      NotificationPermission.notAsked => l10n.settingsPushNotAsked,
+      NotificationPermission.granted => l10n.settingsPushAllowed,
+      NotificationPermission.denied => l10n.settingsPushDenied,
+    };
+    final canAsk = push.permission == NotificationPermission.notAsked ||
+        push.permission == NotificationPermission.denied;
+    final token = push.token;
+    return _Section(
+      title: l10n.settingsPush,
+      children: [
+        _PreferenceRow(
+          key: const ValueKey('push-permission'),
+          title: l10n.settingsPushPermission,
+          subtitle: status,
+          trailing: canAsk
+              ? _SmallButton(
+                  key: const ValueKey('push-allow'),
+                  label: l10n.settingsPushAllow,
+                  busy: push.asking,
+                  onTap: () =>
+                      context.read<NotificationsCubit>().requestPermission(),
+                )
+              : Icon(
+                  push.permission == NotificationPermission.granted
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_off_outlined,
+                  size: 20,
+                  color: DarnaColors.textSecondary,
+                ),
+          showDivider: push.isSupported,
+        ),
+        if (push.isSupported)
+          _PreferenceRow(
+            key: const ValueKey('push-token'),
+            title: l10n.settingsPushToken,
+            subtitle: token == null
+                ? l10n.settingsPushNoToken
+                // Long; the start is enough to recognise it.
+                : token.length > 24
+                    ? '${token.substring(0, 24)}…'
+                    : token,
+            trailing: token == null
+                ? const SizedBox.shrink()
+                : _SmallButton(
+                    key: const ValueKey('push-copy'),
+                    label: l10n.settingsPushCopy,
+                    onTap: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      await Clipboard.setData(ClipboardData(text: token));
+                      messenger.showSnackBar(
+                          SnackBar(content: Text(l10n.messageTokenCopied)));
+                    },
+                  ),
+            showDivider: false,
+          ),
+      ],
+    );
+  }
+}
+
+class _SmallButton extends StatelessWidget {
+  const _SmallButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.busy = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: busy ? null : onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: DarnaColors.primary,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: busy
+            ? const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white),
+              )
+            : Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
       ),
     );
   }

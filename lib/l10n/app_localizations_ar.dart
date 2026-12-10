@@ -1935,4 +1935,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get holidayRevolution => 'عيد الثورة';
+
+  @override
+  String get settingsPush => 'الإشعارات الفورية';
+
+  @override
+  String get settingsPushPermission => 'الإذن';
+
+  @override
+  String get settingsPushAllowed => 'مسموح بها على هذا الهاتف';
+
+  @override
+  String get settingsPushDenied => 'محظورة. اسمح بها من إعدادات الهاتف';
+
+  @override
+  String get settingsPushNotAsked => 'غير مسموح بها بعد';
+
+  @override
+  String get settingsPushUnsupported => 'متاحة في تطبيق أندرويد';
+
+  @override
+  String get settingsPushAllow => 'السماح';
+
+  @override
+  String get settingsPushToken => 'رمز الجهاز';
+
+  @override
+  String get settingsPushNoToken => 'غير متوفر بعد';
+
+  @override
+  String get settingsPushCopy => 'نسخ';
+
+  @override
+  String get messageTokenCopied => 'تم نسخ الرمز';
 }

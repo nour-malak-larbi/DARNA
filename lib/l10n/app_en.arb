@@ -1469,5 +1469,16 @@
   "holidayYennayer": "Amazigh New Year (Yennayer)",
   "holidayLabourDay": "Labour Day",
   "holidayIndependence": "Independence Day",
-  "holidayRevolution": "Revolution Day"
+  "holidayRevolution": "Revolution Day",
+  "settingsPush": "Push notifications",
+  "settingsPushPermission": "Permission",
+  "settingsPushAllowed": "Allowed on this phone",
+  "settingsPushDenied": "Blocked. Allow them in the phone settings",
+  "settingsPushNotAsked": "Not allowed yet",
+  "settingsPushUnsupported": "Available in the Android app",
+  "settingsPushAllow": "Allow",
+  "settingsPushToken": "Device token",
+  "settingsPushNoToken": "Not available yet",
+  "settingsPushCopy": "Copy",
+  "messageTokenCopied": "Token copied"
 }

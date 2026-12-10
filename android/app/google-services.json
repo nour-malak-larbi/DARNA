@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "694364341375",
+    "project_id": "darna-app-1209",
+    "storage_bucket": "darna-app-1209.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:694364341375:android:4205b66fbdcddc7e63ab4a",
+        "android_client_info": {
+          "package_name": "com.darna.darna_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAWrTJsy7dtJIE1ul6dbIdMD2Y4UcVJQ1A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

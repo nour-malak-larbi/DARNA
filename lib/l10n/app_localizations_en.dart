@@ -1920,4 +1920,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get holidayRevolution => 'Revolution Day';
+
+  @override
+  String get settingsPush => 'Push notifications';
+
+  @override
+  String get settingsPushPermission => 'Permission';
+
+  @override
+  String get settingsPushAllowed => 'Allowed on this phone';
+
+  @override
+  String get settingsPushDenied => 'Blocked. Allow them in the phone settings';
+
+  @override
+  String get settingsPushNotAsked => 'Not allowed yet';
+
+  @override
+  String get settingsPushUnsupported => 'Available in the Android app';
+
+  @override
+  String get settingsPushAllow => 'Allow';
+
+  @override
+  String get settingsPushToken => 'Device token';
+
+  @override
+  String get settingsPushNoToken => 'Not available yet';
+
+  @override
+  String get settingsPushCopy => 'Copy';
+
+  @override
+  String get messageTokenCopied => 'Token copied';
 }

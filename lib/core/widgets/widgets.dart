@@ -7,6 +7,7 @@ export 'darna_card.dart';
 export 'darna_financial_summary.dart';
 export 'darna_inputs.dart';
 export 'darna_list_rows.dart';
+export 'darna_logo.dart';
 export 'darna_service_tile.dart';
 export 'darna_status_badge.dart';
 export 'mirror_in_rtl.dart';

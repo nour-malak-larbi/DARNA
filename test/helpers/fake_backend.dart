@@ -1,4 +1,5 @@
 import 'package:darna_app/core/config/app_dependencies.dart';
+import 'package:darna_app/core/services/device_token_remote.dart';
 import 'package:darna_app/core/utils/app_exception.dart';
 import 'package:darna_app/features/auth/data/auth_gateway.dart';
 import 'package:darna_app/features/family/data/household_remote.dart';
@@ -14,6 +15,9 @@ class FakeServer {
   final memberships = <FakeMembership>[];
   final invites = <String, _Invite>{}; // by code
   final resetRequests = <String>[];
+
+  /// Saved push tokens: token -> user id (the `device_tokens` table).
+  final deviceTokens = <String, String>{};
 
   /// Every call fails with "no connection" while true.
   bool offline = false;
@@ -31,7 +35,11 @@ class FakeServer {
   /// A new phone signed out, using this server.
   Backend phone() {
     final auth = FakeAuthGateway(this);
-    return Backend(auth: auth, household: FakeHouseholdRemote(this, auth));
+    return Backend(
+      auth: auth,
+      household: FakeHouseholdRemote(this, auth),
+      devices: FakeDeviceTokenRemote(this, auth),
+    );
   }
 
   List<FakeMembership> membersOf(String householdId) =>
@@ -120,6 +128,35 @@ class FakeAuthGateway implements AuthGateway {
   AccountUser _userOf(String id) {
     final p = server.profiles[id]!;
     return AccountUser(id: id, email: p.email, name: p.name);
+  }
+}
+
+/// The `device_tokens` rules: each account sees and changes only its own
+/// tokens (a token saved by another account can't be taken over).
+class FakeDeviceTokenRemote implements DeviceTokenRemote {
+  FakeDeviceTokenRemote(this.server, this.auth);
+
+  final FakeServer server;
+  final FakeAuthGateway auth;
+
+  @override
+  Future<void> save(String token, {String platform = 'android'}) async {
+    final uid = auth.currentUser?.id;
+    if (uid == null) return;
+    server._online();
+    final owner = server.deviceTokens[token];
+    if (owner != null && owner != uid) {
+      throw const AppException(AppError.notAllowed);
+    }
+    server.deviceTokens[token] = uid;
+  }
+
+  @override
+  Future<void> remove(String token) async {
+    final uid = auth.currentUser?.id;
+    if (uid == null) return;
+    server._online();
+    if (server.deviceTokens[token] == uid) server.deviceTokens.remove(token);
   }
 }
 

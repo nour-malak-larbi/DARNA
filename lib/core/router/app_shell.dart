@@ -10,6 +10,8 @@ import 'package:darna_app/features/dashboard/presentation/screens/dashboard_scre
 import 'package:darna_app/features/family/presentation/screens/family_screens.dart';
 import 'package:darna_app/features/home/presentation/screens/home_screen.dart';
 import 'package:darna_app/features/planner/presentation/screens/planner_screens.dart';
+import 'package:darna_app/features/profile/logic/notifications_cubit.dart';
+import 'package:darna_app/features/profile/logic/notifications_state.dart';
 import 'package:darna_app/features/profile/presentation/screens/profile_screens.dart';
 import 'package:darna_app/features/salary/presentation/screens/salary_screens.dart';
 
@@ -279,8 +281,39 @@ class _AppShellState extends State<AppShell> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// A tapped notification named [billId]: show that bill, if this phone
+  /// has it.
+  void _openNotifiedBill(String billId) {
+    context.read<NotificationsCubit>().billOpened();
+    final known =
+        context.read<BillsCubit>().state.bills.any((b) => b.id == billId);
+    if (!known) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _openBillDetails(billId);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // A notification tapped before the shell was shown (it started the app).
+    final pending = context.read<NotificationsCubit>().state.openBillId;
+    if (pending != null) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _openNotifiedBill(pending));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    return BlocListener<NotificationsCubit, NotificationsState>(
+      listenWhen: (before, after) =>
+          after.openBillId != null && before.openBillId != after.openBillId,
+      listener: (context, state) => _openNotifiedBill(state.openBillId!),
+      child: _tabScreen(context),
+    );
+  }
+
+  Widget _tabScreen(BuildContext context) {
     return switch (_tab) {
       DarnaNavTab.home => HomeScreen(
           onTabSelected: _select,

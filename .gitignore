@@ -51,3 +51,7 @@ app.*.map.json
 
 #env
 supabase_env.json
+
+# Built apps (shared through Google Drive, not Git)
+*.apk
+*.aab

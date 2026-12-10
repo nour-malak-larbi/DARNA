@@ -3,6 +3,7 @@ import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
 import 'package:darna_app/core/theme/darna_theme.dart';
 import 'package:darna_app/core/utils/l10n.dart';
+import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/features/auth/logic/auth_cubit.dart';
 import 'package:darna_app/features/auth/logic/auth_state.dart';
 import 'package:darna_app/features/auth/presentation/screens/auth_screens.dart';
@@ -10,6 +11,7 @@ import 'package:darna_app/features/bills/logic/bills_cubit.dart';
 import 'package:darna_app/features/family/logic/family_cubit.dart';
 import 'package:darna_app/features/planner/logic/holidays_cubit.dart';
 import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
+import 'package:darna_app/features/profile/logic/notifications_cubit.dart';
 import 'package:darna_app/features/profile/logic/settings_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -35,6 +37,11 @@ class DarnaApp extends StatelessWidget {
         BlocProvider(
           create: (_) =>
               HolidaysCubit(deps.holidays)..loadYear(deps.clock.today.year),
+        ),
+        BlocProvider(
+          create: (_) =>
+              NotificationsCubit(deps.notifications, devices: deps.deviceTokens)
+                ..start(),
         ),
       ],
       child: const DarnaAppView(),
@@ -73,8 +80,14 @@ class _DarnaAppViewState extends State<DarnaAppView> {
       listenWhen: (before, after) =>
           before.isSignedIn != after.isSignedIn ||
           before.memberId != after.memberId,
-      // Signing in can rename the member, and changes who "me" is.
-      listener: (context, _) => context.read<FamilyCubit>().load(),
+      listener: (context, auth) {
+        // Signing in can rename the member, and changes who "me" is.
+        context.read<FamilyCubit>().load();
+        // Saves this phone's push token for the account.
+        context
+            .read<NotificationsCubit>()
+            .accountChanged(signedIn: auth.isSignedIn);
+      },
       child: MaterialApp(
         title: 'Darna',
         debugShowCheckedModeBanner: false,
@@ -93,9 +106,13 @@ class _DarnaAppViewState extends State<DarnaAppView> {
             AuthStatus.unknown => const _Splash(),
             AuthStatus.signedIn => _SignedIn(
                 memberId: auth.memberId,
-                onLogOut: () {
+                onLogOut: () async {
+                  final auth = context.read<AuthCubit>();
                   _go(_AuthRoute.welcome);
-                  context.read<AuthCubit>().signOut();
+                  // While still signed in: the server only lets an account
+                  // remove its own tokens.
+                  await context.read<NotificationsCubit>().forgetToken();
+                  await auth.signOut();
                 },
               ),
             _ => _signedOutScreen(context, auth),
@@ -172,7 +189,19 @@ class _Splash extends StatelessWidget {
     return const Scaffold(
       backgroundColor: DarnaColors.ivory,
       body: Center(
-        child: CircularProgressIndicator(color: DarnaColors.primary),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DarnaLogo(key: ValueKey('splash-logo'), size: 96),
+            SizedBox(height: 28),
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                  color: DarnaColors.primary, strokeWidth: 3),
+            ),
+          ],
+        ),
       ),
     );
   }

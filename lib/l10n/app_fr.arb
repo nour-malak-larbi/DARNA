@@ -518,5 +518,16 @@
   "holidayYennayer": "Nouvel An amazigh (Yennayer)",
   "holidayLabourDay": "Fête du Travail",
   "holidayIndependence": "Fête de l’Indépendance",
-  "holidayRevolution": "Fête de la Révolution"
+  "holidayRevolution": "Fête de la Révolution",
+  "settingsPush": "Notifications push",
+  "settingsPushPermission": "Autorisation",
+  "settingsPushAllowed": "Autorisées sur ce téléphone",
+  "settingsPushDenied": "Bloquées. Autorisez-les dans les réglages du téléphone",
+  "settingsPushNotAsked": "Pas encore autorisées",
+  "settingsPushUnsupported": "Disponibles dans l’application Android",
+  "settingsPushAllow": "Autoriser",
+  "settingsPushToken": "Jeton de l’appareil",
+  "settingsPushNoToken": "Pas encore disponible",
+  "settingsPushCopy": "Copier",
+  "messageTokenCopied": "Jeton copié"
 }

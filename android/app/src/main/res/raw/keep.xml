@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds (R8) remove resources that only Dart names as text.
+     The notification icons must stay, or notifications silently fail. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification,@mipmap/ic_launcher,@mipmap/ic_launcher_foreground,@color/notification_color,@drawable/launch_logo,@color/launch_background" />

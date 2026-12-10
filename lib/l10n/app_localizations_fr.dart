@@ -1932,4 +1932,39 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get holidayRevolution => 'Fête de la Révolution';
+
+  @override
+  String get settingsPush => 'Notifications push';
+
+  @override
+  String get settingsPushPermission => 'Autorisation';
+
+  @override
+  String get settingsPushAllowed => 'Autorisées sur ce téléphone';
+
+  @override
+  String get settingsPushDenied =>
+      'Bloquées. Autorisez-les dans les réglages du téléphone';
+
+  @override
+  String get settingsPushNotAsked => 'Pas encore autorisées';
+
+  @override
+  String get settingsPushUnsupported =>
+      'Disponibles dans l’application Android';
+
+  @override
+  String get settingsPushAllow => 'Autoriser';
+
+  @override
+  String get settingsPushToken => 'Jeton de l’appareil';
+
+  @override
+  String get settingsPushNoToken => 'Pas encore disponible';
+
+  @override
+  String get settingsPushCopy => 'Copier';
+
+  @override
+  String get messageTokenCopied => 'Jeton copié';
 }

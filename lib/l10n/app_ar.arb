@@ -518,5 +518,16 @@
   "holidayYennayer": "رأس السنة الأمازيغية (يناير)",
   "holidayLabourDay": "عيد العمال",
   "holidayIndependence": "عيد الاستقلال",
-  "holidayRevolution": "عيد الثورة"
+  "holidayRevolution": "عيد الثورة",
+  "settingsPush": "الإشعارات الفورية",
+  "settingsPushPermission": "الإذن",
+  "settingsPushAllowed": "مسموح بها على هذا الهاتف",
+  "settingsPushDenied": "محظورة. اسمح بها من إعدادات الهاتف",
+  "settingsPushNotAsked": "غير مسموح بها بعد",
+  "settingsPushUnsupported": "متاحة في تطبيق أندرويد",
+  "settingsPushAllow": "السماح",
+  "settingsPushToken": "رمز الجهاز",
+  "settingsPushNoToken": "غير متوفر بعد",
+  "settingsPushCopy": "نسخ",
+  "messageTokenCopied": "تم نسخ الرمز"
 }

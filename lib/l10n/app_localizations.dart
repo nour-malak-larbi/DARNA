@@ -3218,6 +3218,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Revolution Day'**
   String get holidayRevolution;
+
+  /// No description provided for @settingsPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications'**
+  String get settingsPush;
+
+  /// No description provided for @settingsPushPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission'**
+  String get settingsPushPermission;
+
+  /// No description provided for @settingsPushAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed on this phone'**
+  String get settingsPushAllowed;
+
+  /// No description provided for @settingsPushDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked. Allow them in the phone settings'**
+  String get settingsPushDenied;
+
+  /// No description provided for @settingsPushNotAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed yet'**
+  String get settingsPushNotAsked;
+
+  /// No description provided for @settingsPushUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in the Android app'**
+  String get settingsPushUnsupported;
+
+  /// No description provided for @settingsPushAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get settingsPushAllow;
+
+  /// No description provided for @settingsPushToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Device token'**
+  String get settingsPushToken;
+
+  /// No description provided for @settingsPushNoToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available yet'**
+  String get settingsPushNoToken;
+
+  /// No description provided for @settingsPushCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get settingsPushCopy;
+
+  /// No description provided for @messageTokenCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Token copied'**
+  String get messageTokenCopied;
 }
 
 class _AppLocalizationsDelegate

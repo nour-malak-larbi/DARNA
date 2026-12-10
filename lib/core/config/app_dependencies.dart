@@ -1,5 +1,7 @@
 import 'package:darna_app/core/config/clock.dart';
 import 'package:darna_app/core/database/seed_data.dart';
+import 'package:darna_app/core/services/device_token_remote.dart';
+import 'package:darna_app/core/services/notification_service.dart';
 import 'package:darna_app/features/auth/data/auth_gateway.dart';
 import 'package:darna_app/features/auth/data/auth_repository.dart';
 import 'package:darna_app/features/auth/data/in_memory_auth_repository.dart';
@@ -25,13 +27,16 @@ import 'package:darna_app/features/profile/data/settings_repository.dart';
 import 'package:darna_app/features/profile/data/sqflite_settings_repository.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// The online part (Supabase in the app, fakes in tests): accounts and the
-/// household. Bills and tasks always stay on the phone.
+/// The online part (Supabase in the app, fakes in tests): accounts, the
+/// household and the push tokens. Bills and tasks always stay on the phone.
 class Backend {
-  const Backend({required this.auth, required this.household});
+  const Backend({required this.auth, required this.household, this.devices});
 
   final AuthGateway auth;
   final HouseholdRemote household;
+
+  /// Push tokens of the signed-in account (none: tokens are not saved).
+  final DeviceTokenRemote? devices;
 }
 
 /// The clock and the repositories the app runs on. This is the one place
@@ -48,6 +53,8 @@ class AppDependencies {
     required this.auth,
     required this.settings,
     this.holidays = const StaticHolidaysRepository(),
+    this.notifications = const NoNotificationService(),
+    this.deviceTokens,
   });
 
   /// Everything in memory. Without a [backend] it is the demo household
@@ -63,6 +70,7 @@ class AppDependencies {
     List<HouseholdTask>? tasks,
     Backend? backend,
     HolidaysRepository holidays = const StaticHolidaysRepository(),
+    NotificationService notifications = const NoNotificationService(),
   }) {
     final demo = backend == null;
     final local = InMemoryFamilyRepository(
@@ -82,6 +90,8 @@ class AppDependencies {
       auth: auth,
       settings: InMemorySettingsRepository(),
       holidays: holidays,
+      notifications: notifications,
+      deviceTokens: backend?.devices,
     );
   }
 
@@ -92,6 +102,7 @@ class AppDependencies {
     Clock clock = const SystemClock(),
     Backend? backend,
     HolidaysRepository holidays = const StaticHolidaysRepository(),
+    NotificationService notifications = const NoNotificationService(),
   }) {
     final (family, auth) = _accounts(SqfliteFamilyRepository(db), backend);
     return AppDependencies(
@@ -102,6 +113,8 @@ class AppDependencies {
       auth: auth,
       settings: SqfliteSettingsRepository(db),
       holidays: holidays,
+      notifications: notifications,
+      deviceTokens: backend?.devices,
     );
   }
 
@@ -130,4 +143,10 @@ class AppDependencies {
   /// Public holidays (the Nager.Date service in the app; none by default,
   /// so tests never use the network).
   final HolidaysRepository holidays;
+
+  /// Push notifications (Firebase on Android; none elsewhere and in tests).
+  final NotificationService notifications;
+
+  /// Where push tokens are saved online; null without real accounts.
+  final DeviceTokenRemote? deviceTokens;
 }
