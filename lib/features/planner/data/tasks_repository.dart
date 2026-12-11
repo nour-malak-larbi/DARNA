@@ -10,4 +10,6 @@ abstract class TasksRepository {
 
   /// Replaces the task that has the same id.
   Future<void> updateTask(HouseholdTask task);
+
+  Future<void> deleteTask(String taskId);
 }

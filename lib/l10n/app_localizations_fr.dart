@@ -710,6 +710,53 @@ class AppLocalizationsFr extends AppLocalizations {
   String get messageHelpComingSoon => 'L\'aide arrivera après le MVP.';
 
   @override
+  String get messageComingSoon => 'Cette fonction arrivera après le MVP.';
+
+  @override
+  String get billDetailsDeleteBill => 'Supprimer la facture';
+
+  @override
+  String deleteBillTitle(String bill) {
+    return 'Supprimer $bill ?';
+  }
+
+  @override
+  String get deleteBillBody =>
+      'La facture et son historique de paiements seront supprimés de ce téléphone. Cette action est définitive.';
+
+  @override
+  String messageBillDeleted(String bill) {
+    return '$bill supprimée';
+  }
+
+  @override
+  String deleteTaskTitle(String task) {
+    return 'Supprimer « $task » ?';
+  }
+
+  @override
+  String get deleteTaskBody =>
+      'La tâche sera supprimée de ce téléphone. Cette action est définitive.';
+
+  @override
+  String messageTaskDeleted(String task) {
+    return '« $task » supprimée';
+  }
+
+  @override
+  String get deleteTaskTooltip => 'Supprimer la tâche';
+
+  @override
+  String get deleteConfirm => 'Supprimer';
+
+  @override
+  String get deleteKeep => 'Garder';
+
+  @override
+  String get messageRemindersComingSoon =>
+      'Les rappels de factures arriveront après le MVP.';
+
+  @override
   String get messageProfileSaved => 'Profil enregistré';
 
   @override

@@ -44,4 +44,16 @@ abstract class LocalFamilyRepository implements FamilyRepository {
     String phone = '',
     String? remoteUserId,
   });
+
+  /// Makes the household space of account [userId] the current one on this
+  /// device (see `CurrentHousehold`): the one the account used before, else
+  /// a household no account owns yet whose first member is this account or
+  /// nobody's (e.g. the empty one a new device starts with), else a new
+  /// empty one. Members, bills and tasks of other accounts stay in their
+  /// own spaces.
+  Future<void> openAccountSpace(String userId);
+
+  /// Removes a member who is no longer in the online household. Returns
+  /// false, and keeps them, while bills, payments or tasks still name them.
+  Future<bool> removeMember(String memberId);
 }

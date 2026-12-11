@@ -1,5 +1,5 @@
 import 'package:darna_app/core/database/new_id.dart';
-import 'package:darna_app/core/database/seed_data.dart';
+import 'package:darna_app/core/database/current_household.dart';
 import 'package:darna_app/features/planner/data/models/household_task.dart';
 import 'package:darna_app/features/planner/data/tasks_repository.dart';
 import 'package:sqflite/sqflite.dart';
@@ -8,11 +8,14 @@ import 'package:sqflite/sqflite.dart';
 class SqfliteTasksRepository implements TasksRepository {
   SqfliteTasksRepository(
     this._db, {
-    this.householdId = SeedData.householdId,
-  });
+    CurrentHousehold? household,
+  }) : _household = household ?? CurrentHousehold();
 
   final Database _db;
-  final String householdId;
+  final CurrentHousehold _household;
+
+  /// The household whose rows are read and written (see [CurrentHousehold]).
+  String get householdId => _household.id;
 
   @override
   Future<List<HouseholdTask>> fetchTasks() async {
@@ -41,5 +44,15 @@ class SqfliteTasksRepository implements TasksRepository {
       whereArgs: [task.id],
     );
     if (count == 0) throw StateError('No task with id ${task.id}');
+  }
+
+  @override
+  Future<void> deleteTask(String taskId) async {
+    final count = await _db.delete(
+      'tasks',
+      where: 'id = ? AND household_id = ?',
+      whereArgs: [taskId, householdId],
+    );
+    if (count == 0) throw StateError('No task with id $taskId');
   }
 }

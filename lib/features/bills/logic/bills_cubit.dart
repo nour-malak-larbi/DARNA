@@ -13,13 +13,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// matches what is stored.
 class BillsCubit extends Cubit<BillsState> {
   BillsCubit(this._repository, this._clock)
-      : super(BillsState(today: _clock.today));
+    : super(BillsState(today: _clock.today));
 
   final BillsRepository _repository;
   final Clock _clock;
 
+  /// Bumped by [reload]: a read that started before it is dropped.
+  int _generation = 0;
+
+  /// Reads everything again for another household (e.g. after signing in
+  /// to another account); the old bills are dropped first, so they never
+  /// show.
+  Future<void> reload() async {
+    _generation++;
+    emit(BillsState(today: _clock.today, status: LoadStatus.loading));
+    await load();
+  }
+
   Future<void> load() async {
-    if (!state.status.isLoaded) emit(state.copyWith(status: LoadStatus.loading));
+    if (!state.status.isLoaded) {
+      emit(state.copyWith(status: LoadStatus.loading));
+    }
     try {
       await _refresh();
     } catch (e) {
@@ -38,24 +52,32 @@ class BillsCubit extends Cubit<BillsState> {
     String notes = '',
     String recurrence = 'Monthly',
   }) async {
-    final bill = await _repository.insertBill(Bill(
-      id: '',
-      service: service,
-      title: title.trim(),
-      amount: amount,
-      dueDate: DateTime(dueDate.year, dueDate.month, dueDate.day),
-      responsibleId: responsibleId,
-      provider: provider.trim(),
-      reference: reference.trim(),
-      notes: notes.trim(),
-      recurrence: recurrence.trim().isEmpty ? 'Monthly' : recurrence.trim(),
-    ));
+    final bill = await _repository.insertBill(
+      Bill(
+        id: '',
+        service: service,
+        title: title.trim(),
+        amount: amount,
+        dueDate: DateTime(dueDate.year, dueDate.month, dueDate.day),
+        responsibleId: responsibleId,
+        provider: provider.trim(),
+        reference: reference.trim(),
+        notes: notes.trim(),
+        recurrence: recurrence.trim().isEmpty ? 'Monthly' : recurrence.trim(),
+      ),
+    );
     await _refresh();
     return bill;
   }
 
   Future<void> updateBill(Bill bill) async {
     await _repository.updateBill(bill);
+    await _refresh();
+  }
+
+  /// Deletes the bill and its payment history.
+  Future<void> deleteBill(String billId) async {
+    await _repository.deleteBill(billId);
     await _refresh();
   }
 
@@ -96,13 +118,17 @@ class BillsCubit extends Cubit<BillsState> {
   }
 
   Future<void> _refresh() async {
+    final generation = _generation;
     final bills = await _repository.fetchBills();
     final payments = await _repository.fetchPayments();
-    emit(BillsState(
-      status: LoadStatus.loaded,
-      bills: bills,
-      payments: payments,
-      today: _clock.today,
-    ));
+    if (generation != _generation || isClosed) return;
+    emit(
+      BillsState(
+        status: LoadStatus.loaded,
+        bills: bills,
+        payments: payments,
+        today: _clock.today,
+      ),
+    );
   }
 }

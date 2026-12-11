@@ -109,6 +109,27 @@ void main() {
     expect(fresh.state.openTaskCount, 3);
   });
 
+  test('deleting a bill and a task is stored, payments go with the bill',
+      () async {
+    final bills = BillsCubit(deps.bills, deps.clock);
+    await bills.load();
+    expect(bills.state.paymentsFor('b1'), isNotEmpty);
+    await bills.deleteBill('b1');
+    final tasks = TasksCubit(deps.tasks, deps.clock);
+    await tasks.load();
+    await tasks.deleteTask('t1');
+
+    final freshBills = BillsCubit(deps.bills, deps.clock);
+    await freshBills.load();
+    expect(freshBills.state.findBill('b1'), isNull);
+    expect(
+        (await db.query('payments', where: 'bill_id = ?', whereArgs: ['b1'])),
+        isEmpty);
+    final freshTasks = TasksCubit(deps.tasks, deps.clock);
+    await freshTasks.load();
+    expect(freshTasks.state.tasks.map((t) => t.id), isNot(contains('t1')));
+  });
+
   test('family: invite, profile edit and demo sign-in are stored', () async {
     final cubit = FamilyCubit(deps.family, deps.auth);
     await cubit.load();

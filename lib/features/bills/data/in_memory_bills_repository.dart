@@ -1,18 +1,35 @@
+import 'package:darna_app/core/database/current_household.dart';
 import 'package:darna_app/features/bills/data/bills_repository.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/bills/data/models/payment.dart';
 
-/// Keeps bills and payments in lists. Nothing survives an app restart.
+/// Keeps bills and payments in lists, one pair per household space (see
+/// [CurrentHousehold]); the given ones belong to the starting household.
+/// Nothing survives an app restart.
 class InMemoryBillsRepository implements BillsRepository {
   InMemoryBillsRepository({
     List<Bill> bills = const [],
     List<Payment> payments = const [],
-  })  : _bills = List.of(bills),
-        _payments = List.of(payments);
+    CurrentHousehold? household,
+  }) : _household = household ?? CurrentHousehold() {
+    _billsBy[_household.id] = List.of(bills);
+    _paymentsBy[_household.id] = List.of(payments);
+  }
 
-  final List<Bill> _bills;
-  final List<Payment> _payments;
+  final CurrentHousehold _household;
+  final Map<String, List<Bill>> _billsBy = {};
+  final Map<String, List<Payment>> _paymentsBy = {};
   int _nextId = 0;
+
+  List<Bill> get _bills => _billsBy.putIfAbsent(_household.id, () => []);
+
+  List<Payment> get _payments =>
+      _paymentsBy.putIfAbsent(_household.id, () => []);
+
+  /// Whether a bill or payment of the current household names [memberId].
+  bool mentionsMember(String memberId) =>
+      _bills.any((b) => b.responsibleId == memberId) ||
+      _payments.any((p) => p.paidById == memberId);
 
   @override
   Future<List<Bill>> fetchBills() async => List.unmodifiable(_bills);
@@ -23,7 +40,7 @@ class InMemoryBillsRepository implements BillsRepository {
   @override
   Future<Bill> insertBill(Bill draft) async {
     final bill = Bill(
-      id: _newId('bill', _bills.map((b) => b.id)),
+      id: _newId('bill', _billsBy.values.expand((l) => l).map((b) => b.id)),
       service: draft.service,
       title: draft.title,
       amount: draft.amount,
@@ -51,7 +68,10 @@ class InMemoryBillsRepository implements BillsRepository {
   Future<Payment> insertPayment(Payment draft, {Bill? updatedBill}) async {
     if (updatedBill != null) await updateBill(updatedBill);
     final payment = Payment(
-      id: _newId('payment', _payments.map((p) => p.id)),
+      id: _newId(
+        'payment',
+        _paymentsBy.values.expand((l) => l).map((p) => p.id),
+      ),
       billId: draft.billId,
       amount: draft.amount,
       paidOn: draft.paidOn,
@@ -61,6 +81,14 @@ class InMemoryBillsRepository implements BillsRepository {
     );
     _payments.add(payment);
     return payment;
+  }
+
+  @override
+  Future<void> deleteBill(String billId) async {
+    final before = _bills.length;
+    _bills.removeWhere((b) => b.id == billId);
+    if (_bills.length == before) throw StateError('No bill with id $billId');
+    _payments.removeWhere((p) => p.billId == billId);
   }
 
   String _newId(String prefix, Iterable<String> taken) {

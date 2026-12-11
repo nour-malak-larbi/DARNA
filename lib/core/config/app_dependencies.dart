@@ -1,4 +1,5 @@
 import 'package:darna_app/core/config/clock.dart';
+import 'package:darna_app/core/database/current_household.dart';
 import 'package:darna_app/core/database/seed_data.dart';
 import 'package:darna_app/core/services/device_token_remote.dart';
 import 'package:darna_app/core/services/notification_service.dart';
@@ -73,19 +74,29 @@ class AppDependencies {
     NotificationService notifications = const NoNotificationService(),
   }) {
     final demo = backend == null;
+    final household = CurrentHousehold();
+    final billsRepository = InMemoryBillsRepository(
+      bills: bills ?? (demo ? SeedData.bills() : const []),
+      payments: payments ?? (demo ? SeedData.payments() : const []),
+      household: household,
+    );
+    final tasksRepository = InMemoryTasksRepository(
+      tasks: tasks ?? (demo ? SeedData.tasks() : const []),
+      household: household,
+    );
     final local = InMemoryFamilyRepository(
       householdName: householdName ?? (demo ? SeedData.householdName : ''),
       members: members ?? (demo ? SeedData.members() : const []),
+      household: household,
+      isMemberInUse: (id) =>
+          billsRepository.mentionsMember(id) ||
+          tasksRepository.mentionsMember(id),
     );
     final (family, auth) = _accounts(local, backend);
     return AppDependencies(
       clock: clock ?? (demo ? FixedClock(SeedData.today) : const SystemClock()),
-      bills: InMemoryBillsRepository(
-        bills: bills ?? (demo ? SeedData.bills() : const []),
-        payments: payments ?? (demo ? SeedData.payments() : const []),
-      ),
-      tasks: InMemoryTasksRepository(
-          tasks: tasks ?? (demo ? SeedData.tasks() : const [])),
+      bills: billsRepository,
+      tasks: tasksRepository,
       family: family,
       auth: auth,
       settings: InMemorySettingsRepository(),
@@ -104,11 +115,16 @@ class AppDependencies {
     HolidaysRepository holidays = const StaticHolidaysRepository(),
     NotificationService notifications = const NoNotificationService(),
   }) {
-    final (family, auth) = _accounts(SqfliteFamilyRepository(db), backend);
+    // Shared, so signing in to another account switches all three.
+    final household = CurrentHousehold();
+    final (family, auth) = _accounts(
+      SqfliteFamilyRepository(db, household: household),
+      backend,
+    );
     return AppDependencies(
       clock: clock,
-      bills: SqfliteBillsRepository(db),
-      tasks: SqfliteTasksRepository(db),
+      bills: SqfliteBillsRepository(db, household: household),
+      tasks: SqfliteTasksRepository(db, household: household),
       family: family,
       auth: auth,
       settings: SqfliteSettingsRepository(db),

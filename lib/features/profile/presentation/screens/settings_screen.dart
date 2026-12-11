@@ -33,6 +33,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Sheet result for "follow the phone's language".
   static const _phoneLanguage = 'phone';
 
+  /// Rows for features after the MVP say so instead of doing nothing.
+  void _comingSoon(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _pickLanguage(String? current) async {
     final l10n = context.l10n;
     final settings = context.read<SettingsCubit>();
@@ -193,7 +200,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             showDivider: true,
                           ),
                           _PreferenceRow(
+                            key: const ValueKey('settings-reminder-time'),
                             title: l10n.settingsReminderTime,
+                            onTap: () => _comingSoon(l10n.messageRemindersComingSoon),
                             subtitle: l10n.settingsReminderTimeSub,
                             trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
@@ -211,11 +220,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _PreferenceRow(
                             title: l10n.settingsCurrency,
                             subtitle: l10n.settingsCurrencySub,
-                            trailing: MirrorInRtl(child: SvgPicture.asset(
-                              'assets/icons/chevron_right.svg',
-                              width: 18,
-                              height: 18,
-                            )),
+                            // DZD is the only currency: information, no arrow.
+                            trailing: const SizedBox.shrink(),
                             showDivider: true,
                           ),
                           _PreferenceRow(
@@ -239,7 +245,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: l10n.settingsPrivacyAccount,
                         children: [
                           _PreferenceRow(
+                            key: const ValueKey('settings-privacy'),
                             title: l10n.settingsPrivacyData,
+                            onTap: () => _comingSoon(l10n.messageComingSoon),
                             subtitle: l10n.settingsPrivacyDataSub,
                             trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
@@ -249,7 +257,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             showDivider: true,
                           ),
                           _PreferenceRow(
+                            key: const ValueKey('settings-security'),
                             title: l10n.settingsSecurity,
+                            onTap: () => _comingSoon(l10n.messageComingSoon),
                             subtitle: l10n.settingsSecuritySub,
                             trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
@@ -259,7 +269,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             showDivider: true,
                           ),
                           _PreferenceRow(
+                            key: const ValueKey('settings-help'),
                             title: l10n.settingsHelp,
+                            onTap: () => _comingSoon(l10n.messageHelpComingSoon),
                             subtitle: l10n.settingsHelpSub,
                             trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',
@@ -269,7 +281,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             showDivider: true,
                           ),
                           _PreferenceRow(
+                            key: const ValueKey('settings-terms'),
                             title: l10n.settingsTerms,
+                            onTap: () => _comingSoon(l10n.messageComingSoon),
                             subtitle: l10n.settingsTermsSub,
                             trailing: MirrorInRtl(child: SvgPicture.asset(
                               'assets/icons/chevron_right.svg',

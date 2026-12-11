@@ -141,4 +141,19 @@ void main() {
     final b = await add();
     expect({a.id, b.id, ...cubit.state.bills.map((b) => b.id)}.length, 7);
   });
+
+  test('deleteBill removes the bill and its payment history', () async {
+    expect(cubit.state.paymentsFor('b1'), isNotEmpty);
+
+    await cubit.deleteBill('b1');
+
+    final s = cubit.state;
+    expect(s.bills.map((b) => b.id), isNot(contains('b1')));
+    expect(s.bills.length, 4);
+    expect(s.findBill('b1'), isNull);
+    expect(s.payments.where((p) => p.billId == 'b1'), isEmpty);
+    // Other bills keep their payments.
+    expect(s.payments, isNotEmpty);
+    expect(cubit.deleteBill('b1'), throwsStateError);
+  });
 }

@@ -1,24 +1,29 @@
 import 'dart:math';
 
+import 'package:darna_app/core/database/current_household.dart';
 import 'package:darna_app/core/database/new_id.dart';
-import 'package:darna_app/core/database/seed_data.dart';
 import 'package:darna_app/core/utils/app_exception.dart';
 import 'package:darna_app/features/family/data/family_repository.dart';
 import 'package:darna_app/features/family/data/models/member.dart';
 import 'package:sqflite/sqflite.dart';
 
 /// The household and its members in the local database (`household` and
-/// `members` tables).
+/// `members` tables). With real accounts the file can hold one household
+/// per account; see [openAccountSpace].
 class SqfliteFamilyRepository implements LocalFamilyRepository {
   SqfliteFamilyRepository(
     this._db, {
-    this.householdId = SeedData.householdId,
+    CurrentHousehold? household,
     Random? random,
-  }) : _random = random ?? Random();
+  }) : _household = household ?? CurrentHousehold(),
+       _random = random ?? Random();
 
   final Database _db;
-  final String householdId;
+  final CurrentHousehold _household;
   final Random _random;
+
+  /// The household whose rows are read and written (see [CurrentHousehold]).
+  String get householdId => _household.id;
 
   @override
   Future<void> sync() async {}
@@ -54,9 +59,10 @@ class SqfliteFamilyRepository implements LocalFamilyRepository {
     String? code,
   }) async {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final taken = (await _db.query('members', columns: ['invite_code']))
-        .map((r) => r['invite_code'])
-        .toSet();
+    final taken = (await _db.query(
+      'members',
+      columns: ['invite_code'],
+    )).map((r) => r['invite_code']).toSet();
     var inviteCode = code;
     while (inviteCode == null || taken.contains(inviteCode)) {
       inviteCode =
@@ -106,6 +112,69 @@ class SqfliteFamilyRepository implements LocalFamilyRepository {
       whereArgs: [member.id],
     );
     if (count == 0) throw StateError('No member with id ${member.id}');
+  }
+
+  @override
+  Future<bool> removeMember(String memberId) async {
+    try {
+      final count = await _db.delete(
+        'members',
+        where: 'id = ? AND household_id = ?',
+        whereArgs: [memberId, householdId],
+      );
+      return count > 0;
+    } on DatabaseException {
+      // A bill, payment or task still names them (foreign key).
+      return false;
+    }
+  }
+
+  @override
+  Future<void> openAccountSpace(String userId) async {
+    final own = await _db.query(
+      'household',
+      columns: ['id'],
+      where: 'account_id = ?',
+      whereArgs: [userId],
+    );
+    if (own.isNotEmpty) {
+      _household.id = own.single['id'] as String;
+      return;
+    }
+    // A household no account owns yet: the empty one a new file starts
+    // with, or (files from before version 2) the one all accounts shared,
+    // which goes to the account that made it (its first member).
+    final free = await _db.query(
+      'household',
+      columns: ['id'],
+      where: 'account_id IS NULL',
+      orderBy: 'rowid',
+    );
+    for (final row in free) {
+      final id = row['id'] as String;
+      final first = await _db.query(
+        'members',
+        columns: ['remote_user_id'],
+        where: 'household_id = ?',
+        whereArgs: [id],
+        orderBy: 'rowid',
+        limit: 1,
+      );
+      final owner = first.isEmpty ? null : first.single['remote_user_id'];
+      if (owner == null || owner == userId) {
+        await _db.update(
+          'household',
+          {'account_id': userId},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        _household.id = id;
+        return;
+      }
+    }
+    final id = newId('household');
+    await _db.insert('household', {'id': id, 'name': '', 'account_id': userId});
+    _household.id = id;
   }
 
   @override

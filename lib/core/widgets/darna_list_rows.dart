@@ -176,6 +176,9 @@ class DarnaTaskRow extends StatelessWidget {
     this.assigneeAvatarAsset,
     this.assigneeName = '',
     this.showDivider = true,
+    this.onDelete,
+    this.deleteTooltip,
+    this.deleteKey,
   });
 
   final String title;
@@ -185,6 +188,13 @@ class DarnaTaskRow extends StatelessWidget {
   final String? assigneeAvatarAsset;
   final String assigneeName;
   final bool showDivider;
+
+  /// Shows a bin button at the end of the row (the caller asks to confirm).
+  final VoidCallback? onDelete;
+
+  /// Label of the bin button for screen readers.
+  final String? deleteTooltip;
+  final Key? deleteKey;
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +268,17 @@ class DarnaTaskRow extends StatelessWidget {
               size: 28,
               name: assigneeName,
             ),
+            if (onDelete != null)
+              IconButton(
+                key: deleteKey,
+                onPressed: onDelete,
+                tooltip: deleteTooltip,
+                icon: const Icon(Icons.delete_outline, size: 20),
+                color: DarnaColors.textSecondary,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsetsDirectional.only(start: 4),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              ),
           ],
         ),
       ),

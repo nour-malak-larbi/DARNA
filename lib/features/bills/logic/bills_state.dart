@@ -43,6 +43,15 @@ class BillsState extends Equatable {
 
   Bill billById(String id) => bills.firstWhere((b) => b.id == id);
 
+  /// The bill, or null once it was deleted (screens still on the way out
+  /// use this instead of [billById]).
+  Bill? findBill(String id) {
+    for (final b in bills) {
+      if (b.id == id) return b;
+    }
+    return null;
+  }
+
   BillStatus statusOf(Bill bill) => rules.billStatus(bill, payments, today);
 
   /// Bills this member is responsible for, by due date.

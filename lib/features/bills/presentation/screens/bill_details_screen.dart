@@ -22,6 +22,7 @@ class BillDetailsScreen extends StatefulWidget {
     this.onAssign,
     this.onEditReminder,
     this.onReviewBillAlert,
+    this.onDeleteBill,
   });
 
   final String billId;
@@ -31,6 +32,9 @@ class BillDetailsScreen extends StatefulWidget {
   final VoidCallback? onAssign;
   final VoidCallback? onEditReminder;
   final VoidCallback? onReviewBillAlert;
+
+  /// Shows the "Delete bill" button. The caller asks for confirmation.
+  final VoidCallback? onDeleteBill;
 
   @override
   State<BillDetailsScreen> createState() => _BillDetailsScreenState();
@@ -46,7 +50,9 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
   Widget build(BuildContext context) {
     final billsState = context.watch<BillsCubit>().state;
     final familyState = context.watch<FamilyCubit>().state;
-    final bill = billsState.billById(widget.billId);
+    final bill = billsState.findBill(widget.billId);
+    // Just deleted: the screen is closing.
+    if (bill == null) return const Scaffold(backgroundColor: Colors.white);
     final status = billsState.statusOf(bill);
     final average = billsState.recentAverage(bill.id);
     final showAlert = average != null &&
@@ -95,6 +101,10 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
                       _buildInfoAlert(),
                       const SizedBox(height: 16),
                       _buildEditBillButton(),
+                      if (widget.onDeleteBill != null) ...[
+                        const SizedBox(height: 4),
+                        _buildDeleteBillButton(),
+                      ],
                     ],
                   ),
                 ),
@@ -931,6 +941,21 @@ class _BillDetailsScreenState extends State<BillDetailsScreen> {
             height: 1.0,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildDeleteBillButton() {
+    return TextButton(
+      key: const ValueKey('bill-details-delete'),
+      onPressed: widget.onDeleteBill,
+      style: TextButton.styleFrom(
+        foregroundColor: DarnaColors.errorForeground,
+        minimumSize: const Size.fromHeight(44),
+      ),
+      child: Text(
+        context.l10n.billDetailsDeleteBill,
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -21,10 +21,15 @@ class TodoListScreen extends StatefulWidget {
     super.key,
     this.onTabSelected,
     this.onAddTask,
+    this.onDeleteTask,
   });
 
   final ValueChanged<DarnaNavTab>? onTabSelected;
   final VoidCallback? onAddTask;
+
+  /// Shows a delete button on each task (gets the task id; the caller asks
+  /// for confirmation).
+  final ValueChanged<String>? onDeleteTask;
 
   @override
   State<TodoListScreen> createState() => _TodoListScreenState();
@@ -334,6 +339,11 @@ class _TodoListScreenState extends State<TodoListScreen> {
             assigneeName: task.assignee,
             showDivider: !isLast,
             onToggle: () => context.read<TasksCubit>().toggleTask(task.id),
+            onDelete: widget.onDeleteTask == null
+                ? null
+                : () => widget.onDeleteTask!(task.id),
+            deleteTooltip: context.l10n.deleteTaskTooltip,
+            deleteKey: ValueKey('task-delete-${task.id}'),
           );
         }),
       ],

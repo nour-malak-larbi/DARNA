@@ -1,5 +1,5 @@
 import 'package:darna_app/core/database/new_id.dart';
-import 'package:darna_app/core/database/seed_data.dart';
+import 'package:darna_app/core/database/current_household.dart';
 import 'package:darna_app/features/bills/data/bills_repository.dart';
 import 'package:darna_app/features/bills/data/models/bill.dart';
 import 'package:darna_app/features/bills/data/models/payment.dart';
@@ -9,11 +9,14 @@ import 'package:sqflite/sqflite.dart';
 class SqfliteBillsRepository implements BillsRepository {
   SqfliteBillsRepository(
     this._db, {
-    this.householdId = SeedData.householdId,
-  });
+    CurrentHousehold? household,
+  }) : _household = household ?? CurrentHousehold();
 
   final Database _db;
-  final String householdId;
+  final CurrentHousehold _household;
+
+  /// The household whose rows are read and written (see [CurrentHousehold]).
+  String get householdId => _household.id;
 
   @override
   Future<List<Bill>> fetchBills() async {
@@ -54,6 +57,17 @@ class SqfliteBillsRepository implements BillsRepository {
       if (updatedBill != null) await _update(txn, updatedBill);
       return payment;
     });
+  }
+
+  /// The payments go with it (`ON DELETE CASCADE` on `payments.bill_id`).
+  @override
+  Future<void> deleteBill(String billId) async {
+    final count = await _db.delete(
+      'bills',
+      where: 'id = ? AND household_id = ?',
+      whereArgs: [billId, householdId],
+    );
+    if (count == 0) throw StateError('No bill with id $billId');
   }
 
   Future<void> _update(DatabaseExecutor db, Bill bill) async {

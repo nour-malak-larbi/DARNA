@@ -9,6 +9,7 @@ import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart
 import 'package:darna_app/features/dashboard/presentation/screens/dashboard_screens.dart';
 import 'package:darna_app/features/family/presentation/screens/family_screens.dart';
 import 'package:darna_app/features/home/presentation/screens/home_screen.dart';
+import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
 import 'package:darna_app/features/planner/presentation/screens/planner_screens.dart';
 import 'package:darna_app/features/profile/logic/notifications_cubit.dart';
 import 'package:darna_app/features/profile/logic/notifications_state.dart';
@@ -168,6 +169,7 @@ class _AppShellState extends State<AppShell> {
             },
           ),
         ),
+        onDeleteBill: () => _deleteBill(billId),
         onReviewBillAlert: () => _push(
           BillAnomalyAlertScreen(
             onBack: navigator.pop,
@@ -351,6 +353,7 @@ class _AppShellState extends State<AppShell> {
       DarnaNavTab.planner => TodoListScreen(
           onTabSelected: _select,
           onAddTask: _openCreateTask,
+          onDeleteTask: _deleteTask,
         ),
       DarnaNavTab.profile => ProfileScreen(
           onTabSelected: _select,
@@ -368,6 +371,68 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
     };
+  }
+
+  /// Asks first, closes the bill's screens, then deletes it.
+  Future<void> _deleteBill(String billId) async {
+    final l10n = context.l10n;
+    final bills = context.read<BillsCubit>();
+    final title = bills.state.findBill(billId)?.title ?? '';
+    final confirmed = await _confirm(
+      title: l10n.deleteBillTitle(title),
+      description: l10n.deleteBillBody,
+    );
+    if (!confirmed || !mounted) return;
+    Navigator.of(context)
+        .popUntil((r) => r.settings.name != AppRoutes.billDetails);
+    try {
+      await bills.deleteBill(billId);
+      _showMessage(l10n.messageBillDeleted(title));
+    } catch (e) {
+      _showMessage(l10n.errorOf(e));
+    }
+  }
+
+  /// Asks first, then deletes the task.
+  Future<void> _deleteTask(String taskId) async {
+    final l10n = context.l10n;
+    final tasks = context.read<TasksCubit>();
+    final task = tasks.state.tasks.firstWhere((t) => t.id == taskId);
+    final confirmed = await _confirm(
+      title: l10n.deleteTaskTitle(task.title),
+      description: l10n.deleteTaskBody,
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await tasks.deleteTask(task.id);
+      _showMessage(l10n.messageTaskDeleted(task.title));
+    } catch (e) {
+      _showMessage(l10n.errorOf(e));
+    }
+  }
+
+  /// "Delete" / "Keep" dialog; true when the user chose Delete.
+  Future<bool> _confirm({
+    required String title,
+    required String description,
+  }) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: DarnaConfirmationDialog(
+          title: title,
+          description: description,
+          primaryLabel: l10n.deleteConfirm,
+          secondaryLabel: l10n.deleteKeep,
+          onPrimaryPressed: () => Navigator.of(dialogContext).pop(true),
+          onSecondaryPressed: () => Navigator.of(dialogContext).pop(false),
+        ),
+      ),
+    );
+    return confirmed == true;
   }
 
   Future<void> _confirmLogOut() async {

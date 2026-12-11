@@ -55,4 +55,12 @@ void main() {
     expect(cubit.state.tasks.length, 6);
     expect(cubit.state.taskById(task.id).notes, 'Two baguettes');
   });
+
+  test('deleteTask removes only that task', () async {
+    await cubit.deleteTask('t1');
+
+    expect(cubit.state.tasks.map((t) => t.id), ['t5', 't4', 't2', 't3']);
+    expect(cubit.state.openTaskCount, 2);
+    expect(cubit.deleteTask('t1'), throwsStateError);
+  });
 }

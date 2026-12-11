@@ -702,6 +702,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageHelpComingSoon => 'Help & support is coming after the MVP.';
 
   @override
+  String get messageComingSoon => 'This is coming after the MVP.';
+
+  @override
+  String get billDetailsDeleteBill => 'Delete Bill';
+
+  @override
+  String deleteBillTitle(String bill) {
+    return 'Delete $bill?';
+  }
+
+  @override
+  String get deleteBillBody =>
+      'The bill and its payment history will be removed from this phone. This can\'t be undone.';
+
+  @override
+  String messageBillDeleted(String bill) {
+    return '$bill deleted';
+  }
+
+  @override
+  String deleteTaskTitle(String task) {
+    return 'Delete \"$task\"?';
+  }
+
+  @override
+  String get deleteTaskBody =>
+      'The task will be removed from this phone. This can\'t be undone.';
+
+  @override
+  String messageTaskDeleted(String task) {
+    return '\"$task\" deleted';
+  }
+
+  @override
+  String get deleteTaskTooltip => 'Delete task';
+
+  @override
+  String get deleteConfirm => 'Delete';
+
+  @override
+  String get deleteKeep => 'Keep';
+
+  @override
+  String get messageRemindersComingSoon =>
+      'Bill reminders are coming after the MVP.';
+
+  @override
   String get messageProfileSaved => 'Profile saved';
 
   @override

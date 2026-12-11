@@ -15,7 +15,7 @@ abstract final class AppDatabase {
   static const accountFileName = 'darna_account.db';
 
   /// Bump this and add a step to [_migrations] when the tables change.
-  static const version = 1;
+  static const version = 2;
 
   /// Opens (or creates) the database.
   ///
@@ -57,8 +57,18 @@ abstract final class AppDatabase {
     );
   }
 
-  /// Steps that turn version `v - 1` into version `v`. Empty for now.
-  static final Map<int, Future<void> Function(Database db)> _migrations = {};
+  /// Steps that turn version `v - 1` into version `v`.
+  static final Map<int, Future<void> Function(Database db)> _migrations = {
+    // Real accounts: each household row belongs to the account that uses it,
+    // so several accounts on one device each keep their own household.
+    2: (db) async {
+      await db.execute('ALTER TABLE household ADD COLUMN account_id TEXT');
+      await db.execute(_accountIndex);
+    },
+  };
+
+  static const _accountIndex =
+      'CREATE UNIQUE INDEX idx_household_account ON household(account_id)';
 
   static Future<void> _createTables(Database db) async {
     final batch = db.batch()
@@ -66,8 +76,10 @@ abstract final class AppDatabase {
         CREATE TABLE household (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
-          remote_id TEXT
+          remote_id TEXT,
+          account_id TEXT
         )''')
+      ..execute(_accountIndex)
       ..execute('''
         CREATE TABLE members (
           id TEXT PRIMARY KEY,

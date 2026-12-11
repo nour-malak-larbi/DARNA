@@ -1,4 +1,5 @@
 import 'package:darna_app/core/router/app_shell.dart';
+import 'package:darna_app/features/profile/presentation/screens/profile_screens.dart';
 import 'package:darna_app/features/salary/presentation/screens/salary_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +80,42 @@ void main() {
       expect(find.text('9:00 AM · Africa/Algiers'), findsOneWidget);
       expect(find.textContaining('America/New_York'), findsNothing);
     });
+
+    testWidgets('every settings row answers when tapped', (tester) async {
+      await pumpWithStore(tester, const AppShell());
+      await _tap(tester, find.text('Profile'));
+      await _tap(tester, find.text('Settings'));
+
+      for (final (key, message) in [
+        ('settings-reminder-time', 'Bill reminders are coming after the MVP.'),
+        ('settings-privacy', 'This is coming after the MVP.'),
+        ('settings-security', 'This is coming after the MVP.'),
+        ('settings-help', 'Help & support is coming after the MVP.'),
+        ('settings-terms', 'This is coming after the MVP.'),
+      ]) {
+        await _tap(tester, find.byKey(ValueKey(key)));
+        expect(find.text(message), findsOneWidget, reason: key);
+      }
+      // Currency is information only: DZD is shown, with no arrow to follow.
+      expect(find.text('DZD · Algeria'), findsOneWidget);
+    });
+
+    for (final (tab, shown) in [
+      ('Home', 'Your services'),
+      ('Planner', 'The little things'),
+    ]) {
+      testWidgets('settings bottom nav opens $tab', (tester) async {
+        await pumpWithStore(tester, const AppShell());
+        await _tap(tester, find.text('Profile'));
+        await _tap(tester, find.text('Settings'));
+        expect(find.byType(SettingsScreen), findsOneWidget);
+
+        await _tap(tester, find.text(tab));
+
+        expect(find.byType(SettingsScreen), findsNothing);
+        expect(find.text(shown), findsOneWidget);
+      });
+    }
   });
 
   testWidgets('auth screens fit a phone screen', (tester) async {

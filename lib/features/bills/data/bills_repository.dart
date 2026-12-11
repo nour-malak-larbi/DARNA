@@ -21,4 +21,7 @@ abstract class BillsRepository {
   /// returned. When [updatedBill] is given (e.g. one more installment paid),
   /// it is saved together with the payment: both are saved, or neither.
   Future<Payment> insertPayment(Payment draft, {Bill? updatedBill});
+
+  /// Deletes the bill and its payment history.
+  Future<void> deleteBill(String billId);
 }

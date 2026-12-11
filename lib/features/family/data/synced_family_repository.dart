@@ -9,12 +9,17 @@ import 'package:darna_app/features/family/data/models/member.dart';
 /// (and bills and tasks, which stay on the phone) always have it, even
 /// offline.
 ///
-/// - The signed-in account becomes a member on the phone: the first one
-///   on a phone that starts empty, or the demo owner's seat; see
+/// - Every account that signs in on the phone has its own household space
+///   there (members, bills, tasks), so a new account starts empty and
+///   never sees another account's household; see
+///   `LocalFamilyRepository.openAccountSpace`.
+/// - The signed-in account becomes a member of its space: the first one
+///   in a space that starts empty, or the demo owner's seat; see
 ///   [linkAccount].
 /// - [sync] copies the online household name and members to the phone.
 ///   Someone who joined with a code fills the pending invitation that had
-///   that code; anyone else is added.
+///   that code; anyone else is added; accounts no longer in the online
+///   household are removed (unless bills or tasks still name them).
 /// - Invites, profile changes and joining go online first, so a failure
 ///   (e.g. no connection) changes nothing.
 ///
@@ -39,6 +44,7 @@ class SyncedFamilyRepository implements FamilyRepository {
   /// Links [user] to a member on the phone and returns that member's id.
   /// Works offline.
   Future<String> linkAccount(AccountUser user) async {
+    await _local.openAccountSpace(user.id);
     final members = await _local.fetchMembers();
     for (final m in members) {
       if (m.remoteUserId == user.id) return m.id;
@@ -56,11 +62,13 @@ class SyncedFamilyRepository implements FamilyRepository {
     }
     final seat = members.first;
     if (seat.remoteUserId == null && !seat.isPending) {
-      await _local.updateMember(seat.copyWith(
-        name: user.name.isEmpty ? null : user.name,
-        email: user.email,
-        remoteUserId: user.id,
-      ));
+      await _local.updateMember(
+        seat.copyWith(
+          name: user.name.isEmpty ? null : user.name,
+          email: user.email,
+          remoteUserId: user.id,
+        ),
+      );
       return seat.id;
     }
     // The owner seat belongs to another account that used this phone.
@@ -80,7 +88,8 @@ class SyncedFamilyRepository implements FamilyRepository {
   Future<void> sync() async {
     final user = _auth.currentUser;
     if (user == null) return;
-    final householdId = await _remote.currentHouseholdId(user.id) ??
+    final householdId =
+        await _remote.currentHouseholdId(user.id) ??
         await _remote.createHousehold(
           userId: user.id,
           name: await _newHouseholdName(user),
@@ -168,14 +177,21 @@ class SyncedFamilyRepository implements FamilyRepository {
     };
     for (final remote in household.members) {
       final members = await _local.fetchMembers();
-      final match = _find(members, (m) => m.remoteUserId == remote.userId) ??
-          _find(members, (m) =>
-              m.isPending &&
-              m.inviteCode != null &&
-              m.inviteCode == codeOf[remote.userId]) ??
-          _find(members, (m) =>
-              m.isPending &&
-              m.email.toLowerCase() == remote.email.toLowerCase());
+      final match =
+          _find(members, (m) => m.remoteUserId == remote.userId) ??
+          _find(
+            members,
+            (m) =>
+                m.isPending &&
+                m.inviteCode != null &&
+                m.inviteCode == codeOf[remote.userId],
+          ) ??
+          _find(
+            members,
+            (m) =>
+                m.isPending &&
+                m.email.toLowerCase() == remote.email.toLowerCase(),
+          );
       if (match == null) {
         await _local.addMember(
           name: remote.name.isEmpty ? remote.email : remote.name,
@@ -195,6 +211,14 @@ class SyncedFamilyRepository implements FamilyRepository {
         remoteUserId: remote.userId,
       );
       if (updated != match) await _local.updateMember(updated);
+    }
+
+    // Accounts that left (or were never in) this online household.
+    final online = {for (final r in household.members) r.userId};
+    for (final m in await _local.fetchMembers()) {
+      final id = m.remoteUserId;
+      if (m.isPending || id == null || id == user.id) continue;
+      if (!online.contains(id)) await _local.removeMember(m.id);
     }
   }
 

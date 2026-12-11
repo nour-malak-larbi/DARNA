@@ -708,6 +708,53 @@ class AppLocalizationsAr extends AppLocalizations {
       'المساعدة والدعم ستأتي بعد النسخة الأولى.';
 
   @override
+  String get messageComingSoon => 'هذه الميزة ستأتي بعد النسخة الأولى.';
+
+  @override
+  String get billDetailsDeleteBill => 'حذف الفاتورة';
+
+  @override
+  String deleteBillTitle(String bill) {
+    return 'حذف $bill؟';
+  }
+
+  @override
+  String get deleteBillBody =>
+      'ستُحذف الفاتورة وسجل مدفوعاتها من هذا الهاتف. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String messageBillDeleted(String bill) {
+    return 'تم حذف $bill';
+  }
+
+  @override
+  String deleteTaskTitle(String task) {
+    return 'حذف «$task»؟';
+  }
+
+  @override
+  String get deleteTaskBody =>
+      'ستُحذف المهمة من هذا الهاتف. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String messageTaskDeleted(String task) {
+    return 'تم حذف «$task»';
+  }
+
+  @override
+  String get deleteTaskTooltip => 'حذف المهمة';
+
+  @override
+  String get deleteConfirm => 'حذف';
+
+  @override
+  String get deleteKeep => 'إبقاء';
+
+  @override
+  String get messageRemindersComingSoon =>
+      'تذكيرات الفواتير ستأتي بعد النسخة الأولى.';
+
+  @override
   String get messageProfileSaved => 'تم حفظ الملف الشخصي';
 
   @override

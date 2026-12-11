@@ -443,6 +443,46 @@
   "messageResponsibilityAssigned": "Responsibility assigned",
   "messageSalaryComingSoon": "Salary planning is coming after the MVP.",
   "messageHelpComingSoon": "Help & support is coming after the MVP.",
+  "messageComingSoon": "This is coming after the MVP.",
+  "billDetailsDeleteBill": "Delete Bill",
+  "deleteBillTitle": "Delete {bill}?",
+  "@deleteBillTitle": {
+    "placeholders": {
+      "bill": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteBillBody": "The bill and its payment history will be removed from this phone. This can't be undone.",
+  "messageBillDeleted": "{bill} deleted",
+  "@messageBillDeleted": {
+    "placeholders": {
+      "bill": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTaskTitle": "Delete \"{task}\"?",
+  "@deleteTaskTitle": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTaskBody": "The task will be removed from this phone. This can't be undone.",
+  "messageTaskDeleted": "\"{task}\" deleted",
+  "@messageTaskDeleted": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteTaskTooltip": "Delete task",
+  "deleteConfirm": "Delete",
+  "deleteKeep": "Keep",
+  "messageRemindersComingSoon": "Bill reminders are coming after the MVP.",
   "messageProfileSaved": "Profile saved",
   "logOutTitle": "Log out of Darna?",
   "logOutBody": "Your household records are saved. You can log back in any time.",

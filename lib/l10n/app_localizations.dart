@@ -1300,6 +1300,78 @@ abstract class AppLocalizations {
   /// **'Help & support is coming after the MVP.'**
   String get messageHelpComingSoon;
 
+  /// No description provided for @messageComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'This is coming after the MVP.'**
+  String get messageComingSoon;
+
+  /// No description provided for @billDetailsDeleteBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Bill'**
+  String get billDetailsDeleteBill;
+
+  /// No description provided for @deleteBillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {bill}?'**
+  String deleteBillTitle(String bill);
+
+  /// No description provided for @deleteBillBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The bill and its payment history will be removed from this phone. This can\'t be undone.'**
+  String get deleteBillBody;
+
+  /// No description provided for @messageBillDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{bill} deleted'**
+  String messageBillDeleted(String bill);
+
+  /// No description provided for @deleteTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{task}\"?'**
+  String deleteTaskTitle(String task);
+
+  /// No description provided for @deleteTaskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The task will be removed from this phone. This can\'t be undone.'**
+  String get deleteTaskBody;
+
+  /// No description provided for @messageTaskDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{task}\" deleted'**
+  String messageTaskDeleted(String task);
+
+  /// No description provided for @deleteTaskTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete task'**
+  String get deleteTaskTooltip;
+
+  /// No description provided for @deleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteConfirm;
+
+  /// No description provided for @deleteKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get deleteKeep;
+
+  /// No description provided for @messageRemindersComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill reminders are coming after the MVP.'**
+  String get messageRemindersComingSoon;
+
   /// No description provided for @messageProfileSaved.
   ///
   /// In en, this message translates to:

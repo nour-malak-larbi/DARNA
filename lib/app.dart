@@ -32,7 +32,9 @@ class DarnaApp extends StatelessWidget {
         BlocProvider(create: (_) => AuthCubit(deps.auth)..checkSession()),
         BlocProvider(create: (_) => BillsCubit(deps.bills, deps.clock)..load()),
         BlocProvider(create: (_) => TasksCubit(deps.tasks, deps.clock)..load()),
-        BlocProvider(create: (_) => FamilyCubit(deps.family, deps.auth)..load()),
+        BlocProvider(
+          create: (_) => FamilyCubit(deps.family, deps.auth)..load(),
+        ),
         BlocProvider(create: (_) => SettingsCubit(deps.settings)..load()),
         BlocProvider(
           create: (_) =>
@@ -74,19 +76,26 @@ class _DarnaAppViewState extends State<DarnaAppView> {
   @override
   Widget build(BuildContext context) {
     // The saved language; null follows the phone (English if unsupported).
-    final languageCode =
-        context.select((SettingsCubit c) => c.state.languageCode);
+    final languageCode = context.select(
+      (SettingsCubit c) => c.state.languageCode,
+    );
     return BlocListener<AuthCubit, AuthState>(
       listenWhen: (before, after) =>
           before.isSignedIn != after.isSignedIn ||
           before.memberId != after.memberId,
       listener: (context, auth) {
-        // Signing in can rename the member, and changes who "me" is.
+        // Signing in can rename the member, and changes who "me" is. With
+        // real accounts each account has its own household on the phone,
+        // so its bills and tasks are read again too.
         context.read<FamilyCubit>().load();
+        if (auth.isSignedIn) {
+          context.read<BillsCubit>().reload();
+          context.read<TasksCubit>().reload();
+        }
         // Saves this phone's push token for the account.
-        context
-            .read<NotificationsCubit>()
-            .accountChanged(signedIn: auth.isSignedIn);
+        context.read<NotificationsCubit>().accountChanged(
+          signedIn: auth.isSignedIn,
+        );
       },
       child: MaterialApp(
         title: 'Darna',
@@ -105,16 +114,16 @@ class _DarnaAppViewState extends State<DarnaAppView> {
           builder: (context, auth) => switch (auth.status) {
             AuthStatus.unknown => const _Splash(),
             AuthStatus.signedIn => _SignedIn(
-                memberId: auth.memberId,
-                onLogOut: () async {
-                  final auth = context.read<AuthCubit>();
-                  _go(_AuthRoute.welcome);
-                  // While still signed in: the server only lets an account
-                  // remove its own tokens.
-                  await context.read<NotificationsCubit>().forgetToken();
-                  await auth.signOut();
-                },
-              ),
+              memberId: auth.memberId,
+              onLogOut: () async {
+                final auth = context.read<AuthCubit>();
+                _go(_AuthRoute.welcome);
+                // While still signed in: the server only lets an account
+                // remove its own tokens.
+                await context.read<NotificationsCubit>().forgetToken();
+                await auth.signOut();
+              },
+            ),
             _ => _signedOutScreen(context, auth),
           },
         ),
@@ -127,34 +136,34 @@ class _DarnaAppViewState extends State<DarnaAppView> {
     final error = state.error == null ? null : context.l10n.error(state.error!);
     return switch (_route) {
       _AuthRoute.welcome => WelcomeScreen(
-          onGetStarted: () => _go(_AuthRoute.register),
-          onLogin: () => _go(_AuthRoute.login),
-        ),
+        onGetStarted: () => _go(_AuthRoute.register),
+        onLogin: () => _go(_AuthRoute.login),
+      ),
       _AuthRoute.login => LoginScreen(
-          onBack: () => _go(_AuthRoute.welcome),
-          onForgotPassword: () => _go(_AuthRoute.forgotPassword),
-          onCreateAccount: () => _go(_AuthRoute.register),
-          onLoginSubmit: (email, password) =>
-              auth.signIn(login: email, password: password),
-          isLoading: state.isLoading,
-          errorMessage: error,
-        ),
+        onBack: () => _go(_AuthRoute.welcome),
+        onForgotPassword: () => _go(_AuthRoute.forgotPassword),
+        onCreateAccount: () => _go(_AuthRoute.register),
+        onLoginSubmit: (email, password) =>
+            auth.signIn(login: email, password: password),
+        isLoading: state.isLoading,
+        errorMessage: error,
+      ),
       _AuthRoute.register => RegistrationScreen(
-          onBack: () => _go(_AuthRoute.welcome),
-          onLoginTap: () => _go(_AuthRoute.login),
-          onCreateAccount: (name, email, password) =>
-              auth.register(name: name, email: email, password: password),
-          isLoading: state.isLoading,
-          errorMessage: error,
-        ),
+        onBack: () => _go(_AuthRoute.welcome),
+        onLoginTap: () => _go(_AuthRoute.login),
+        onCreateAccount: (name, email, password) =>
+            auth.register(name: name, email: email, password: password),
+        isLoading: state.isLoading,
+        errorMessage: error,
+      ),
       _AuthRoute.forgotPassword => ForgotPasswordScreen(
-          onBack: () => _go(_AuthRoute.login),
-          onBackToLogin: () => _go(_AuthRoute.login),
-          onSendReset: auth.sendPasswordReset,
-          sent: state.status == AuthStatus.resetSent,
-          isLoading: state.isLoading,
-          errorMessage: error,
-        ),
+        onBack: () => _go(_AuthRoute.login),
+        onBackToLogin: () => _go(_AuthRoute.login),
+        onSendReset: auth.sendPasswordReset,
+        sent: state.status == AuthStatus.resetSent,
+        isLoading: state.isLoading,
+        errorMessage: error,
+      ),
     };
   }
 }
@@ -169,12 +178,15 @@ class _SignedIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final billsReady =
-        context.select((BillsCubit c) => c.state.status.isLoaded);
-    final tasksReady =
-        context.select((TasksCubit c) => c.state.status.isLoaded);
-    final familyReady = context.select((FamilyCubit c) =>
-        c.state.status.isLoaded && c.state.meId == memberId);
+    final billsReady = context.select(
+      (BillsCubit c) => c.state.status.isLoaded,
+    );
+    final tasksReady = context.select(
+      (TasksCubit c) => c.state.status.isLoaded,
+    );
+    final familyReady = context.select(
+      (FamilyCubit c) => c.state.status.isLoaded && c.state.meId == memberId,
+    );
     return billsReady && tasksReady && familyReady
         ? AppShell(onLogOut: onLogOut)
         : const _Splash();
@@ -198,7 +210,9 @@ class _Splash extends StatelessWidget {
               width: 28,
               height: 28,
               child: CircularProgressIndicator(
-                  color: DarnaColors.primary, strokeWidth: 3),
+                color: DarnaColors.primary,
+                strokeWidth: 3,
+              ),
             ),
           ],
         ),
