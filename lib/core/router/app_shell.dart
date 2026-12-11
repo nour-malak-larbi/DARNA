@@ -360,6 +360,10 @@ class _AppShellState extends State<AppShell> {
             SettingsScreen(
               onBack: () => Navigator.of(context).pop(),
               onLogOut: _confirmLogOut,
+              onTabSelected: (tab) {
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                _select(tab);
+              },
             ),
           ),
         ),

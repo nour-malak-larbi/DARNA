@@ -3,13 +3,13 @@ import 'package:darna_app/core/config/app_dependencies.dart';
 import 'package:darna_app/core/config/clock.dart';
 import 'package:darna_app/core/config/env.dart';
 import 'package:darna_app/core/database/app_database.dart';
+import 'package:darna_app/core/database/database_factory.dart';
 import 'package:darna_app/core/services/firebase_notification_service.dart';
 import 'package:darna_app/core/services/notification_service.dart';
 import 'package:darna_app/core/services/supabase_device_token_remote.dart';
 import 'package:darna_app/core/utils/formatters.dart';
 import 'package:darna_app/features/auth/data/supabase_auth_gateway.dart';
 import 'package:darna_app/features/family/data/supabase_household_remote.dart';
-import 'package:darna_app/features/planner/data/holidays_cache.dart';
 import 'package:darna_app/features/planner/data/nager_holidays_repository.dart';
 import 'package:darna_app/features/planner/data/sqflite_holidays_cache.dart';
 import 'package:darna_app/firebase_options.dart';
@@ -68,25 +68,18 @@ Future<Backend?> _backend() async {
   );
 }
 
-/// The local database on Android and iOS. sqflite does not run on the web or
-/// desktop, so those fall back to the in-memory demo household.
+/// The local database on every platform (the engine comes from
+/// `appDatabaseFactory`: the plugin on phones, FFI on Windows, the browser's
+/// storage on the web), so bills and tasks survive closing the app.
 Future<AppDependencies> _dependencies(
     Backend? backend, NotificationService notifications) async {
-  final mobile = !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
-  if (!mobile) {
-    return AppDependencies.inMemory(
-      backend: backend,
-      holidays: NagerHolidaysRepository(http.Client(), InMemoryHolidaysCache()),
-      notifications: notifications,
-    );
-  }
-
   const clock = SystemClock();
   // Real accounts start empty, in their own file; the demo keeps its data.
-  final db =
-      await AppDatabase.open(installDay: clock.today, demo: backend == null);
+  final db = await AppDatabase.open(
+    installDay: clock.today,
+    demo: backend == null,
+    factory: await appDatabaseFactory(),
+  );
   return AppDependencies.sqlite(
     db,
     clock: clock,
