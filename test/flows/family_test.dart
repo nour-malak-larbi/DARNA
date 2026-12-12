@@ -1,6 +1,7 @@
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/features/family/presentation/screens/family_screens.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump_app.dart';
@@ -92,10 +93,10 @@ void main() {
 
       await tester.enterText(_field('invite-name'), 'Samira Larbi');
       await tester.enterText(_field('invite-email'), 'samira@example.com');
-      await _tap(tester, find.text('Send Invitation'));
+      await _tap(tester, find.text('Create invitation'));
 
       final code = store.members.last.inviteCode!;
-      expect(find.text('Invitation sent'), findsOneWidget);
+      expect(find.text('Invitation created'), findsOneWidget);
       expect(find.text('Share this code: $code'), findsOneWidget);
       expect(find.text('Pending acceptance'), findsWidgets);
 
@@ -110,21 +111,72 @@ void main() {
       final store =
           await pumpWithStore(tester, const InviteMemberScreen());
 
-      await _tap(tester, find.text('Send Invitation'));
+      await _tap(tester, find.text('Create invitation'));
       expect(find.text('Enter their name.'), findsOneWidget);
       expect(find.text('Enter a valid email address.'), findsOneWidget);
 
       await tester.enterText(_field('invite-name'), 'Omar');
       await tester.enterText(_field('invite-email'), 'samira');
-      await _tap(tester, find.text('Send Invitation'));
+      await _tap(tester, find.text('Create invitation'));
       expect(find.text('Enter a valid email address.'), findsOneWidget);
 
       await tester.enterText(_field('invite-email'), 'omar.larbi@example.com');
-      await _tap(tester, find.text('Send Invitation'));
+      await _tap(tester, find.text('Create invitation'));
       expect(find.text('This person is already in the household.'),
           findsOneWidget);
 
       expect(store.members.length, 3);
+    });
+
+    testWidgets('the new code can be shared and copied', (tester) async {
+      final shared = <(String, String)>[];
+      final store = await pumpWithStore(
+        tester,
+        InviteMemberScreen(onShare: (s, m) => shared.add((s, m))),
+      );
+      String? clipboard;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipboard = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+
+      await tester.enterText(_field('invite-name'), 'Samira Larbi');
+      await tester.enterText(_field('invite-email'), 'samira@example.com');
+      await _tap(tester, find.text('Create invitation'));
+      final code = store.members.last.inviteCode!;
+      // Nothing is sent by the app: the text says so.
+      expect(find.textContaining('Send this code to Samira'), findsOneWidget);
+
+      await _tap(tester, find.byKey(const ValueKey('invite-share')));
+      expect(shared, hasLength(1));
+      expect(shared.single.$1, 'Join our household on Darna');
+      expect(shared.single.$2, contains('Hi Samira!'));
+      expect(shared.single.$2, contains('“Larbi household”'));
+      expect(shared.single.$2, contains(code));
+
+      await _tap(tester, find.byKey(const ValueKey('invite-copy')));
+      expect(clipboard, code);
+      expect(find.text('Invite code copied'), findsOneWidget);
+    });
+
+    testWidgets('the share message is translated', (tester) async {
+      final shared = <String>[];
+      final store = await pumpWithStore(
+        tester,
+        InviteMemberScreen(onShare: (_, m) => shared.add(m)),
+        locale: const Locale('fr'),
+      );
+      await tester.enterText(_field('invite-name'), 'Samira');
+      await tester.enterText(_field('invite-email'), 'samira@example.com');
+      await _tap(tester, find.text('Créer l’invitation'));
+      await _tap(tester, find.byKey(const ValueKey('invite-share')));
+      expect(shared.single, startsWith('Bonjour Samira !'));
+      expect(shared.single, contains(store.members.last.inviteCode!));
     });
   });
 

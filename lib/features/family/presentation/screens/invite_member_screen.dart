@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:darna_app/core/widgets/widgets.dart';
 import 'package:darna_app/core/theme/darna_colors.dart';
@@ -10,12 +11,22 @@ import 'package:darna_app/features/family/data/models/member.dart';
 
 /// Invite Member screen (`06 — Family Space / Invite Member`).
 class InviteMemberScreen extends StatefulWidget {
-  const InviteMemberScreen({super.key, this.onBack, this.onDone});
+  const InviteMemberScreen({
+    super.key,
+    this.onBack,
+    this.onDone,
+    this.onShare,
+  });
 
   final VoidCallback? onBack;
 
-  /// "Back to Family Space" after the invitation is sent.
+  /// "Back to Family Space" after the invitation is created.
   final VoidCallback? onDone;
+
+  /// "Share code": opens the phone's share sheet (WhatsApp, SMS, email…)
+  /// with this subject and ready-made message holding the code. Without
+  /// it, only "Copy code" is shown.
+  final void Function(String subject, String message)? onShare;
 
   @override
   State<InviteMemberScreen> createState() => _InviteMemberScreenState();
@@ -141,6 +152,8 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
                         _primaryButton(context.l10n.inviteSend, _send),
                       ] else ...[
                         _InvitationSentCard(member: _sent!),
+                        const SizedBox(height: 12),
+                        _shareButtons(_sent!, familyState.householdName),
                         const SizedBox(height: 16),
                         _primaryButton(context.l10n.inviteBackToFamily, widget.onDone),
                       ],
@@ -152,6 +165,55 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// "Share code" and "Copy code" for the new invitation.
+  Widget _shareButtons(Member member, String household) {
+    final l10n = context.l10n;
+    final code = member.inviteCode ?? '';
+    final onShare = widget.onShare;
+    final copy = OutlinedButton.icon(
+      key: const ValueKey('invite-copy'),
+      onPressed: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        await Clipboard.setData(ClipboardData(text: code));
+        messenger.showSnackBar(
+            SnackBar(content: Text(l10n.messageInviteCopied)));
+      },
+      icon: const Icon(Icons.copy_rounded, size: 18),
+      label: Text(l10n.inviteCopyButton),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: DarnaColors.primary,
+        side: const BorderSide(color: DarnaColors.primary),
+        minimumSize: const Size.fromHeight(48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
+    if (onShare == null) return copy;
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton.icon(
+            key: const ValueKey('invite-share'),
+            onPressed: () => onShare(
+              l10n.inviteShareSubject,
+              l10n.inviteShareMessage(member.firstName, household, code),
+            ),
+            icon: const Icon(Icons.share_rounded, size: 18),
+            label: Text(l10n.inviteShareButton),
+            style: FilledButton.styleFrom(
+              backgroundColor: DarnaColors.primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: copy),
+      ],
     );
   }
 
@@ -567,7 +629,7 @@ class _InvitationSentCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            context.l10n.inviteSentBody(member.email),
+            context.l10n.inviteSentBody(member.firstName),
             style: secondary,
           ),
           const SizedBox(height: 10),

@@ -2,7 +2,7 @@
 -- Darna — Multi-user security (RLS) verification
 -- ============================================================================
 -- How to run: paste this whole file into the Supabase SQL Editor and click
--- Run (after migrations 1 -> 6). The result is a table with one line per
+-- Run (after migrations 1 -> 7). The result is a table with one line per
 -- check. Every line must read PASS.
 --
 -- Nothing is kept: the test users, households and rows are created inside a
@@ -87,8 +87,29 @@ BEGIN
         VALUES (benali, amina, yasmine, 'Pay water bill', 'pending');
         INSERT INTO public.household_invitations (household_id, code, role, created_by)
         VALUES (benali, 'DARNA-TEST-2026', 'member', amina);
-        INSERT INTO public.device_tokens (token, user_id)
-        VALUES ('test-token-amina', amina);
+        INSERT INTO public.device_tokens (token, user_id, language)
+        VALUES ('test-token-amina', amina, 'fr');
+
+        SELECT language INTO v_text
+        FROM public.device_tokens WHERE token = 'test-token-amina';
+        names := array_append(names, 'A device token keeps the app language for server messages'::TEXT);
+        oks := array_append(oks, (v_text = 'fr'));
+
+        v_ok := false;
+        BEGIN
+            INSERT INTO public.device_tokens (token, user_id, language)
+            VALUES ('test-token-bad-language', amina, 'de');
+        EXCEPTION WHEN check_violation THEN
+            v_ok := true;
+        END;
+        names := array_append(names, 'Only en, fr or ar are accepted as the token language'::TEXT);
+        oks := array_append(oks, v_ok);
+
+        SELECT count(*) INTO v_count FROM pg_trigger
+        WHERE tgname = 'on_household_member_joined'
+          AND tgrelid = 'public.household_members'::regclass;
+        names := array_append(names, 'A join triggers the "someone joined" push (migration 7)'::TEXT);
+        oks := array_append(oks, (v_count = 1));
 
         -- ------------------------------------------------------------------
         -- 3. Karim (another household) sees and changes nothing of Benali

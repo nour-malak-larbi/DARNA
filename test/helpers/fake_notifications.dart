@@ -21,6 +21,14 @@ class FakeNotificationService implements NotificationService {
 
   final _tokens = StreamController<String>.broadcast();
   final _bills = StreamController<String>.broadcast();
+  final _householdUpdates = StreamController<void>.broadcast();
+  final _openedHousehold = StreamController<void>.broadcast();
+
+  /// A "someone joined" message arrives while the app is open.
+  void receiveHouseholdUpdate() => _householdUpdates.add(null);
+
+  /// The user taps a "someone joined" notification.
+  void tapHousehold() => _openedHousehold.add(null);
 
   /// Firebase replaces the token.
   void refreshToken(String token) {
@@ -51,4 +59,10 @@ class FakeNotificationService implements NotificationService {
 
   @override
   Stream<String> get openedBills => _bills.stream;
+
+  @override
+  Stream<void> get householdUpdates => _householdUpdates.stream;
+
+  @override
+  Stream<void> get openedHousehold => _openedHousehold.stream;
 }

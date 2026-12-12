@@ -1147,7 +1147,7 @@
   },
   "inviteIntro": "Invite someone you trust to see shared bills, plans and household responsibilities.",
   "inviteName": "Member's name",
-  "inviteSend": "Send Invitation",
+  "inviteSend": "Create invitation",
   "inviteBackToFamily": "Back to Family Space",
   "inviteTo": "Invite to {household}",
   "@inviteTo": {
@@ -1163,7 +1163,7 @@
   "inviteRoleAdmin": "Admin · can manage members",
   "inviteWhatTheySee": "What they can see",
   "inviteWhatTheySeeBody": "Members can view shared household records, add tasks and record external payments. No banking information is connected.",
-  "inviteSent": "Invitation sent",
+  "inviteSent": "Invitation created",
   "invitePendingAcceptance": "Pending acceptance",
   "inviteShareCode": "Share this code: {code}",
   "@inviteShareCode": {
@@ -1181,10 +1181,28 @@
       }
     }
   },
-  "inviteSentBody": "Invitation sent to {email}. They join with the code above and appear in Family Space once they accept. The code works once.",
+  "inviteSentBody": "Send this code to {name}, for example on WhatsApp. They enter it in Family Space › Join a household and appear here once they join. The code works once.",
   "@inviteSentBody": {
     "placeholders": {
-      "email": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteShareButton": "Share code",
+  "inviteCopyButton": "Copy code",
+  "messageInviteCopied": "Invite code copied",
+  "inviteShareSubject": "Join our household on Darna",
+  "inviteShareMessage": "Hi {name}! Join our household “{household}” on Darna: open the app, go to Family Space › Join a household and enter the code {code}. The code works once.",
+  "@inviteShareMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "household": {
+        "type": "String"
+      },
+      "code": {
         "type": "String"
       }
     }

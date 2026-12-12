@@ -1,6 +1,7 @@
 import 'package:darna_app/core/router/app_shell.dart';
 import 'package:darna_app/core/services/notification_service.dart';
 import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart';
+import 'package:darna_app/features/family/presentation/screens/family_screens.dart';
 import 'package:darna_app/features/profile/presentation/screens/profile_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -88,5 +89,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BillDetailsScreen), findsNothing);
     expect(store.notificationsCubit.state.openBillId, isNull);
+  });
+
+  testWidgets('tapping a "someone joined" notification opens the Family tab',
+      (tester) async {
+    final push = FakeNotificationService();
+    final store = await pumpWithStore(tester, const AppShell(),
+        store: TestHousehold.seeded(notifications: push));
+    expect(find.byType(FamilySpaceScreen), findsNothing);
+
+    push.tapHousehold();
+    await tester.pumpAndSettle();
+    expect(find.byType(FamilySpaceScreen), findsOneWidget);
+    expect(store.notificationsCubit.state.openFamily, isFalse);
   });
 }

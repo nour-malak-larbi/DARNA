@@ -16,7 +16,9 @@ enum NotificationPermission {
 ///
 /// The service shows notifications itself, in every app state: a banner
 /// while the app is open, the system tray otherwise. The app only needs the
-/// permission, the token, and which bill a tapped notification names.
+/// permission, the token, which bill a tapped notification names, and
+/// household news (data `type: member_joined`, sent by the server when
+/// someone joins).
 abstract class NotificationService {
   /// Prepares the notification channel and the message listeners. Call once,
   /// before the other methods.
@@ -37,6 +39,26 @@ abstract class NotificationService {
   /// The bill id of each tapped notification that names one (data key
   /// `bill_id`), including the one that started the app.
   Stream<String> get openedBills;
+
+  /// A household message (someone joined) arrived while the app was open:
+  /// the household should be read again.
+  Stream<void> get householdUpdates;
+
+  /// A household message was tapped (including the one that started the
+  /// app): show the Family tab.
+  Stream<void> get openedHousehold;
+}
+
+/// The data a server message carries (see `supabase/functions/send-push`).
+abstract final class PushData {
+  /// What the message is about.
+  static const type = 'type';
+
+  /// [type] of "someone joined your household".
+  static const memberJoined = 'member_joined';
+
+  /// The bill to open when tapped.
+  static const billId = 'bill_id';
 }
 
 /// No notifications: Windows, web and tests.
@@ -62,4 +84,10 @@ class NoNotificationService implements NotificationService {
 
   @override
   Stream<String> get openedBills => const Stream.empty();
+
+  @override
+  Stream<void> get householdUpdates => const Stream.empty();
+
+  @override
+  Stream<void> get openedHousehold => const Stream.empty();
 }

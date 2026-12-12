@@ -195,7 +195,7 @@ void main() {
     await _tap(tester, find.text('+ Invite'));
     await tester.enterText(_field('invite-name'), 'Samira Larbi');
     await tester.enterText(_field('invite-email'), 'samira@example.com');
-    await _tap(tester, find.text('Send Invitation'));
+    await _tap(tester, find.text('Create invitation'));
     await _tap(tester, find.text('Back to Family Space'));
     expect(find.text('3 members · 1 pending'), findsOneWidget);
 

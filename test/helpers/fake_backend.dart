@@ -19,6 +19,9 @@ class FakeServer {
   /// Saved push tokens: token -> user id (the `device_tokens` table).
   final deviceTokens = <String, String>{};
 
+  /// The app language saved with each token (`device_tokens.language`).
+  final tokenLanguages = <String, String>{};
+
   /// Every call fails with "no connection" while true.
   bool offline = false;
 
@@ -140,7 +143,11 @@ class FakeDeviceTokenRemote implements DeviceTokenRemote {
   final FakeAuthGateway auth;
 
   @override
-  Future<void> save(String token, {String platform = 'android'}) async {
+  Future<void> save(
+    String token, {
+    String platform = 'android',
+    String language = 'en',
+  }) async {
     final uid = auth.currentUser?.id;
     if (uid == null) return;
     server._online();
@@ -149,6 +156,7 @@ class FakeDeviceTokenRemote implements DeviceTokenRemote {
       throw const AppException(AppError.notAllowed);
     }
     server.deviceTokens[token] = uid;
+    server.tokenLanguages[token] = language;
   }
 
   @override

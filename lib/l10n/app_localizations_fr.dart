@@ -1466,7 +1466,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get inviteName => 'Nom du membre';
 
   @override
-  String get inviteSend => 'Envoyer l\'invitation';
+  String get inviteSend => 'Créer l’invitation';
 
   @override
   String get inviteBackToFamily => 'Retour à l\'Espace famille';
@@ -1496,7 +1496,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les membres voient les données partagées du foyer, ajoutent des tâches et enregistrent des paiements externes. Aucune donnée bancaire n’est connectée.';
 
   @override
-  String get inviteSent => 'Invitation envoyée';
+  String get inviteSent => 'Invitation créée';
 
   @override
   String get invitePendingAcceptance => 'En attente d\'acceptation';
@@ -1512,8 +1512,25 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String inviteSentBody(String email) {
-    return 'Invitation envoyée à $email. Cette personne rejoint le foyer avec le code ci-dessus et apparaît dans l\'Espace famille après acceptation. Le code ne sert qu\'une fois.';
+  String inviteSentBody(String name) {
+    return 'Envoyez ce code à $name, par exemple sur WhatsApp. Cette personne le saisit dans Espace famille › Rejoindre un foyer et apparaît ici une fois inscrite. Le code ne sert qu’une fois.';
+  }
+
+  @override
+  String get inviteShareButton => 'Partager le code';
+
+  @override
+  String get inviteCopyButton => 'Copier le code';
+
+  @override
+  String get messageInviteCopied => 'Code d’invitation copié';
+
+  @override
+  String get inviteShareSubject => 'Rejoignez notre foyer sur Darna';
+
+  @override
+  String inviteShareMessage(String name, String household, String code) {
+    return 'Bonjour $name ! Rejoignez notre foyer « $household » sur Darna : ouvrez l’application, allez dans Espace famille › Rejoindre un foyer et saisissez le code $code. Le code ne sert qu’une fois.';
   }
 
   @override

@@ -2460,7 +2460,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteSend.
   ///
   /// In en, this message translates to:
-  /// **'Send Invitation'**
+  /// **'Create invitation'**
   String get inviteSend;
 
   /// No description provided for @inviteBackToFamily.
@@ -2514,7 +2514,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteSent.
   ///
   /// In en, this message translates to:
-  /// **'Invitation sent'**
+  /// **'Invitation created'**
   String get inviteSent;
 
   /// No description provided for @invitePendingAcceptance.
@@ -2538,8 +2538,38 @@ abstract class AppLocalizations {
   /// No description provided for @inviteSentBody.
   ///
   /// In en, this message translates to:
-  /// **'Invitation sent to {email}. They join with the code above and appear in Family Space once they accept. The code works once.'**
-  String inviteSentBody(String email);
+  /// **'Send this code to {name}, for example on WhatsApp. They enter it in Family Space › Join a household and appear here once they join. The code works once.'**
+  String inviteSentBody(String name);
+
+  /// No description provided for @inviteShareButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share code'**
+  String get inviteShareButton;
+
+  /// No description provided for @inviteCopyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get inviteCopyButton;
+
+  /// No description provided for @messageInviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code copied'**
+  String get messageInviteCopied;
+
+  /// No description provided for @inviteShareSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Join our household on Darna'**
+  String get inviteShareSubject;
+
+  /// No description provided for @inviteShareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {name}! Join our household “{household}” on Darna: open the app, go to Family Space › Join a household and enter the code {code}. The code works once.'**
+  String inviteShareMessage(String name, String household, String code);
 
   /// No description provided for @inviteStatus.
   ///

@@ -1466,7 +1466,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get inviteName => 'اسم الفرد';
 
   @override
-  String get inviteSend => 'إرسال الدعوة';
+  String get inviteSend => 'إنشاء الدعوة';
 
   @override
   String get inviteBackToFamily => 'العودة إلى فضاء العائلة';
@@ -1496,7 +1496,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'يمكن للأفراد رؤية سجلات البيت المشتركة وإضافة مهام وتسجيل دفعات خارجية. لا تُربط أي معلومات بنكية.';
 
   @override
-  String get inviteSent => 'تم إرسال الدعوة';
+  String get inviteSent => 'تم إنشاء الدعوة';
 
   @override
   String get invitePendingAcceptance => 'بانتظار القبول';
@@ -1512,8 +1512,25 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String inviteSentBody(String email) {
-    return 'أُرسلت الدعوة إلى $email. ينضم بالرمز أعلاه ويظهر في فضاء العائلة بعد القبول. الرمز صالح لمرة واحدة.';
+  String inviteSentBody(String name) {
+    return 'أرسل هذا الرمز إلى $name، عبر واتساب مثلًا. يدخله في فضاء العائلة › الانضمام إلى منزل ويظهر هنا بعد انضمامه. الرمز صالح لمرة واحدة.';
+  }
+
+  @override
+  String get inviteShareButton => 'مشاركة الرمز';
+
+  @override
+  String get inviteCopyButton => 'نسخ الرمز';
+
+  @override
+  String get messageInviteCopied => 'تم نسخ رمز الدعوة';
+
+  @override
+  String get inviteShareSubject => 'انضم إلى منزلنا على دارنا';
+
+  @override
+  String inviteShareMessage(String name, String household, String code) {
+    return 'مرحبًا $name! انضم إلى منزلنا «$household» على دارنا: افتح التطبيق، ثم فضاء العائلة › الانضمام إلى منزل، وأدخل الرمز $code. الرمز صالح لمرة واحدة.';
   }
 
   @override

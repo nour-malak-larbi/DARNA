@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_backend.dart';
+import '../helpers/fake_notifications.dart';
 import '../helpers/pump_app.dart';
 
 /// The login, join and invite screens with real accounts (pretend backend).
@@ -133,12 +134,42 @@ void main() {
         find.byKey(const ValueKey('invite-name')), 'Karim');
     await tester.enterText(
         find.byKey(const ValueKey('invite-email')), 'karim@x.dz');
-    await tester.ensureVisible(find.text('Send Invitation'));
-    await tester.tap(find.text('Send Invitation'));
+    await tester.ensureVisible(find.text('Create invitation'));
+    await tester.tap(find.text('Create invitation'));
     await tester.pumpAndSettle();
 
     expect(find.text('No connection. Check your internet and try again.'),
         findsOneWidget);
-    expect(find.text('Send Invitation'), findsOneWidget);
+    expect(find.text('Create invitation'), findsOneWidget);
+  });
+
+  testWidgets('a "someone joined" message updates the household while open',
+      (tester) async {
+    final push = FakeNotificationService();
+    final amina =
+        TestHousehold.seeded(backend: server.phone(), notifications: push);
+    await amina.ready;
+    await amina.auth.register(
+        name: 'Amina Benali', email: 'amina@x.dz', password: 'secret123');
+    await amina.family.load();
+    final code = (await amina.inviteMember(
+            name: 'Karim', email: 'karim@x.dz'))
+        .inviteCode!;
+    tester.view.physicalSize = const Size(430 * 3, 932 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(amina.app());
+    await tester.pumpAndSettle();
+
+    // Karim joins from his own phone.
+    final karim = await registeredStore('Karim Haddad', 'karim@x.dz');
+    await karim.family.joinHousehold(code);
+    expect(amina.members.map((m) => m.name), isNot(contains('Karim Haddad')));
+
+    // The server's push arrives while Amina has the app open.
+    push.receiveHouseholdUpdate();
+    await tester.pumpAndSettle();
+    expect(amina.members.map((m) => m.name), contains('Karim Haddad'));
+    expect(amina.members.where((m) => m.isPending), isEmpty);
   });
 }

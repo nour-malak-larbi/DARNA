@@ -9,12 +9,14 @@ import 'package:darna_app/features/bills/presentation/screens/bills_screens.dart
 import 'package:darna_app/features/dashboard/presentation/screens/dashboard_screens.dart';
 import 'package:darna_app/features/family/presentation/screens/family_screens.dart';
 import 'package:darna_app/features/home/presentation/screens/home_screen.dart';
+import 'package:darna_app/features/family/logic/family_cubit.dart';
 import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
 import 'package:darna_app/features/planner/presentation/screens/planner_screens.dart';
 import 'package:darna_app/features/profile/logic/notifications_cubit.dart';
 import 'package:darna_app/features/profile/logic/notifications_state.dart';
 import 'package:darna_app/features/profile/presentation/screens/profile_screens.dart';
 import 'package:darna_app/features/salary/presentation/screens/salary_screens.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// Root shell that switches between the five primary destinations.
 class AppShell extends StatefulWidget {
@@ -219,7 +221,12 @@ class _AppShellState extends State<AppShell> {
 
   void _openInvite() {
     final navigator = Navigator.of(context);
-    _push(InviteMemberScreen(onBack: navigator.pop, onDone: navigator.pop));
+    _push(InviteMemberScreen(
+      onBack: navigator.pop,
+      onDone: navigator.pop,
+      onShare: (subject, message) => SharePlus.instance
+          .share(ShareParams(text: message, subject: subject)),
+    ));
   }
 
   /// Join a household with a code, then back to Family Space.
@@ -294,23 +301,44 @@ class _AppShellState extends State<AppShell> {
     _openBillDetails(billId);
   }
 
+  /// A tapped household notification (someone joined): show the Family
+  /// tab, with the household read again.
+  void _openNotifiedFamily() {
+    context.read<NotificationsCubit>().familyOpened();
+    context.read<FamilyCubit>().load();
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _select(DarnaNavTab.family);
+  }
+
   @override
   void initState() {
     super.initState();
     // A notification tapped before the shell was shown (it started the app).
-    final pending = context.read<NotificationsCubit>().state.openBillId;
+    final notifications = context.read<NotificationsCubit>().state;
+    final pending = notifications.openBillId;
     if (pending != null) {
       WidgetsBinding.instance
           .addPostFrameCallback((_) => _openNotifiedBill(pending));
+    } else if (notifications.openFamily) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _openNotifiedFamily());
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<NotificationsCubit, NotificationsState>(
-      listenWhen: (before, after) =>
-          after.openBillId != null && before.openBillId != after.openBillId,
-      listener: (context, state) => _openNotifiedBill(state.openBillId!),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<NotificationsCubit, NotificationsState>(
+          listenWhen: (before, after) =>
+              after.openBillId != null && before.openBillId != after.openBillId,
+          listener: (context, state) => _openNotifiedBill(state.openBillId!),
+        ),
+        BlocListener<NotificationsCubit, NotificationsState>(
+          listenWhen: (before, after) => after.openFamily && !before.openFamily,
+          listener: (context, _) => _openNotifiedFamily(),
+        ),
+      ],
       child: _tabScreen(context),
     );
   }

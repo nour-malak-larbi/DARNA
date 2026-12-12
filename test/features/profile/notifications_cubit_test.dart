@@ -119,4 +119,37 @@ void main() {
     cubit.billOpened();
     expect(cubit.state.openBillId, isNull);
   });
+
+  test('the token is saved with the app language, and again when it changes',
+      () async {
+    final cubit = await started();
+    await signUp();
+    await cubit.accountChanged(signedIn: true, language: 'fr');
+    expect(server.tokenLanguages['fcm-token-1'], 'fr');
+
+    await cubit.languageChanged('ar');
+    expect(server.tokenLanguages['fcm-token-1'], 'ar');
+
+    // Signed out: a language change saves nothing.
+    await cubit.forgetToken();
+    await cubit.languageChanged('en');
+    expect(server.deviceTokens, isEmpty);
+  });
+
+  test('household news: counted when received, Family asked for when tapped',
+      () async {
+    final cubit = await started();
+    push.receiveHouseholdUpdate();
+    await pumpEventQueue();
+    expect(cubit.state.householdUpdates, 1);
+    push.receiveHouseholdUpdate();
+    await pumpEventQueue();
+    expect(cubit.state.householdUpdates, 2);
+
+    push.tapHousehold();
+    await pumpEventQueue();
+    expect(cubit.state.openFamily, isTrue);
+    cubit.familyOpened();
+    expect(cubit.state.openFamily, isFalse);
+  });
 }

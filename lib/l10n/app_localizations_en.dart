@@ -1455,7 +1455,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteName => 'Member\'s name';
 
   @override
-  String get inviteSend => 'Send Invitation';
+  String get inviteSend => 'Create invitation';
 
   @override
   String get inviteBackToFamily => 'Back to Family Space';
@@ -1485,7 +1485,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Members can view shared household records, add tasks and record external payments. No banking information is connected.';
 
   @override
-  String get inviteSent => 'Invitation sent';
+  String get inviteSent => 'Invitation created';
 
   @override
   String get invitePendingAcceptance => 'Pending acceptance';
@@ -1501,8 +1501,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String inviteSentBody(String email) {
-    return 'Invitation sent to $email. They join with the code above and appear in Family Space once they accept. The code works once.';
+  String inviteSentBody(String name) {
+    return 'Send this code to $name, for example on WhatsApp. They enter it in Family Space › Join a household and appear here once they join. The code works once.';
+  }
+
+  @override
+  String get inviteShareButton => 'Share code';
+
+  @override
+  String get inviteCopyButton => 'Copy code';
+
+  @override
+  String get messageInviteCopied => 'Invite code copied';
+
+  @override
+  String get inviteShareSubject => 'Join our household on Darna';
+
+  @override
+  String inviteShareMessage(String name, String household, String code) {
+    return 'Hi $name! Join our household “$household” on Darna: open the app, go to Family Space › Join a household and enter the code $code. The code works once.';
   }
 
   @override

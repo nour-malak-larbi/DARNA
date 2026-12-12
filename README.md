@@ -9,7 +9,7 @@
 
 > **Status – 11 December 2026** (branch `manel`)
 > - All course requirements are implemented: Cubit, local database, localization, backend, external service, Firebase Cloud Messaging.
-> - **338 automated tests pass.** `flutter analyze` reports no errors or warnings, only info notices that `material.dart` is deprecated (they come from `google_fonts` 9).
+> - **344 automated tests pass.** `flutter analyze` reports no errors or warnings, only info notices that `material.dart` is deprecated (they come from `google_fonts` 9).
 > - A release APK builds and has been tested on real Android phones.
 
 ---
@@ -34,14 +34,14 @@
 | Area | What you can do |
 |---|---|
 | **Accounts** | Register, sign in, sign out, ask for a password-reset email (real Supabase accounts). An offline **demo mode** works without any account. |
-| **Household** | Your household is created at your first sign-in. Invite people with a single-use code (`DARNA-XXXXXX`, valid 7 days); they join from their own account. Roles: owner, admin, member. |
+| **Household** | Your household is created at your first sign-in. Invite people with a single-use code (`DARNA-XXXXXX`, valid 7 days), sent with **Share code** (WhatsApp, SMS, email…) or **Copy code**; they join from their own account. Roles: owner, admin, member. Several accounts on one phone each keep their own household. |
 | **Bills** | Add bills for electricity, water, gas, rent and housing installments (AADL): amount, due date, provider, reference, who is responsible. Edit, reassign or **delete** a bill. Search and filter (upcoming, paid, overdue). |
 | **Payments** | Record a payment (amount, date, who paid, note). The bill turns **Paid**. Payment history, 3-month average, and a "Worth a look" alert when a bill is much higher than usual. Installment plans count the paid installments. |
 | **Planner** | Tasks, events and purchases with a date and an assignee. Tick to complete, **delete** with the bin. Month calendar on the Planner tab and a Planner calendar with an agenda. |
 | **Public holidays** | Algerian public holidays on both calendars (red dot and name), from the Nager.Date web service. Saved for offline use. |
 | **Family Space** | Members and pending invites, who handles which bill, shared view of tasks, member details, assign a responsibility. |
 | **Dashboard** | This month's total, the share paid, payments per month, housing-installment progress, next due dates, financial details. |
-| **Notifications** | On Android: permission, device token (shown in Settings), notifications when the app is open, in the background or closed. Tapping a notification with a `bill_id` opens that bill. |
+| **Notifications** | On Android: permission, device token (shown in Settings), notifications when the app is open, in the background or closed. **The server notifies the household when someone joins** ("New member in …", in each phone's language); tapping it opens the Family tab. Tapping a notification with a `bill_id` opens that bill. |
 | **Languages** | English, French and Arabic, with a full right-to-left layout in Arabic. Chosen in Settings and kept after restarting. Dinar amounts and dates follow the language. |
 
 Screens that belong to later versions open safely and say "coming after the MVP": salary distribution, bill anomaly investigation, help, privacy, security, terms, reminder time.
@@ -57,7 +57,7 @@ Screens that belong to later versions open safely and say "coming after the MVP"
 | **Localization** | Official `flutter_localizations` + `intl` + ARB files for EN / FR / AR, a language picker, and an RTL layout. | `lib/l10n/`, `lib/core/utils/l10n.dart` |
 | **Partial backend** | Supabase Auth, the household, members, invite/join (SQL function `join_household_by_code`), profiles and device tokens. All tables are protected by Row Level Security. | `lib/features/auth/data/`, `lib/features/family/data/`, `supabase/` |
 | **External service** | The Nager.Date public-holidays API for Algeria (`DZ`), with an offline cache. | `lib/features/planner/data/nager_holidays_repository.dart` |
-| **Firebase Cloud Messaging** | `firebase_messaging` + `flutter_local_notifications`, tokens saved in Supabase, tap opens the bill. | `lib/core/services/`, `lib/features/profile/logic/notifications_cubit.dart` |
+| **Firebase Cloud Messaging** | `firebase_messaging` + `flutter_local_notifications`, tokens saved in Supabase, tap opens the bill. A Supabase Edge Function sends "someone joined" through the FCM HTTP v1 API. | `lib/core/services/`, `lib/features/profile/logic/notifications_cubit.dart`, `supabase/functions/send-push/` |
 
 ---
 
@@ -74,7 +74,7 @@ Requirements: Flutter 3.50 (stable), Dart SDK `^3.13.7`.
 ```bash
 flutter pub get
 flutter run                      # offline demo mode, no account needed
-flutter test                     # 338 tests
+flutter test                     # 344 tests
 flutter analyze
 ```
 
@@ -160,9 +160,11 @@ Everything is in `supabase/`:
 | `migrations/20261126000004_membership_security_refinements.sql` | role rules, last-owner protection, `transfer_household_ownership` |
 | `migrations/20261209000005_app_alignment.sql` | `profiles.phone`, `device_tokens` |
 | `migrations/20261209000006_api_grants.sql` | table access for signed-in users |
-| `tests/rls_verification.sql` | 20 security checks, one PASS/FAIL line each; its test data is always undone |
+| `migrations/20261212000007_member_joined_push.sql` | token language, `pg_net`, the trigger that sends "someone joined" |
+| `functions/send-push/` | Edge Function that sends push notifications (FCM HTTP v1); setup in its `README.md` |
+| `tests/rls_verification.sql` | 23 security checks, one PASS/FAIL line each; its test data is always undone |
 
-**Set-up:** run the migrations in filename order in the Supabase SQL Editor, then `tests/rls_verification.sql` (all PASS).
+**Set-up:** run the migrations in filename order in the Supabase SQL Editor, then `tests/rls_verification.sql` (all PASS). For server notifications, deploy `functions/send-push` and add its secrets as its `README.md` explains.
 
 **Security model:**
 - Roles: owner / admin / member.
@@ -177,7 +179,7 @@ Note: a free Supabase project is paused after about a week without activity. Ope
 
 ## 7. Tests
 
-`flutter test` runs **338 tests** in about a minute, with no network and no real Supabase or Firebase.
+`flutter test` runs **344 tests** in about a minute, with no network and no real Supabase or Firebase.
 
 | Folder | What it covers |
 |---|---|
@@ -196,7 +198,7 @@ The helpers in `test/helpers/` replace the outside services: `pumpWithStore` / `
 These are known and planned. See [docs/REMAINING_WORK.md](docs/REMAINING_WORK.md) and [docs/COMPLETION_PLAN.md](docs/COMPLETION_PLAN.md).
 
 - **Bills, payments and tasks stay on each device.** Members share the household and the member list, but not each other's bills and tasks yet.
-- **No automatic notifications:** messages are sent from the Firebase console. Bill reminders and household notifications are planned. Notifications are Android only.
+- **Few automatic notifications yet:** the server sends "someone joined"; bill reminders and "bill added / paid" messages are planned (they need shared bills). Notifications are Android only.
 - A paid monthly bill doesn't move to next month by itself; edit its due date.
 - No screens yet to change roles, remove a member, leave a household, change the password or delete the account (the database already enforces the role rules).
 - The "forgot password" email is sent, but setting the new password inside the app isn't finished.
@@ -213,6 +215,8 @@ These are known and planned. See [docs/REMAINING_WORK.md](docs/REMAINING_WORK.md
 | [docs/README.md](docs/README.md) | the submission plan, phase by phase, with the final test checklist (Appendix D) |
 | [docs/REMAINING_WORK.md](docs/REMAINING_WORK.md) | everything not done yet |
 | [docs/COMPLETION_PLAN.md](docs/COMPLETION_PLAN.md) | phases to finish the app after the submission |
+| [docs/PHASE_REPORT_HOUSEHOLD_AND_PUSH.md](docs/PHASE_REPORT_HOUSEHOLD_AND_PUSH.md) | the last phase: one household per account, invite sharing, server push "someone joined" |
+| [supabase/functions/send-push/README.md](supabase/functions/send-push/README.md) | how server push notifications work, their setup and troubleshooting |
 | [AGENTS.md](AGENTS.md) | commands, code map and conventions for contributors |
 
 **Main conventions:**
@@ -241,3 +245,5 @@ These are known and planned. See [docs/REMAINING_WORK.md](docs/REMAINING_WORK.md
 | `8935a51`, `69f21a1` | Planner calendar, public holidays from Nager.Date |
 | `60119c7` | push notifications (FCM), logo and icons, release APK preparation |
 | `1ee47aa` | data saved on Windows and the web |
+| `98edfdc` | each account has its own household on the device; delete bills and tasks; Settings rows |
+| (next commit) | share invite codes; server push when someone joins the household |

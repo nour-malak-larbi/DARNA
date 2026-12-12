@@ -9,7 +9,11 @@ class SupabaseDeviceTokenRemote implements DeviceTokenRemote {
   final SupabaseClient _client;
 
   @override
-  Future<void> save(String token, {String platform = 'android'}) async {
+  Future<void> save(
+    String token, {
+    String platform = 'android',
+    String language = 'en',
+  }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
     try {
@@ -17,6 +21,7 @@ class SupabaseDeviceTokenRemote implements DeviceTokenRemote {
         'token': token,
         'user_id': userId,
         'platform': platform,
+        'language': language,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       });
     } catch (e) {

@@ -31,6 +31,8 @@ class FirebaseNotificationService implements NotificationService {
   final FirebaseMessaging _messaging;
   final FlutterLocalNotificationsPlugin _local;
   final _openedBills = StreamController<String>.broadcast();
+  final _householdUpdates = StreamController<void>.broadcast();
+  final _openedHousehold = StreamController<void>.broadcast();
 
   /// The "Darna reminders" channel. Android shows notifications on a
   /// high-importance channel as a banner.
@@ -46,7 +48,10 @@ class FirebaseNotificationService implements NotificationService {
   static const _darnaGreen = Color(0xFF0F4D46);
 
   /// The message key that names a bill to open when tapped.
-  static const billIdKey = 'bill_id';
+  static const billIdKey = PushData.billId;
+
+  /// The banner payload of a household message (a bill's payload is its id).
+  static const _householdPayload = '#household';
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _local.resolvePlatformSpecificImplementation<
@@ -66,21 +71,40 @@ class FirebaseNotificationService implements NotificationService {
     await _android?.createNotificationChannel(channel);
 
     // App open: Firebase only delivers the message, so show it ourselves.
-    FirebaseMessaging.onMessage.listen(_showBanner);
+    FirebaseMessaging.onMessage.listen((m) {
+      if (_isHousehold(m)) _householdUpdates.add(null);
+      _showBanner(m);
+    });
     // App in the background: the tray notification was tapped.
-    FirebaseMessaging.onMessageOpenedApp
-        .listen((m) => _open(m.data[billIdKey] as String?));
+    FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(_payloadOf(m)));
     // App closed: the tray notification started it. Kept until the app
-    // listens to [openedBills].
+    // listens to [openedBills] / [openedHousehold].
     final initial = await _messaging.getInitialMessage();
-    _launchBill = initial?.data[billIdKey] as String?;
+    if (initial != null) {
+      _launchHousehold = _isHousehold(initial);
+      _launchBill = initial.data[billIdKey] as String?;
+    }
   }
 
   /// The bill named by the notification that started the app.
   String? _launchBill;
 
-  void _open(String? billId) {
-    if (billId != null && billId.isNotEmpty) _openedBills.add(billId);
+  /// The notification that started the app was a household message.
+  bool _launchHousehold = false;
+
+  static bool _isHousehold(RemoteMessage m) =>
+      m.data[PushData.type] == PushData.memberJoined;
+
+  /// What tapping [m] should open: the household or a bill id.
+  static String? _payloadOf(RemoteMessage m) =>
+      _isHousehold(m) ? _householdPayload : m.data[billIdKey] as String?;
+
+  void _open(String? payload) {
+    if (payload == _householdPayload) {
+      _openedHousehold.add(null);
+    } else if (payload != null && payload.isNotEmpty) {
+      _openedBills.add(payload);
+    }
   }
 
   Future<void> _showBanner(RemoteMessage message) async {
@@ -101,7 +125,7 @@ class FirebaseNotificationService implements NotificationService {
           color: _darnaGreen,
         ),
       ),
-      payload: message.data[billIdKey] as String?,
+      payload: _payloadOf(message),
     );
   }
 
@@ -143,5 +167,16 @@ class FirebaseNotificationService implements NotificationService {
     _launchBill = null;
     if (launch != null && launch.isNotEmpty) yield launch;
     yield* _openedBills.stream;
+  }
+
+  @override
+  Stream<void> get householdUpdates => _householdUpdates.stream;
+
+  @override
+  Stream<void> get openedHousehold async* {
+    final launch = _launchHousehold;
+    _launchHousehold = false;
+    if (launch) yield null;
+    yield* _openedHousehold.stream;
   }
 }

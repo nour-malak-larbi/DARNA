@@ -12,6 +12,8 @@ import 'package:darna_app/features/family/logic/family_cubit.dart';
 import 'package:darna_app/features/planner/logic/holidays_cubit.dart';
 import 'package:darna_app/features/planner/logic/tasks_cubit.dart';
 import 'package:darna_app/features/profile/logic/notifications_cubit.dart';
+import 'package:darna_app/features/profile/logic/notifications_state.dart';
+import 'package:darna_app/features/profile/data/models/app_settings.dart';
 import 'package:darna_app/features/profile/logic/settings_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -73,30 +75,55 @@ class _DarnaAppViewState extends State<DarnaAppView> {
     setState(() => _route = route);
   }
 
+  void _accountChanged(BuildContext context, AuthState auth) {
+    // Signing in can rename the member, and changes who "me" is. With real
+    // accounts each account has its own household on the phone, so its
+    // bills and tasks are read again too.
+    context.read<FamilyCubit>().load();
+    if (auth.isSignedIn) {
+      context.read<BillsCubit>().reload();
+      context.read<TasksCubit>().reload();
+    }
+    // Saves this phone's push token for the account, with its language.
+    context.read<NotificationsCubit>().accountChanged(
+      signedIn: auth.isSignedIn,
+      language: pushLanguage(context.read<SettingsCubit>().state.languageCode),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // The saved language; null follows the phone (English if unsupported).
     final languageCode = context.select(
       (SettingsCubit c) => c.state.languageCode,
     );
-    return BlocListener<AuthCubit, AuthState>(
-      listenWhen: (before, after) =>
-          before.isSignedIn != after.isSignedIn ||
-          before.memberId != after.memberId,
-      listener: (context, auth) {
-        // Signing in can rename the member, and changes who "me" is. With
-        // real accounts each account has its own household on the phone,
-        // so its bills and tasks are read again too.
-        context.read<FamilyCubit>().load();
-        if (auth.isSignedIn) {
-          context.read<BillsCubit>().reload();
-          context.read<TasksCubit>().reload();
-        }
-        // Saves this phone's push token for the account.
-        context.read<NotificationsCubit>().accountChanged(
-          signedIn: auth.isSignedIn,
-        );
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AuthCubit, AuthState>(
+          listenWhen: (before, after) =>
+              before.isSignedIn != after.isSignedIn ||
+              before.memberId != after.memberId,
+          listener: _accountChanged,
+        ),
+        // Server messages (e.g. "someone joined") come in the app language.
+        BlocListener<SettingsCubit, AppSettings>(
+          listenWhen: (before, after) =>
+              before.languageCode != after.languageCode,
+          listener: (context, settings) => context
+              .read<NotificationsCubit>()
+              .languageChanged(pushLanguage(settings.languageCode)),
+        ),
+        // Someone joined the household while the app was open: show them.
+        BlocListener<NotificationsCubit, NotificationsState>(
+          listenWhen: (before, after) =>
+              before.householdUpdates != after.householdUpdates,
+          listener: (context, _) {
+            if (context.read<AuthCubit>().state.isSignedIn) {
+              context.read<FamilyCubit>().load();
+            }
+          },
+        ),
+      ],
       child: MaterialApp(
         title: 'Darna',
         debugShowCheckedModeBanner: false,
@@ -219,4 +246,12 @@ class _Splash extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The language server messages use: the saved one, else the phone's,
+/// else English (as the app itself chooses).
+String pushLanguage(String? saved) {
+  final code =
+      saved ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  return supportedAppLocales.any((l) => l.languageCode == code) ? code : 'en';
 }
